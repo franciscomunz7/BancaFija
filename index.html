@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="BancaCheck: comparador independiente de bancos de Argentina basado en datos oficiales del BCRA." />
+  <meta name="description" content="BancaCheck: comparador independiente de bancos de Argentina basado en datos oficiales del BCRA, con cotización del dólar en tiempo real." />
   <title>BancaCheck — Comparador bancario de Argentina</title>
   <link rel="icon" type="image/png" href="assets/Logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -13,10 +13,10 @@
   <script src="js/tailwind-config.js"></script>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
-<body class="bg-zinc-100 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 min-h-screen flex flex-col transition-colors duration-200">
+<body class="text-slate-900 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
   <!-- Header -->
-  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/90 dark:bg-zinc-950/90 border-b border-zinc-200 dark:border-zinc-800/80">
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/85 dark:bg-[#0a0d12]/88 border-b border-slate-200/90 dark:border-slate-800/80">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <button id="btn-home" type="button" class="flex items-center gap-3.5 text-left group" aria-label="BancaCheck - Volver al inicio">
         <span class="brand-logo-frame">
@@ -24,19 +24,19 @@
         </span>
         <div>
           <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-none">
-            Banca<span class="text-zinc-500 dark:text-zinc-400 font-semibold">Check</span>
+            Banca<span class="text-slate-500 dark:text-slate-400 font-semibold">Check</span>
           </h1>
-          <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">Comparador bancario · Argentina</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Comparador bancario · Argentina</p>
         </div>
       </button>
 
       <div class="flex items-center gap-2">
-        <span id="badge-usd" class="hidden px-3 py-1.5 rounded-full bg-zinc-100 dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-800 text-xs font-semibold tabular-nums"></span>
-        <span id="badge-fecha" class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-full bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-800 text-xs tabular-nums">
+        <span id="badge-usd" class="hidden px-3 py-1.5 rounded-full bg-slate-100 dark:bg-[#11161f] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 text-xs font-semibold tabular-nums"></span>
+        <span id="badge-fecha" class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-full bg-slate-100 dark:bg-[#11161f] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 text-xs tabular-nums">
           Cargando...
         </span>
         <button id="btn-theme" type="button" title="Cambiar tema claro/oscuro" aria-label="Cambiar a modo claro"
-          class="w-9 h-9 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center text-sm transition">
+          class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#11161f] hover:bg-slate-100 dark:hover:bg-slate-800/80 flex items-center justify-center text-sm transition">
           ☀️
         </button>
       </div>
@@ -44,58 +44,160 @@
   </header>
 
   <!-- Main -->
-  <main class="max-w-7xl w-full mx-auto px-4 py-7 flex-1 space-y-6">
+  <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 space-y-5">
 
     <!-- VISTA 1: Comparador Principal -->
-    <div id="view-explorer" class="space-y-6">
+    <div id="view-explorer" class="space-y-5">
 
-      <!-- Título y selector de vista -->
-      <section class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">
-            Compará bancos con datos oficiales
-          </h2>
-          <p class="text-sm text-zinc-600 dark:text-zinc-400 mt-1 max-w-2xl">
-            Filtrá por provincia, elegí hasta 3 opciones para comparar lado a lado o hacé clic en cualquier banco para ver su ficha completa.
-          </p>
+      <!-- Cabecera principal + Panel vertical animado "Dólar Hoy" -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div class="lg:col-span-7 xl:col-span-8 flex flex-col justify-between gap-4 py-1">
+          <div class="space-y-2.5">
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-200/70 dark:bg-slate-800/70 border border-slate-300/60 dark:border-slate-700/70 text-[11px] font-medium text-slate-700 dark:text-slate-300">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400"></span>
+              <span>Datos oficiales BCRA · Comparación directa</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl xl:text-[2.15rem] font-bold tracking-tight leading-tight">
+              Compará bancos con datos claros
+            </h2>
+            <p class="text-sm text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
+              Elegí un producto, detectá al instante la mejor tasa o el menor costo y compará hasta 3 opciones lado a lado. Tocá cualquier banco para ver su ficha completa.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div class="flex items-center gap-2">
+              <button id="view-table" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition">
+                Tabla
+              </button>
+              <button id="view-cards" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition">
+                Tarjetas
+              </button>
+            </div>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400">
+              Etiquetas automáticas: <span class="bc-badge bc-badge--emerald">Mejor tasa</span> <span class="bc-badge bc-badge--steel">Más económico</span>
+            </span>
+          </div>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button id="view-table" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition">
-            Tabla
-          </button>
-          <button id="view-cards" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition">
-            Tarjetas
-          </button>
-        </div>
+
+        <!-- Panel vertical animado: Dólar Hoy -->
+        <aside id="dolar-widget" aria-label="Cotizaciones del dólar hoy"
+          class="lg:col-span-5 xl:col-span-4 bc-card rounded-2xl overflow-hidden flex flex-col">
+          <div class="px-4 py-2.5 border-b border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between gap-2 bg-slate-50/70 dark:bg-[#151b26]">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="dolar-dot" class="dolar-live-dot" aria-hidden="true"></span>
+              <div class="min-w-0">
+                <h3 class="text-xs sm:text-sm font-bold tracking-tight leading-none">Dólar Hoy</h3>
+                <p id="dolar-updated" class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 truncate tabular-nums">
+                  Actualizando cotizaciones...
+                </p>
+              </div>
+            </div>
+            <button id="btn-dolar-toggle" type="button" aria-expanded="false"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11161f] text-slate-700 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-500 transition whitespace-nowrap shrink-0">
+              Ver todos
+            </button>
+          </div>
+
+          <div id="dolar-head" class="dolar-list-head text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400 bg-slate-50/40 dark:bg-[#0e131b]">
+            <span>Tipo</span>
+            <span class="text-right">Compra</span>
+            <span class="text-right">Venta</span>
+          </div>
+
+          <div id="dolar-viewport" class="dolar-viewport" title="Pasá el mouse por encima para pausar">
+            <div id="dolar-track" class="dolar-track"></div>
+          </div>
+
+          <div id="dolar-status" class="hidden px-4 py-7 text-center text-xs text-slate-500 dark:text-slate-400">
+            Cotización temporalmente no disponible
+          </div>
+
+          <div class="px-3.5 py-1.5 border-t border-slate-200/70 dark:border-slate-800/80 flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 bg-slate-50/40 dark:bg-[#0e131b]">
+            <span id="dolar-hint">Pasá el mouse para pausar</span>
+            <span>Fuente: dolarapi.com</span>
+          </div>
+        </aside>
       </section>
 
       <!-- Pestañas: flex-wrap para que todas se lean completas sin arrastrar -->
       <nav id="tabs" aria-label="Categorías bancarias" class="flex flex-wrap gap-2"></nav>
 
+      <!-- Mini Calculadora rápida de Plazo Fijo (visible solo en Plazos fijos) -->
+      <section id="pf-calc" class="bc-card rounded-2xl p-4 hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          <div class="lg:col-span-3">
+            <h3 class="text-sm font-bold tracking-tight flex items-center gap-2">
+              <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400"></span>
+              Calculadora rápida
+            </h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+              Estimá cuánto ganás con los plazos fijos listados según la TEA.
+            </p>
+          </div>
+
+          <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="pf-monto" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                Si pongo ($)
+              </label>
+              <input id="pf-monto" type="number" min="1" step="1000" value="100000" inputmode="numeric"
+                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0a0d12] px-3 py-2 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-400/60" />
+            </div>
+            <div>
+              <label for="pf-dias" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                Plazo (días)
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input id="pf-dias" type="number" min="1" max="730" step="1" value="30" inputmode="numeric"
+                  class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0a0d12] px-3 py-2 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-400/60" />
+                <button type="button" data-pf-days="30" class="pf-day-pill px-2 py-2 rounded-lg text-[11px] font-semibold border transition shrink-0">30d</button>
+                <button type="button" data-pf-days="60" class="pf-day-pill px-2 py-2 rounded-lg text-[11px] font-semibold border transition shrink-0">60d</button>
+                <button type="button" data-pf-days="90" class="pf-day-pill px-2 py-2 rounded-lg text-[11px] font-semibold border transition shrink-0">90d</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 rounded-xl bg-slate-100/80 dark:bg-[#0e131b] border border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div id="pf-res-label" class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
+                Ganancia estimada (mejor tasa)
+              </div>
+              <div id="pf-res-ganancia" class="text-xl font-bold tracking-tight tabular-nums bc-val-positive mt-0.5">—</div>
+              <div id="pf-res-meta" class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5 tabular-nums">—</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total al vencer</div>
+              <div id="pf-res-total" class="text-sm sm:text-base font-bold tabular-nums mt-0.5">—</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- KPIs -->
       <section id="kpi-strip" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></section>
 
       <!-- Filtros -->
-      <section class="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-4 grid grid-cols-1 md:grid-cols-12 gap-3">
+      <section class="bc-card rounded-2xl p-4 grid grid-cols-1 md:grid-cols-12 gap-3">
         <div class="md:col-span-5">
-          <label for="filtro-buscar" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">
+          <label for="filtro-buscar" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
             Buscar banco o producto
           </label>
           <input id="filtro-buscar" type="search" placeholder="Ej: Galicia, Nación, Santander, Visa, UVA..."
-            class="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-500" />
+            class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0a0d12] px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400/60" />
         </div>
         <div class="md:col-span-4">
-          <label for="filtro-provincia" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">
+          <label for="filtro-provincia" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
             Provincia / Territorio
           </label>
           <select id="filtro-provincia"
-            class="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-500">
+            class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0a0d12] px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400/60">
             <option value="TODAS">Todas las provincias / País</option>
           </select>
         </div>
         <div class="md:col-span-3 flex items-end">
           <button id="btn-limpiar-filtros" type="button"
-            class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800/70 transition">
             Limpiar filtros
           </button>
         </div>
@@ -105,29 +207,29 @@
       <div id="estado-box" class="hidden rounded-2xl border p-4 text-sm"></div>
 
       <!-- Resultados -->
-      <section class="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
-        <div class="px-4 py-3 border-b border-zinc-100 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+      <section class="bc-card rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2 bg-slate-50/50 dark:bg-[#151b26]/70">
           <div class="flex items-center gap-2">
             <h3 id="titulo-seccion" class="font-bold text-sm">Resultados</h3>
-            <span id="contador-resultados" class="px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 tabular-nums">0</span>
+            <span id="contador-resultados" class="px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-300 tabular-nums">0</span>
           </div>
-          <span class="text-[11px] text-zinc-500 dark:text-zinc-400">
+          <span class="text-[11px] text-slate-500 dark:text-slate-400">
             Tocá un banco para ver su ficha · Marcá hasta 3 para comparar
           </span>
         </div>
 
         <div id="wrap-table" class="overflow-x-auto">
           <table class="min-w-full text-sm text-left">
-            <thead id="tabla-head" class="bg-zinc-50 dark:bg-zinc-950 text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-800"></thead>
-            <tbody id="tabla-body" class="divide-y divide-zinc-100 dark:divide-zinc-800/70"></tbody>
+            <thead id="tabla-head" class="bg-slate-50 dark:bg-[#0e131b] text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800"></thead>
+            <tbody id="tabla-body" class="divide-y divide-slate-100 dark:divide-slate-800/60"></tbody>
           </table>
         </div>
 
         <div id="wrap-cards" class="hidden p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
 
-        <div id="wrap-more" class="hidden px-4 py-3 border-t border-zinc-100 dark:border-zinc-800 text-center">
+        <div id="wrap-more" class="hidden px-4 py-3 border-t border-slate-100 dark:border-slate-800 text-center">
           <button id="btn-ver-mas" type="button"
-            class="px-5 py-2 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-semibold hover:opacity-90 transition">
+            class="px-5 py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 text-xs font-semibold hover:opacity-90 transition">
             Cargar más resultados
           </button>
         </div>
@@ -140,7 +242,7 @@
         <div class="flex items-center gap-4 min-w-0">
           <div id="bank-avatar" class="bank-avatar bank-avatar--lg"></div>
           <div class="min-w-0">
-            <button id="btn-back-explorer" type="button" class="text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white mb-1 inline-flex items-center gap-1 transition">
+            <button id="btn-back-explorer" type="button" class="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white mb-1 inline-flex items-center gap-1 transition">
               ← Volver al comparador
             </button>
             <h2 id="bank-title" class="text-2xl sm:text-3xl font-bold tracking-tight break-words">Entidad</h2>
@@ -149,7 +251,7 @@
         <div class="w-full sm:w-72">
           <label for="bank-search" class="sr-only">Buscar dentro de los productos de este banco</label>
           <input id="bank-search" type="search" placeholder="Filtrar productos de este banco..."
-            class="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-500" />
+            class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#11161f] px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400/60" />
         </div>
       </div>
 
@@ -161,12 +263,12 @@
 
   <!-- Barra flotante de comparación -->
   <div id="floating-compare" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40">
-    <div class="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 shadow-2xl border border-zinc-700/60 dark:border-zinc-300">
+    <div class="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 shadow-2xl border border-slate-700/70 dark:border-slate-300">
       <span class="text-xs sm:text-sm font-semibold whitespace-nowrap tabular-nums">
         <span id="float-count">0</span>/3 seleccionados
       </span>
       <button id="btn-abrir-comparar" type="button"
-        class="px-3.5 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 text-xs font-bold hover:opacity-90 transition whitespace-nowrap">
+        class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs font-bold hover:opacity-90 transition whitespace-nowrap">
         Comparar ahora
       </button>
       <button id="btn-vaciar-comparar" type="button" aria-label="Vaciar selección" class="text-xs opacity-70 hover:opacity-100 transition">✕</button>
@@ -175,20 +277,20 @@
 
   <!-- Aviso flotante (toast) -->
   <div id="bc-toast" role="status" aria-live="polite"
-    class="bc-toast is-hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-zinc-900 dark:bg-zinc-800 text-zinc-100 border border-zinc-700 text-xs font-medium shadow-xl whitespace-nowrap">
+    class="bc-toast is-hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 dark:bg-[#151b26] text-slate-100 border border-slate-700 text-xs font-medium shadow-xl whitespace-nowrap">
   </div>
 
   <!-- Modal Comparación -->
   <div id="modal-comparar" role="dialog" aria-modal="true" aria-labelledby="compare-modal-title"
-    class="hidden fixed inset-0 z-50 bg-zinc-950/80 backdrop-blur-sm p-4 flex items-center justify-center">
-    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl max-w-5xl w-full max-h-[88vh] flex flex-col overflow-hidden">
-      <div class="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+    class="hidden fixed inset-0 z-50 bg-[#05070a]/80 backdrop-blur-sm p-4 flex items-center justify-center">
+    <div class="bc-card rounded-2xl shadow-2xl max-w-5xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/60 dark:bg-[#151b26]">
         <div>
           <h3 id="compare-modal-title" class="text-base font-bold">Comparación frente a frente</h3>
-          <p class="text-xs text-zinc-500 dark:text-zinc-400">Datos oficiales publicados por el BCRA</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Datos oficiales publicados por el BCRA</p>
         </div>
         <button id="close-comparar" type="button" aria-label="Cerrar comparación"
-          class="w-8 h-8 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 transition">✕</button>
+          class="w-8 h-8 rounded-lg hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-500 transition">✕</button>
       </div>
       <div id="compare-content" class="p-5 overflow-auto grid grid-cols-1 md:grid-cols-3 gap-4"></div>
     </div>
@@ -196,27 +298,27 @@
 
   <!-- Modal Legal -->
   <div id="modal-legal" role="dialog" aria-modal="true" aria-labelledby="legal-title"
-    class="hidden fixed inset-0 z-50 bg-zinc-950/80 backdrop-blur-sm p-4 flex items-center justify-center">
-    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden">
-      <div class="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+    class="hidden fixed inset-0 z-50 bg-[#05070a]/80 backdrop-blur-sm p-4 flex items-center justify-center">
+    <div class="bc-card rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/60 dark:bg-[#151b26]">
         <h3 id="legal-title" class="text-base font-bold">Información</h3>
         <button id="close-legal" type="button" aria-label="Cerrar ventana"
-          class="w-8 h-8 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 transition">✕</button>
+          class="w-8 h-8 rounded-lg hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-500 transition">✕</button>
       </div>
-      <div id="legal-body" class="p-5 text-sm text-zinc-600 dark:text-zinc-300 space-y-3 leading-relaxed"></div>
+      <div id="legal-body" class="p-5 text-sm text-slate-600 dark:text-slate-300 space-y-3 leading-relaxed"></div>
     </div>
   </div>
 
   <!-- Footer -->
-  <footer class="border-t border-zinc-200 dark:border-zinc-800/80 bg-white dark:bg-zinc-950 mt-8">
-    <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400">
+  <footer class="border-t border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#0a0d12] mt-8">
+    <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
       <div>
-        <strong class="text-zinc-800 dark:text-zinc-200">BancaCheck</strong> · Fuente: <span id="footer-fuente">BCRA — Régimen de Transparencia</span>
+        <strong class="text-slate-800 dark:text-slate-200">BancaCheck</strong> · Fuente: <span id="footer-fuente">BCRA — Régimen de Transparencia</span> · Dólar: <span class="text-slate-600 dark:text-slate-300">dolarapi.com</span>
       </div>
       <div class="flex flex-wrap gap-4 font-medium">
-        <button type="button" data-legal="descargo" class="hover:text-zinc-900 dark:hover:text-zinc-100 transition">Descargo</button>
-        <button type="button" data-legal="privacidad" class="hover:text-zinc-900 dark:hover:text-zinc-100 transition">Privacidad</button>
-        <button type="button" data-legal="fuente" class="hover:text-zinc-900 dark:hover:text-zinc-100 transition">Sobre los datos</button>
+        <button type="button" data-legal="descargo" class="hover:text-slate-900 dark:hover:text-slate-100 transition">Descargo</button>
+        <button type="button" data-legal="privacidad" class="hover:text-slate-900 dark:hover:text-slate-100 transition">Privacidad</button>
+        <button type="button" data-legal="fuente" class="hover:text-slate-900 dark:hover:text-slate-100 transition">Sobre los datos</button>
       </div>
     </div>
   </footer>

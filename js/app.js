@@ -1,6 +1,18 @@
 (() => {
   "use strict";
 
+  const DOLAR_API_URL = "https://dolarapi.com/v1/dolares";
+
+  const DOLAR_ORDER = [
+    { casa: "oficial", label: "Oficial", sub: "Ref. Nación" },
+    { casa: "blue", label: "Blue", sub: "Informal" },
+    { casa: "bolsa", label: "MEP", sub: "Bolsa" },
+    { casa: "contadoconliqui", label: "CCL", sub: "Contado c/ liqui" },
+    { casa: "tarjeta", label: "Tarjeta", sub: "Gastos exterior" },
+    { casa: "mayorista", label: "Mayorista", sub: "Comercio ext." },
+    { casa: "cripto", label: "Cripto", sub: "Stablecoins" }
+  ];
+
   const SECCIONES = [
     { id: "cajas_ahorro", label: "Cajas de ahorro" },
     { id: "paquetes", label: "Paquetes" },
@@ -21,57 +33,53 @@
     privacidad: {
       title: "Política de privacidad",
       body:
-        "<p>BancaCheck únicamente guarda en tu navegador la preferencia de tema claro u oscuro. Si en el futuro se incorporan servicios de analítica o publicidad, se actualizará esta sección.</p>"
+        "<p>BancaCheck únicamente guarda en tu navegador la preferencia de tema claro u oscuro. Las cotizaciones del dólar se consultan de forma pública a dolarapi.com sin enviar datos personales.</p>"
     },
     fuente: {
       title: "Sobre los datos",
       body:
-        "<p>Los datos provienen de las APIs públicas del <strong>Régimen de Transparencia</strong> y <strong>Estadísticas Cambiarias</strong> del Banco Central de la República Argentina (BCRA).</p>"
+        "<p>Los datos bancarios provienen de las APIs públicas del <strong>Régimen de Transparencia</strong> y <strong>Estadísticas Cambiarias</strong> del Banco Central de la República Argentina (BCRA).</p>" +
+        "<p>Las cotizaciones de referencia de <strong>Dólar Hoy</strong> provienen de la API pública <strong>dolarapi.com</strong>.</p>"
     }
   };
 
-  // Oculta códigos técnicos internos poco legibles en tablas, tarjetas, fichas y comparador
-  const HIDDEN_KEYS_REGEX = /^(codigo|cod_|id$|id_|codigoentidad|codigoproducto|masinformacion$)/i;
+  // Oculta códigos técnicos internos y campos burocráticos poco útiles para comparar rápido
+  const HIDDEN_KEYS_REGEX = /^(codigo|cod_|id$|id_|codigoentidad|codigoproducto|masinformacion$|nombrecorto$)/i;
+  const BUREAUCRATIC_KEYS_REGEX = /^(antiguedadLaboralMinimaMeses|edadMaximaSolicitada|relacionCuotaIngreso|relacionMontoTasacion|cargoMaximoCancelacionAnticipada)$/i;
 
-  // Etiquetas legibles en español para los campos publicados por el BCRA
   const FIELD_LABELS = {
     descripcionEntidad: "Banco / Entidad",
     nombreCompleto: "Producto",
-    nombreCorto: "Nombre corto",
-    denominacion: "Moneda / Unidad",
+    denominacion: "Moneda",
     segmento: "Segmento",
     canalConstitucion: "Canal",
-    tasaEfectivaAnualMinima: "TEA mín.",
+    tasaEfectivaAnualMinima: "TEA",
     tasaEfectivaAnualMaxima: "TEA máx.",
-    tasaEfectivaAnualMaximaFinanciacion: "TEA financ. máx.",
-    tasaEfectivaAnualMaximaAdelantoEfectivo: "TEA adelanto máx.",
+    tasaEfectivaAnualMaximaFinanciacion: "TEA financ.",
+    tasaEfectivaAnualMaximaAdelantoEfectivo: "TEA adelanto",
     costoFinancieroEfectivoTotalMaximo: "CFT máx.",
     tipoTasa: "Tipo de tasa",
-    comisionMaximaMantenimiento: "Mantenimiento máx.",
-    comisionMaximaAdministracionMantenimiento: "Admin. / mant. máx.",
-    comisionMaximaRenovacion: "Renovación máx.",
-    montoMinimoInvertir: "Inversión mín.",
+    comisionMaximaMantenimiento: "Mantenimiento",
+    comisionMaximaAdministracionMantenimiento: "Mantenimiento",
+    comisionMaximaRenovacion: "Renovación",
+    montoMinimoInvertir: "Mín. a invertir",
     plazoMinimoInvertirDias: "Plazo mín.",
     montoMinimoOtorgable: "Monto mín.",
     montoMaximoOtorgable: "Monto máx.",
     plazoMaximoOtorgable: "Plazo máx.",
     cuotaInicial: "Cuota inicial",
     ingresoMinimoMensual: "Ingreso mín.",
-    antiguedadLaboralMinimaMeses: "Antigüedad mín.",
-    edadMaximaSolicitada: "Edad máx.",
-    relacionCuotaIngreso: "Relación cuota/ingreso",
-    relacionMontoTasacion: "Relación monto/tasación",
-    cargoMaximoCancelacionAnticipada: "Cancelación anticipada",
-    destinoFondos: "Destino de fondos",
-    beneficiario: "Beneficiarios",
-    beneficiarios: "Beneficiarios",
-    productosIntegrantes: "Productos incluidos",
-    procesoSimplificadoDebidaDiligencia: "Alta simplificada",
+    destinoFondos: "Destino",
+    beneficiario: "Quién accede",
+    beneficiarios: "Quién accede",
+    productosIntegrantes: "Incluye",
+    procesoSimplificadoDebidaDiligencia: "Alta digital / simple",
     territorioValidez: "Provincia / Territorio",
-    fechaInformacion: "Fecha info"
+    fechaInformacion: "Actualizado",
+    __pf_est: "Ganancia est."
   };
 
-  // Columnas principales priorizadas por categoría (banco, producto, tasas, costos, territorio)
+  // Columnas principales priorizadas por categoría (menos ruido, decisión más rápida)
   const SECTION_PRIORITY_COLS = {
     cajas_ahorro: [
       "descripcionEntidad",
@@ -81,27 +89,27 @@
     paquetes: [
       "descripcionEntidad",
       "nombreCompleto",
-      "segmento",
       "comisionMaximaMantenimiento",
       "ingresoMinimoMensual",
+      "segmento",
       "territorioValidez"
     ],
     plazos_fijos: [
       "descripcionEntidad",
       "nombreCompleto",
       "tasaEfectivaAnualMinima",
+      "__pf_est",
       "plazoMinimoInvertirDias",
       "montoMinimoInvertir",
-      "canalConstitucion",
-      "territorioValidez"
+      "canalConstitucion"
     ],
     tarjetas_credito: [
       "descripcionEntidad",
       "nombreCompleto",
-      "tasaEfectivaAnualMaximaFinanciacion",
       "comisionMaximaAdministracionMantenimiento",
       "comisionMaximaRenovacion",
-      "territorioValidez"
+      "tasaEfectivaAnualMaximaFinanciacion",
+      "segmento"
     ],
     prestamos_personales: [
       "descripcionEntidad",
@@ -110,16 +118,16 @@
       "costoFinancieroEfectivoTotalMaximo",
       "montoMaximoOtorgable",
       "plazoMaximoOtorgable",
-      "territorioValidez"
+      "denominacion"
     ],
     prestamos_hipotecarios: [
       "descripcionEntidad",
       "nombreCompleto",
-      "denominacion",
       "tasaEfectivaAnualMaxima",
       "costoFinancieroEfectivoTotalMaximo",
       "montoMaximoOtorgable",
-      "territorioValidez"
+      "plazoMaximoOtorgable",
+      "denominacion"
     ],
     prestamos_prendarios: [
       "descripcionEntidad",
@@ -128,12 +136,11 @@
       "costoFinancieroEfectivoTotalMaximo",
       "montoMaximoOtorgable",
       "plazoMaximoOtorgable",
-      "territorioValidez"
+      "denominacion"
     ]
   };
 
   // Aliases ordenados para encontrar logos en assets/bancos/ por nombre comercial
-  // Las coincidencias más específicas van primero para evitar falsos positivos.
   const BANK_LOGO_ALIASES = [
     { re: /industrial and commercial bank of china|\bicbc\b/i, slug: "icbc" },
     { re: /banco de galicia|\bgalicia\b/i, slug: "galicia" },
@@ -176,7 +183,7 @@
     { re: /banco coinag/i, slug: "coinag" },
     { re: /banco del sol/i, slug: "del-sol" },
     { re: /banco voii/i, slug: "voii" },
-    { re: /rebabank|reba\b/i, slug: "reba" },
+    { re: /rebabank|\breba\b/i, slug: "reba" },
     { re: /wilobank/i, slug: "wilobank" },
     { re: /mercado pago/i, slug: "mercadopago" },
     { re: /hsbc/i, slug: "hsbc" },
@@ -187,11 +194,7 @@
   const BANK_LOGO_DIR = "assets/bancos";
   const BANK_LOGO_EXTENSIONS = ["png", "webp", "svg"];
 
-  // Caché en memoria: evita probar repetidamente la misma entidad
-  // valor: string (URL válida) | null (sin logo encontrado) | { pending: true, waiters: Function[] }
   const logoResolutionCache = new Map();
-
-  // Identificadores estables por objeto de fila para que la selección VS sobreviva a ordenamientos y filtros
   const rowIdMap = new WeakMap();
   let nextRowSeq = 1;
 
@@ -204,6 +207,9 @@
   let seleccionados = [];
   let bancoActual = null;
   let toastTimer = null;
+  let pfMonto = 100000;
+  let pfDias = 30;
+  let dolarExpanded = false;
 
   function escapeHtml(value) {
     return String(value)
@@ -222,6 +228,7 @@
   }
 
   function fmtKey(k) {
+    if (k === "__pf_est") return `Ganancia (${pfDias}d)`;
     if (Object.prototype.hasOwnProperty.call(FIELD_LABELS, k)) {
       return FIELD_LABELS[k];
     }
@@ -231,6 +238,41 @@
       .replace(/\s+/g, " ")
       .trim()
       .replace(/^./, (c) => c.toUpperCase());
+  }
+
+  function fmtArs(value, decimals = 0) {
+    if (!Number.isFinite(value)) return "—";
+    return `$${value.toLocaleString("es-AR", {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals
+    })}`;
+  }
+
+  function fmtDolarPrice(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n) || n <= 0) return "—";
+    const hasDecimals = Math.abs(n - Math.round(n)) > 0.001;
+    return `$${n.toLocaleString("es-AR", {
+      minimumFractionDigits: hasDecimals ? 2 : 0,
+      maximumFractionDigits: 2
+    })}`;
+  }
+
+  function fmtDolarTimestamp(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    try {
+      return new Intl.DateTimeFormat("es-AR", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+      }).format(d);
+    } catch {
+      return "";
+    }
   }
 
   function parseNum(v) {
@@ -249,19 +291,19 @@
   }
 
   function isNumericKey(key) {
-    return /tasa|tna|tea|cft|costoFinanciero|comision|monto|cuota|ingreso|plazo|relacion|cargo|edad|antiguedad/i.test(
+    return /tasa|tna|tea|cft|costoFinanciero|comision|monto|cuota|ingreso|plazo|__pf_est/i.test(
       String(key || "")
     );
   }
 
   function isPercentKey(key) {
-    return /tasa|tna|tea|cft|costoFinanciero|relacionCuotaIngreso|relacionMontoTasacion|cargoMaximoCancelacionAnticipada/i.test(
-      String(key || "")
-    );
+    return /tasa|tna|tea|cft|costoFinanciero/i.test(String(key || ""));
   }
 
   function isCurrencyKey(key) {
-    return /comision|montoMinimo|montoMaximo|cuotaInicial|ingresoMinimo/i.test(String(key || ""));
+    return /comision|montoMinimo|montoMaximo|cuotaInicial|ingresoMinimo|__pf_est/i.test(
+      String(key || "")
+    );
   }
 
   function isDateValue(value) {
@@ -281,25 +323,31 @@
       return "—";
     }
 
+    if (key === "procesoSimplificadoDebidaDiligencia") {
+      const s = String(v).trim().toUpperCase();
+      if (s === "SI") return "Sí";
+      if (s === "NO") return "No";
+    }
+
     if (typeof v === "string" && isDateValue(v)) {
       return fmtDate(v);
     }
 
     if (typeof v === "number" && Number.isFinite(v)) {
       if (key && isPercentKey(key)) {
-        return `${v.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+        return `${v.toLocaleString("es-AR", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        })}%`;
       }
       if (key && isCurrencyKey(key)) {
-        return `$${v.toLocaleString("es-AR", { maximumFractionDigits: 2 })}`;
+        return `$${v.toLocaleString("es-AR", { maximumFractionDigits: 0 })}`;
       }
       if (key === "plazoMinimoInvertirDias") {
         return `${v.toLocaleString("es-AR")} ${v === 1 ? "día" : "días"}`;
       }
-      if (key === "plazoMaximoOtorgable" || key === "antiguedadLaboralMinimaMeses") {
+      if (key === "plazoMaximoOtorgable") {
         return `${v.toLocaleString("es-AR")} meses`;
-      }
-      if (key === "edadMaximaSolicitada") {
-        return `${v.toLocaleString("es-AR")} años`;
       }
       return v.toLocaleString("es-AR", { maximumFractionDigits: 2 });
     }
@@ -309,6 +357,14 @@
     }
 
     return escapeHtml(v);
+  }
+
+  function calcPlazoFijoYield(monto, dias, teaPct) {
+    if (!Number.isFinite(monto) || monto <= 0) return null;
+    if (!Number.isFinite(dias) || dias <= 0) return null;
+    if (!Number.isFinite(teaPct) || teaPct <= 0) return null;
+    const total = monto * Math.pow(1 + teaPct / 100, dias / 365);
+    return { ganancia: total - monto, total };
   }
 
   function getEntityTitle(row) {
@@ -332,16 +388,16 @@
     if (row.segmento && String(row.segmento).trim()) {
       return String(row.segmento).trim();
     }
-    if (row.nombreCorto && String(row.nombreCorto).trim()) {
-      return String(row.nombreCorto).trim();
-    }
     return "";
   }
 
   function getInitials(name) {
     return (
       normalizeText(name)
-        .replace(/\b(banco|de|la|el|los|las|del|y|sa|sau|sociedad|anonima|cooperativo|limitado|argentina)\b/gi, " ")
+        .replace(
+          /\b(banco|de|la|el|los|las|del|y|sa|sau|sociedad|anonima|cooperativo|limitado|argentina)\b/gi,
+          " "
+        )
         .trim()
         .split(/\s+/)
         .filter(Boolean)
@@ -442,7 +498,6 @@
       entry.waiters.forEach((fn) => fn(url));
     };
 
-    // Prueba cada candidato una sola vez por banco usando eventos JS (sin onerror inline)
     let i = 0;
     const tryNext = () => {
       if (i >= candidates.length) {
@@ -479,29 +534,36 @@
     </span>`;
   }
 
-  function getVisibleKeys(obj) {
-    return Object.keys(obj).filter((k) => !HIDDEN_KEYS_REGEX.test(k));
+  function getVisibleKeys(obj, includeBureaucratic = false) {
+    return Object.keys(obj).filter((k) => {
+      if (HIDDEN_KEYS_REGEX.test(k)) return false;
+      if (!includeBureaucratic && BUREAUCRATIC_KEYS_REGEX.test(k)) return false;
+      return true;
+    });
   }
 
   function getCols(lista, sectionId = seccionActiva) {
     if (!lista.length) return [];
-    const available = new Set(getVisibleKeys(lista[0]));
+    const available = new Set(getVisibleKeys(lista[0], false));
+    if (sectionId === "plazos_fijos") {
+      available.add("__pf_est");
+    }
+
     const preferred = SECTION_PRIORITY_COLS[sectionId] || [];
     const chosen = preferred.filter((k) => available.has(k));
-
     if (chosen.length >= 7) return chosen.slice(0, 7);
 
     const priority = (k) => {
       if (/^descripcionentidad$/i.test(k)) return 1;
       if (/nombrecompleto|producto|tarjeta|segmento/i.test(k)) return 2;
-      if (/tasa|tna|tea|cft|costofinanciero/i.test(k)) return 3;
+      if (/tasa|tna|tea|cft|costofinanciero|__pf_est/i.test(k)) return 3;
       if (/comision|costo|mantenimiento|renovacion|cuota|monto/i.test(k)) return 4;
       if (/territorio|provincia/i.test(k)) return 5;
       return 6;
     };
 
     const rest = [...available]
-      .filter((k) => !chosen.includes(k) && k !== "nombreCorto")
+      .filter((k) => !chosen.includes(k))
       .sort((a, b) => priority(a) - priority(b));
 
     return [...chosen, ...rest].slice(0, 7);
@@ -525,6 +587,295 @@
     }, 2600);
   }
 
+  // =========================================================================
+  // Etiquetas automáticas por categoría ("Mejor tasa", "Sin mantenimiento", etc.)
+  // =========================================================================
+  function computeBadgeStats(registros, sectionId = seccionActiva) {
+    const stats = {
+      maxTea: null,
+      p85Tea: null,
+      medianTea: null,
+      bestTeaRow: null,
+      minPosMaint: null,
+      minPosCardAdmin: null,
+      loanMinCftByCurr: new Map(),
+      loanMinTeaByCurr: new Map()
+    };
+    if (!registros.length) return stats;
+
+    if (sectionId === "plazos_fijos") {
+      const teas = registros
+        .map((r) => ({ n: parseNum(r.tasaEfectivaAnualMinima), row: r }))
+        .filter((x) => x.n !== null && x.n > 0)
+        .sort((a, b) => a.n - b.n);
+
+      if (teas.length) {
+        stats.maxTea = teas[teas.length - 1].n;
+        stats.bestTeaRow = teas[teas.length - 1].row;
+        stats.medianTea = teas[Math.floor(teas.length / 2)].n;
+        stats.p85Tea = teas[Math.floor(teas.length * 0.85)].n;
+      }
+      return stats;
+    }
+
+    if (sectionId === "paquetes") {
+      const fees = registros
+        .map((r) => parseNum(r.comisionMaximaMantenimiento))
+        .filter((n) => n !== null && n > 0);
+      if (fees.length) stats.minPosMaint = Math.min(...fees);
+      return stats;
+    }
+
+    if (sectionId === "tarjetas_credito") {
+      const fees = registros
+        .map((r) => parseNum(r.comisionMaximaAdministracionMantenimiento))
+        .filter((n) => n !== null && n > 0);
+      if (fees.length) stats.minPosCardAdmin = Math.min(...fees);
+      return stats;
+    }
+
+    if (
+      sectionId === "prestamos_personales" ||
+      sectionId === "prestamos_hipotecarios" ||
+      sectionId === "prestamos_prendarios"
+    ) {
+      registros.forEach((r) => {
+        const curr = String(r.denominacion || "Sin especificar").trim().toLowerCase();
+        const cft = parseNum(r.costoFinancieroEfectivoTotalMaximo);
+        const tea = parseNum(r.tasaEfectivaAnualMaxima);
+
+        if (cft !== null && cft > 0) {
+          const prev = stats.loanMinCftByCurr.get(curr);
+          if (prev === undefined || cft < prev) stats.loanMinCftByCurr.set(curr, cft);
+        }
+        if (tea !== null && tea > 0) {
+          const prev = stats.loanMinTeaByCurr.get(curr);
+          if (prev === undefined || tea < prev) stats.loanMinTeaByCurr.set(curr, tea);
+        }
+      });
+    }
+
+    return stats;
+  }
+
+  function getRowBadges(row, stats, sectionId = seccionActiva) {
+    const badges = [];
+
+    if (sectionId === "plazos_fijos") {
+      const tea = parseNum(row.tasaEfectivaAnualMinima);
+      if (tea !== null && stats.maxTea !== null && tea === stats.maxTea) {
+        badges.push({ text: "Mejor tasa", tone: "emerald" });
+      } else if (
+        tea !== null &&
+        stats.p85Tea !== null &&
+        stats.medianTea !== null &&
+        tea >= stats.p85Tea &&
+        tea > stats.medianTea
+      ) {
+        badges.push({ text: "Tasa alta", tone: "steel" });
+      }
+      if (/homebanking|digital|web|online|electr|app/i.test(String(row.canalConstitucion || ""))) {
+        badges.push({ text: "Online", tone: "slate" });
+      }
+    } else if (sectionId === "cajas_ahorro") {
+      if (String(row.procesoSimplificadoDebidaDiligencia || "").trim().toUpperCase() === "SI") {
+        badges.push({ text: "Alta simple", tone: "emerald" });
+      }
+    } else if (sectionId === "paquetes") {
+      const maint = parseNum(row.comisionMaximaMantenimiento);
+      if (maint === 0) {
+        badges.push({ text: "Sin mantenimiento", tone: "emerald" });
+      } else if (maint !== null && stats.minPosMaint !== null && maint === stats.minPosMaint) {
+        badges.push({ text: "Más económico", tone: "steel" });
+      }
+    } else if (sectionId === "tarjetas_credito") {
+      const admin = parseNum(row.comisionMaximaAdministracionMantenimiento);
+      const renov = parseNum(row.comisionMaximaRenovacion);
+      if (admin === 0) {
+        badges.push({ text: "Sin mantenimiento", tone: "emerald" });
+      } else if (admin !== null && stats.minPosCardAdmin !== null && admin === stats.minPosCardAdmin) {
+        badges.push({ text: "Más económica", tone: "steel" });
+      }
+      if (renov === 0) {
+        badges.push({ text: "Sin renovación", tone: "emerald" });
+      }
+    } else if (
+      sectionId === "prestamos_personales" ||
+      sectionId === "prestamos_hipotecarios" ||
+      sectionId === "prestamos_prendarios"
+    ) {
+      const curr = String(row.denominacion || "Sin especificar").trim().toLowerCase();
+      const cft = parseNum(row.costoFinancieroEfectivoTotalMaximo);
+      const tea = parseNum(row.tasaEfectivaAnualMaxima);
+      const minCft = stats.loanMinCftByCurr.get(curr);
+      const minTea = stats.loanMinTeaByCurr.get(curr);
+
+      if (cft !== null && minCft !== undefined && cft === minCft) {
+        badges.push({ text: "Menor CFT", tone: "emerald" });
+      }
+      if (tea !== null && minTea !== undefined && tea === minTea) {
+        badges.push({ text: "Mejor tasa", tone: "steel" });
+      }
+    }
+
+    return badges.slice(0, 2);
+  }
+
+  function renderBadgesHtml(badges) {
+    if (!badges || !badges.length) return "";
+    return badges
+      .map(
+        (b) =>
+          `<span class="bc-badge bc-badge--${escapeHtml(b.tone)}">${escapeHtml(b.text)}</span>`
+      )
+      .join("");
+  }
+
+  // =========================================================================
+  // Panel vertical animado "Dólar Hoy" (https://dolarapi.com/v1/dolares)
+  // =========================================================================
+  function renderDolarRowsHtml(items) {
+    return items
+      .map((item) => {
+        const meta = item.meta;
+        const compra = fmtDolarPrice(item.raw.compra);
+        const venta = fmtDolarPrice(item.raw.venta);
+        const updated = fmtDolarTimestamp(item.raw.fechaActualizacion);
+        return `
+          <div class="dolar-row">
+            <div class="min-w-0">
+              <div class="text-xs font-bold leading-tight truncate">${escapeHtml(meta.label)}</div>
+              <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5 tabular-nums">
+                ${escapeHtml(meta.sub)}${updated ? ` · ${escapeHtml(updated)}` : ""}
+              </div>
+            </div>
+            <div class="text-right text-xs font-semibold tabular-nums text-slate-700 dark:text-slate-300">${escapeHtml(compra)}</div>
+            <div class="text-right text-xs font-bold tabular-nums bc-val-positive">${escapeHtml(venta)}</div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  async function cargarDolarHoy() {
+    const dot = document.getElementById("dolar-dot");
+    const updatedEl = document.getElementById("dolar-updated");
+    const head = document.getElementById("dolar-head");
+    const viewport = document.getElementById("dolar-viewport");
+    const track = document.getElementById("dolar-track");
+    const status = document.getElementById("dolar-status");
+    const toggleBtn = document.getElementById("btn-dolar-toggle");
+    const hint = document.getElementById("dolar-hint");
+
+    try {
+      const res = await fetch(DOLAR_API_URL, { cache: "no-store" });
+      if (!res.ok) throw new Error("API dólar no disponible");
+      const rawList = await res.json();
+      if (!Array.isArray(rawList) || !rawList.length) {
+        throw new Error("Respuesta inválida");
+      }
+
+      const byCasa = new Map();
+      rawList.forEach((entry) => {
+        if (entry && typeof entry.casa === "string") {
+          byCasa.set(entry.casa.toLowerCase(), entry);
+        }
+      });
+
+      const ordered = DOLAR_ORDER.map((meta) => ({
+        meta,
+        raw: byCasa.get(meta.casa)
+      })).filter((x) => x.raw && (Number.isFinite(Number(x.raw.compra)) || Number.isFinite(Number(x.raw.venta))));
+
+      if (!ordered.length) throw new Error("Sin cotizaciones válidas");
+
+      const rowsHtml = renderDolarRowsHtml(ordered);
+      // Duplicamos el listado para lograr un desplazamiento vertical infinito continuo
+      track.innerHTML =
+        `<div class="dolar-copy">${rowsHtml}</div>` +
+        `<div class="dolar-copy dolar-copy-dup" aria-hidden="true">${rowsHtml}</div>`;
+
+      const latestIso = ordered
+        .map((x) => x.raw.fechaActualizacion)
+        .filter(Boolean)
+        .sort()
+        .pop();
+      const latestFmt = fmtDolarTimestamp(latestIso);
+
+      updatedEl.textContent = latestFmt ? `Act. ${latestFmt}` : "Cotizaciones actualizadas";
+      dot.classList.remove("is-offline");
+      head.classList.remove("hidden");
+      viewport.classList.remove("hidden");
+      status.classList.add("hidden");
+      toggleBtn.disabled = false;
+      hint.textContent = dolarExpanded
+        ? `Mostrando las ${ordered.length} cotizaciones fijas`
+        : "Pasá el mouse para pausar";
+
+      // También sincroniza el badge del encabezado con el Dólar Oficial (venta)
+      const oficial = byCasa.get("oficial");
+      if (oficial && Number.isFinite(Number(oficial.venta))) {
+        const bUsd = document.getElementById("badge-usd");
+        bUsd.textContent = `USD Oficial: ${fmtDolarPrice(oficial.venta)}`;
+        bUsd.classList.remove("hidden");
+      }
+    } catch {
+      dot.classList.add("is-offline");
+      updatedEl.textContent = "Sin conexión en vivo";
+      head.classList.add("hidden");
+      viewport.classList.add("hidden");
+      status.textContent = "Cotización temporalmente no disponible";
+      status.classList.remove("hidden");
+      toggleBtn.disabled = true;
+      toggleBtn.classList.add("opacity-50", "cursor-not-allowed");
+      hint.textContent = "Reintentá más tarde";
+    }
+  }
+
+  // =========================================================================
+  // Mini Calculadora de Plazo Fijo
+  // =========================================================================
+  function syncPlazoFijoCalc(registros, stats) {
+    const calcBox = document.getElementById("pf-calc");
+    const visible = seccionActiva === "plazos_fijos";
+    calcBox.classList.toggle("hidden", !visible);
+    if (!visible) return;
+
+    document.querySelectorAll(".pf-day-pill").forEach((btn) => {
+      const active = Number(btn.dataset.pfDays) === pfDias;
+      btn.className = active
+        ? "pf-day-pill px-2 py-2 rounded-lg text-[11px] font-semibold border transition shrink-0 bg-slate-900 text-white border-slate-900 dark:bg-blue-500/20 dark:text-blue-300 dark:border-blue-400/40"
+        : "pf-day-pill px-2 py-2 rounded-lg text-[11px] font-semibold border transition shrink-0 bg-white dark:bg-[#0a0d12] text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500";
+    });
+
+    const ganEl = document.getElementById("pf-res-ganancia");
+    const totEl = document.getElementById("pf-res-total");
+    const metaEl = document.getElementById("pf-res-meta");
+
+    if (!stats || !stats.maxTea || !stats.bestTeaRow) {
+      ganEl.textContent = "—";
+      totEl.textContent = "—";
+      metaEl.textContent = "Sin tasas válidas en esta vista";
+      return;
+    }
+
+    const res = calcPlazoFijoYield(pfMonto, pfDias, stats.maxTea);
+    if (!res) {
+      ganEl.textContent = "—";
+      totEl.textContent = "—";
+      metaEl.textContent = "Ingresá un monto y plazo válidos";
+      return;
+    }
+
+    ganEl.textContent = `+${fmtArs(res.ganancia, 0)}`;
+    totEl.textContent = fmtArs(res.total, 0);
+    const bankName = getEntityTitle(stats.bestTeaRow);
+    metaEl.textContent = `TEA ${stats.maxTea.toLocaleString("es-AR", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    })}% · ${bankName}`;
+  }
+
   function filtrarYOrdenar() {
     const lista = dataGlobal?.datos?.[seccionActiva] || [];
     const q = normalizeText(document.getElementById("filtro-buscar").value).toLowerCase();
@@ -534,7 +885,7 @@
     let res = lista.filter((item) => {
       if (!q && prov === "TODAS") return true;
       const visibleText = normalizeText(
-        getVisibleKeys(item)
+        getVisibleKeys(item, true)
           .map((k) => item[k] ?? "")
           .join(" ")
       ).toLowerCase();
@@ -544,16 +895,46 @@
     });
 
     if (sortCol) {
+      const effectiveCol = sortCol === "__pf_est" ? "tasaEfectivaAnualMinima" : sortCol;
       res = [...res].sort((a, b) => {
-        const na = parseNum(a[sortCol]);
-        const nb = parseNum(b[sortCol]);
+        const na = parseNum(a[effectiveCol]);
+        const nb = parseNum(b[effectiveCol]);
         if (na !== null && nb !== null) return sortDir === "asc" ? na - nb : nb - na;
-        const sa = String(a[sortCol] ?? "").toLowerCase();
-        const sb = String(b[sortCol] ?? "").toLowerCase();
+        const sa = String(a[effectiveCol] ?? "").toLowerCase();
+        const sb = String(b[effectiveCol] ?? "").toLowerCase();
         return sortDir === "asc" ? sa.localeCompare(sb, "es") : sb.localeCompare(sa, "es");
       });
     }
     return res;
+  }
+
+  function renderCellContent(row, c) {
+    if (c === "__pf_est") {
+      const tea = parseNum(row.tasaEfectivaAnualMinima);
+      const res = calcPlazoFijoYield(pfMonto, pfDias, tea);
+      if (!res) return "—";
+      return `<span class="bc-val-positive font-semibold">+${fmtArs(res.ganancia, 0)}</span>`;
+    }
+
+    const formatted = fmtVal(row[c], c);
+
+    // Resalta tasas positivas en plazos fijos y costos $0
+    if (seccionActiva === "plazos_fijos" && c === "tasaEfectivaAnualMinima") {
+      const tea = parseNum(row[c]);
+      if (tea !== null && tea > 0) {
+        return `<span class="bc-val-positive font-semibold">${formatted}</span>`;
+      }
+    }
+    if (
+      (c === "comisionMaximaMantenimiento" ||
+        c === "comisionMaximaAdministracionMantenimiento" ||
+        c === "comisionMaximaRenovacion") &&
+      parseNum(row[c]) === 0
+    ) {
+      return `<span class="bc-val-positive font-semibold">$0</span>`;
+    }
+
+    return formatted;
   }
 
   function renderBankSections(nombreBanco, filterQuery = "") {
@@ -572,7 +953,7 @@
       if (q) {
         coincidencias = coincidencias.filter((item) =>
           normalizeText(
-            getVisibleKeys(item)
+            getVisibleKeys(item, true)
               .map((k) => item[k] ?? "")
               .join(" ")
           )
@@ -583,47 +964,65 @@
       }
 
       totalFiltrados += coincidencias.length;
+      const stats = computeBadgeStats(coincidencias, sec.id);
       const cols = getCols(coincidencias, sec.id).filter(
         (c) => !/descripcionentidad|entidad|banco/i.test(c)
       );
 
       const rowsHtml = coincidencias
         .slice(0, 40)
-        .map(
-          (row) => `
-          <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/40 transition">
-            ${cols
-              .map(
-                (c) =>
-                  `<td class="px-4 py-2.5 text-zinc-700 dark:text-zinc-300 ${
+        .map((row) => {
+          const badges = getRowBadges(row, stats, sec.id);
+          return `
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/35 transition">
+              ${cols
+                .map((c, ci) => {
+                  const badgeHtml =
+                    ci === 0 && badges.length
+                      ? `<div class="flex flex-wrap gap-1 mt-1">${renderBadgesHtml(badges)}</div>`
+                      : "";
+                  const valHtml =
+                    c === "__pf_est"
+                      ? (() => {
+                          const res = calcPlazoFijoYield(
+                            pfMonto,
+                            pfDias,
+                            parseNum(row.tasaEfectivaAnualMinima)
+                          );
+                          return res
+                            ? `<span class="bc-val-positive font-semibold">+${fmtArs(res.ganancia, 0)}</span>`
+                            : "—";
+                        })()
+                      : fmtVal(row[c], c);
+                  return `<td class="px-4 py-2.5 text-slate-700 dark:text-slate-300 ${
                     isNumericKey(c) ? "tabular-nums whitespace-nowrap font-medium" : ""
-                  }">${fmtVal(row[c], c)}</td>`
-              )
-              .join("")}
-          </tr>
-        `
-        )
+                  }">${valHtml}${badgeHtml}</td>`;
+                })
+                .join("")}
+            </tr>
+          `;
+        })
         .join("");
 
       const extraNote =
         coincidencias.length > 40
-          ? `<div class="px-4 py-2 text-[11px] text-zinc-500 dark:text-zinc-400 border-t border-zinc-100 dark:border-zinc-800">Mostrando 40 de ${coincidencias.length} registros. Usá el buscador para filtrar.</div>`
+          ? `<div class="px-4 py-2 text-[11px] text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800">Mostrando 40 de ${coincidencias.length} registros. Usá el buscador para filtrar.</div>`
           : "";
 
       seccionesHtml.push(`
-        <section class="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
-          <div class="px-4 py-3 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
+        <section class="bc-card rounded-2xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between bg-slate-50/50 dark:bg-[#151b26]/70">
             <h3 class="font-bold text-sm">${escapeHtml(sec.label)}</h3>
-            <span class="px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-[11px] font-semibold tabular-nums">${coincidencias.length}</span>
+            <span class="px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-[11px] font-semibold tabular-nums">${coincidencias.length}</span>
           </div>
           <div class="overflow-x-auto">
             <table class="min-w-full text-sm text-left">
-              <thead class="bg-zinc-50 dark:bg-zinc-950 text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-800">
+              <thead class="bg-slate-50 dark:bg-[#0e131b] text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
                 <tr>${cols
                   .map((c) => `<th class="px-4 py-2.5 whitespace-nowrap">${escapeHtml(fmtKey(c))}</th>`)
                   .join("")}</tr>
               </thead>
-              <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800/70">${rowsHtml}</tbody>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">${rowsHtml}</tbody>
             </table>
           </div>
           ${extraNote}
@@ -633,7 +1032,7 @@
 
     container.innerHTML =
       seccionesHtml.join("") ||
-      `<div class="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
+      `<div class="bc-card rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
         ${q ? "No hay productos de esta entidad que coincidan con la búsqueda." : "Sin datos adicionales para esta entidad."}
       </div>`;
 
@@ -674,20 +1073,20 @@
     });
 
     document.getElementById("bank-summary").innerHTML = `
-      <div class="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-4">
-        <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Productos listados</div>
+      <div class="bc-card rounded-2xl p-4">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Productos listados</div>
         <div class="text-2xl font-bold mt-1 tabular-nums">${totalProductos.toLocaleString("es-AR")}</div>
       </div>
-      <div class="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-4">
-        <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Categorías activas</div>
+      <div class="bc-card rounded-2xl p-4">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Categorías activas</div>
         <div class="text-2xl font-bold mt-1 tabular-nums">${seccionesConOferta} / ${SECCIONES.length}</div>
       </div>
-      <div class="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-4">
-        <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Fuente oficial</div>
+      <div class="bc-card rounded-2xl p-4">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Fuente oficial</div>
         <div class="text-2xl font-bold mt-1">BCRA</div>
       </div>
-      <div class="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-4">
-        <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Actualizado</div>
+      <div class="bc-card rounded-2xl p-4">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Actualizado</div>
         <div class="text-xl sm:text-2xl font-bold mt-1 tabular-nums">${escapeHtml(dataGlobal?.meta?.actualizado_fecha || "—")}</div>
       </div>
     `;
@@ -703,68 +1102,155 @@
     actualizarBarraComparar();
   }
 
-  function renderKPIs(registros) {
+  function renderKPIs(registros, stats) {
     const strip = document.getElementById("kpi-strip");
     if (!registros.length) {
       strip.innerHTML = "";
       return;
     }
     const entidades = new Set(registros.map((r) => getEntityTitle(r))).size;
-    const metricKey = getVisibleKeys(registros[0]).find((k) =>
-      /tasaEfectivaAnualMinima|tasaEfectivaAnualMaxima|costoFinancieroEfectivoTotalMaximo|comisionMaximaMantenimiento|comisionMaximaAdministracionMantenimiento|tna|cft|comision|tasa/i.test(
-        k
-      )
-    );
-    const nums = metricKey
-      ? registros.map((r) => parseNum(r[metricKey])).filter((n) => n !== null && n >= 0)
-      : [];
 
     const cards = [
       {
-        label: "Registros",
+        label: "Opciones disponibles",
         value: registros.length.toLocaleString("es-AR"),
-        sub: "En esta vista"
+        sub: "Según filtros activos",
+        tone: ""
       },
       {
-        label: "Entidades",
+        label: "Bancos / Entidades",
         value: entidades.toLocaleString("es-AR"),
-        sub: "Bancos con oferta"
+        sub: "Con oferta publicada",
+        tone: ""
       }
     ];
 
-    if (nums.length) {
-      const min = Math.min(...nums);
-      const max = Math.max(...nums);
-      const short = fmtKey(metricKey);
+    if (seccionActiva === "plazos_fijos" && stats.maxTea !== null) {
       cards.push({
-        label: `Mín. ${short}`,
-        value: fmtVal(min, metricKey),
-        sub: "Valor más bajo"
+        label: "Mejor TEA",
+        value: fmtVal(stats.maxTea, "tasaEfectivaAnualMinima"),
+        sub: "Tope en esta vista",
+        tone: "positive"
       });
       cards.push({
-        label: `Máx. ${short}`,
-        value: fmtVal(max, metricKey),
-        sub: "Valor más alto"
+        label: "TEA mediana",
+        value: fmtVal(stats.medianTea, "tasaEfectivaAnualMinima"),
+        sub: "Referencia del mercado",
+        tone: "steel"
       });
+    } else if (seccionActiva === "paquetes") {
+      const zeroCount = registros.filter((r) => parseNum(r.comisionMaximaMantenimiento) === 0).length;
+      cards.push({
+        label: "Sin mantenimiento",
+        value: zeroCount.toLocaleString("es-AR"),
+        sub: "Paquetes con costo $0",
+        tone: "positive"
+      });
+      cards.push({
+        label: "Menor costo pago",
+        value: stats.minPosMaint !== null ? fmtArs(stats.minPosMaint, 0) : "—",
+        sub: "Comisión mensual mín.",
+        tone: "steel"
+      });
+    } else if (seccionActiva === "tarjetas_credito") {
+      const zeroMaint = registros.filter(
+        (r) => parseNum(r.comisionMaximaAdministracionMantenimiento) === 0
+      ).length;
+      const zeroRenov = registros.filter(
+        (r) => parseNum(r.comisionMaximaRenovacion) === 0
+      ).length;
+      cards.push({
+        label: "Sin mantenimiento",
+        value: zeroMaint.toLocaleString("es-AR"),
+        sub: "Tarjetas costo $0/mes",
+        tone: "positive"
+      });
+      cards.push({
+        label: "Sin renovación",
+        value: zeroRenov.toLocaleString("es-AR"),
+        sub: "Renovación anual $0",
+        tone: "steel"
+      });
+    } else if (
+      seccionActiva === "prestamos_personales" ||
+      seccionActiva === "prestamos_hipotecarios" ||
+      seccionActiva === "prestamos_prendarios"
+    ) {
+      const pesosMinCft = stats.loanMinCftByCurr.get("pesos");
+      const uvaMinCft = stats.loanMinCftByCurr.get("uva");
+      if (pesosMinCft !== undefined) {
+        cards.push({
+          label: "Menor CFT (Pesos)",
+          value: fmtVal(pesosMinCft, "costoFinancieroEfectivoTotalMaximo"),
+          sub: "Costo financiero total",
+          tone: "positive"
+        });
+      } else if (uvaMinCft !== undefined) {
+        cards.push({
+          label: "Menor CFT (UVA)",
+          value: fmtVal(uvaMinCft, "costoFinancieroEfectivoTotalMaximo"),
+          sub: "Sobre capital ajustado",
+          tone: "positive"
+        });
+      } else {
+        cards.push({
+          label: "Fuente",
+          value: "BCRA",
+          sub: "API oficial",
+          tone: ""
+        });
+      }
+
+      const pesosMinTea = stats.loanMinTeaByCurr.get("pesos");
+      if (pesosMinTea !== undefined) {
+        cards.push({
+          label: "Mejor TEA (Pesos)",
+          value: fmtVal(pesosMinTea, "tasaEfectivaAnualMaxima"),
+          sub: "Tasa efectiva anual",
+          tone: "steel"
+        });
+      } else {
+        cards.push({
+          label: "Actualizado",
+          value: escapeHtml(dataGlobal?.meta?.actualizado_fecha || "—"),
+          sub: "Sincronización semanal",
+          tone: ""
+        });
+      }
     } else {
-      cards.push({ label: "Fuente", value: "BCRA", sub: "API oficial" });
+      const simpleCount = registros.filter(
+        (r) => String(r.procesoSimplificadoDebidaDiligencia || "").toUpperCase() === "SI"
+      ).length;
+      cards.push({
+        label: "Alta digital / simple",
+        value: simpleCount.toLocaleString("es-AR"),
+        sub: "Entidades habilitadas",
+        tone: "positive"
+      });
       cards.push({
         label: "Actualizado",
         value: escapeHtml(dataGlobal?.meta?.actualizado_fecha || "—"),
-        sub: "Sincronización semanal"
+        sub: "Sincronización semanal",
+        tone: ""
       });
     }
 
     strip.innerHTML = cards
-      .map(
-        (c) => `
-        <div class="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-4">
-          <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 truncate">${escapeHtml(c.label)}</div>
-          <div class="text-xl sm:text-2xl font-bold mt-1 tracking-tight tabular-nums">${c.value}</div>
-          <div class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">${escapeHtml(c.sub)}</div>
-        </div>
-      `
-      )
+      .map((c) => {
+        const valCls =
+          c.tone === "positive"
+            ? "bc-val-positive"
+            : c.tone === "steel"
+            ? "bc-val-steel"
+            : "";
+        return `
+          <div class="bc-card rounded-2xl p-4">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">${escapeHtml(c.label)}</div>
+            <div class="text-xl sm:text-2xl font-bold mt-1 tracking-tight tabular-nums ${valCls}">${c.value}</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(c.sub)}</div>
+          </div>
+        `;
+      })
       .join("");
   }
 
@@ -777,14 +1263,14 @@
         <button type="button" data-tab="${s.id}" aria-pressed="${active}"
           class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition border whitespace-nowrap ${
             active
-              ? "bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100 shadow-sm"
-              : "bg-white dark:bg-zinc-900/90 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600"
+              ? "bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-950 dark:border-slate-100 shadow-sm"
+              : "bg-white dark:bg-[#11161f] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600"
           }">
           <span>${escapeHtml(s.label)}</span>
           <span class="px-1.5 py-0.5 rounded-md text-[10px] tabular-nums ${
             active
-              ? "bg-white/20 dark:bg-zinc-900/15"
-              : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400"
+              ? "bg-white/20 dark:bg-slate-900/15"
+              : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
           }">${count}</span>
         </button>`;
     }).join("");
@@ -808,12 +1294,16 @@
 
   function renderContenido() {
     const registros = filtrarYOrdenar();
+    const stats = computeBadgeStats(registros, seccionActiva);
     const seccionObj = SECCIONES.find((s) => s.id === seccionActiva);
     document.getElementById("titulo-seccion").textContent = seccionObj
       ? seccionObj.label
       : "Resultados";
-    document.getElementById("contador-resultados").textContent = registros.length.toLocaleString("es-AR");
-    renderKPIs(registros);
+    document.getElementById("contador-resultados").textContent =
+      registros.length.toLocaleString("es-AR");
+
+    syncPlazoFijoCalc(registros, stats);
+    renderKPIs(registros, stats);
 
     const wrapTable = document.getElementById("wrap-table");
     const wrapCards = document.getElementById("wrap-cards");
@@ -822,9 +1312,9 @@
     wrapMore.classList.toggle("hidden", registros.length <= limiteVisible);
 
     const activeViewCls =
-      "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-900 dark:border-zinc-100";
+      "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 border-slate-900 dark:border-slate-100";
     const idleViewCls =
-      "bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600";
+      "bg-white dark:bg-[#11161f] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600";
     document.getElementById("view-table").className = `px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
       vistaActiva === "table" ? activeViewCls : idleViewCls
     }`;
@@ -837,9 +1327,9 @@
 
     if (!registros.length) {
       const empty =
-        '<div class="p-10 text-center text-sm text-zinc-500 dark:text-zinc-400">No encontramos registros para los filtros seleccionados.</div>';
+        '<div class="p-10 text-center text-sm text-slate-500 dark:text-slate-400">No encontramos registros para los filtros seleccionados.</div>';
       document.getElementById("tabla-head").innerHTML = "";
-      document.getElementById("tabla-body").innerHTML = `<tr><td colspan="7">${empty}</td></tr>`;
+      document.getElementById("tabla-body").innerHTML = `<tr><td colspan="8">${empty}</td></tr>`;
       wrapCards.innerHTML = `<div class="col-span-full">${empty}</div>`;
       return;
     }
@@ -856,7 +1346,8 @@
           ${cols
             .map((c) => {
               const arrow = sortCol === c ? (sortDir === "asc" ? " ▲" : " ▼") : "";
-              return `<th data-sort="${escapeHtml(c)}" class="px-4 py-3 whitespace-nowrap cursor-pointer hover:text-zinc-900 dark:hover:text-white select-none transition">${escapeHtml(fmtKey(c))}${arrow}</th>`;
+              const align = isNumericKey(c) ? "text-right" : "text-left";
+              return `<th data-sort="${escapeHtml(c)}" class="px-4 py-3 ${align} whitespace-nowrap cursor-pointer hover:text-slate-900 dark:hover:text-white select-none transition">${escapeHtml(fmtKey(c))}${arrow}</th>`;
             })
             .join("")}
         </tr>
@@ -867,7 +1358,7 @@
           if (sortCol === col) sortDir = sortDir === "asc" ? "desc" : "asc";
           else {
             sortCol = col;
-            sortDir = "asc";
+            sortDir = isNumericKey(col) && seccionActiva === "plazos_fijos" ? "desc" : "asc";
           }
           renderContenido();
         });
@@ -878,28 +1369,33 @@
           const rid = getRowId(row, seccionActiva);
           const checked = seleccionados.some((s) => s.id === rid);
           const entity = getEntityTitle(row);
+          const badges = getRowBadges(row, stats, seccionActiva);
           return `
             <tr class="${
-              checked ? "bg-zinc-100/80 dark:bg-zinc-800/50" : "hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
+              checked
+                ? "bg-blue-500/10 dark:bg-blue-400/10"
+                : "hover:bg-slate-50 dark:hover:bg-slate-800/35"
             } transition">
               <td class="px-3 py-2.5 text-center">
                 <input type="checkbox" data-idx="${idx}" ${checked ? "checked" : ""}
                   aria-label="Seleccionar ${escapeHtml(entity)} para comparar"
-                  class="w-4 h-4 accent-zinc-700 dark:accent-zinc-300 cursor-pointer rounded" />
+                  class="w-4 h-4 accent-slate-700 dark:accent-blue-400 cursor-pointer rounded" />
               </td>
               ${cols
                 .map((c, ci) => {
                   if (ci === 0) {
-                    return `<td class="px-4 py-2.5 font-semibold whitespace-nowrap">
-                      <button type="button" data-bank="${escapeHtml(entity)}" class="flex items-center gap-2.5 text-left hover:underline">
-                        ${renderBankAvatarHtml(entity, "sm")}
-                        <span>${fmtVal(row[c], c)}</span>
+                    return `<td class="px-4 py-2.5 font-semibold">
+                      <button type="button" data-bank="${escapeHtml(entity)}" class="flex items-start gap-2.5 text-left hover:underline group">
+                        <span class="mt-0.5">${renderBankAvatarHtml(entity, "sm")}</span>
+                        <span class="min-w-0">
+                          <span class="block leading-snug">${fmtVal(row[c], c)}</span>
+                          ${badges.length ? `<span class="flex flex-wrap gap-1 mt-1">${renderBadgesHtml(badges)}</span>` : ""}
+                        </span>
                       </button>
                     </td>`;
                   }
-                  return `<td class="px-4 py-2.5 text-zinc-600 dark:text-zinc-300 ${
-                    isNumericKey(c) ? "tabular-nums whitespace-nowrap font-medium" : ""
-                  }">${fmtVal(row[c], c)}</td>`;
+                  const align = isNumericKey(c) ? "text-right tabular-nums whitespace-nowrap font-medium" : "";
+                  return `<td class="px-4 py-2.5 text-slate-600 dark:text-slate-300 ${align}">${renderCellContent(row, c)}</td>`;
                 })
                 .join("")}
             </tr>
@@ -922,12 +1418,13 @@
           const rid = getRowId(row, seccionActiva);
           const checked = seleccionados.some((s) => s.id === rid);
           const entity = getEntityTitle(row);
+          const badges = getRowBadges(row, stats, seccionActiva);
           return `
             <article class="rounded-2xl border ${
               checked
-                ? "border-zinc-900 dark:border-zinc-200 ring-1 ring-zinc-900 dark:ring-zinc-200"
-                : "border-zinc-200 dark:border-zinc-800"
-            } bg-zinc-50/70 dark:bg-zinc-950/60 p-4 space-y-3 transition">
+                ? "border-blue-500 dark:border-blue-400 ring-1 ring-blue-500/60 dark:ring-blue-400/60"
+                : "border-slate-200 dark:border-slate-800/90"
+            } bg-slate-50/70 dark:bg-[#0e131b] p-4 flex flex-col gap-3 transition">
               <div class="flex items-start justify-between gap-2">
                 <button type="button" data-bank="${escapeHtml(entity)}" class="flex items-center gap-2.5 text-left hover:underline min-w-0">
                   ${renderBankAvatarHtml(entity, "md")}
@@ -936,18 +1433,19 @@
                 <label class="inline-flex items-center gap-1 text-[11px] font-semibold cursor-pointer shrink-0 select-none">
                   <input type="checkbox" data-idx="${idx}" ${checked ? "checked" : ""}
                     aria-label="Seleccionar ${escapeHtml(entity)} para comparar"
-                    class="w-4 h-4 accent-zinc-700 dark:accent-zinc-300" />
+                    class="w-4 h-4 accent-slate-700 dark:accent-blue-400" />
                   VS
                 </label>
               </div>
+              ${badges.length ? `<div class="flex flex-wrap gap-1">${renderBadgesHtml(badges)}</div>` : ""}
               <div class="space-y-1.5">
                 ${cols
                   .slice(1)
                   .map(
                     (c) => `
-                  <div class="flex justify-between gap-3 text-xs border-b border-zinc-200/70 dark:border-zinc-800 pb-1 last:border-0">
-                    <span class="text-zinc-500 dark:text-zinc-400">${escapeHtml(fmtKey(c))}</span>
-                    <span class="font-semibold text-right ${isNumericKey(c) ? "tabular-nums" : ""}">${fmtVal(row[c], c)}</span>
+                  <div class="flex justify-between gap-3 text-xs border-b border-slate-200/70 dark:border-slate-800/70 pb-1 last:border-0">
+                    <span class="text-slate-500 dark:text-slate-400">${escapeHtml(fmtKey(c))}</span>
+                    <span class="font-semibold text-right ${isNumericKey(c) ? "tabular-nums" : ""}">${renderCellContent(row, c)}</span>
                   </div>
                 `
                   )
@@ -998,14 +1496,16 @@
   }
 
   function getOrderedComparisonKeys(items) {
+    const secId = items[0]?.sectionId || seccionActiva;
     const union = new Set();
     items.forEach((item) => {
-      getVisibleKeys(item.data).forEach((k) => {
-        if (k !== "descripcionEntidad" && k !== "nombreCorto") union.add(k);
+      getVisibleKeys(item.data, false).forEach((k) => {
+        if (k !== "descripcionEntidad") union.add(k);
       });
     });
+    if (secId === "plazos_fijos") union.add("__pf_est");
 
-    const preferred = SECTION_PRIORITY_COLS[items[0]?.sectionId || seccionActiva] || [];
+    const preferred = SECTION_PRIORITY_COLS[secId] || [];
     const ordered = preferred.filter((k) => union.has(k));
     const rest = [...union].filter((k) => !ordered.includes(k));
     return [...ordered, ...rest];
@@ -1027,36 +1527,56 @@
         : "md:grid-cols-3";
     cont.className = `p-5 overflow-auto grid grid-cols-1 ${gridCols} gap-4`;
 
+    const secId = seleccionados[0]?.sectionId || seccionActiva;
+    const stats = computeBadgeStats(
+      seleccionados.map((s) => s.data),
+      secId
+    );
+
     cont.innerHTML = seleccionados
       .map((item) => {
         const entity = getEntityTitle(item.data);
         const product = getProductTitle(item.data);
         const secLabel =
           SECCIONES.find((s) => s.id === item.sectionId)?.label || "Producto";
+        const badges = getRowBadges(item.data, stats, item.sectionId);
         return `
-          <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-4 flex flex-col gap-3">
-            <div class="flex items-start justify-between gap-2 border-b border-zinc-200 dark:border-zinc-800 pb-3">
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0e131b] p-4 flex flex-col gap-3">
+            <div class="flex items-start justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
               <button type="button" data-compare-bank="${escapeHtml(entity)}" class="flex items-center gap-2.5 text-left hover:underline min-w-0">
                 ${renderBankAvatarHtml(entity, "md")}
                 <span class="min-w-0">
-                  <span class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">${escapeHtml(secLabel)}</span>
+                  <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">${escapeHtml(secLabel)}</span>
                   <span class="block font-bold text-sm leading-snug truncate">${escapeHtml(entity)}</span>
-                  ${product ? `<span class="block text-xs text-zinc-500 dark:text-zinc-400 truncate">${escapeHtml(product)}</span>` : ""}
+                  ${product ? `<span class="block text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(product)}</span>` : ""}
                 </span>
               </button>
               <button type="button" data-remove-compare="${escapeHtml(item.id)}"
                 title="Quitar de la comparación"
-                class="text-[11px] font-semibold px-2 py-1 rounded-lg border border-zinc-300 dark:border-zinc-700 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200/60 dark:hover:bg-zinc-800 shrink-0 transition">
+                class="text-[11px] font-semibold px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800 shrink-0 transition">
                 Quitar
               </button>
             </div>
+            ${badges.length ? `<div class="flex flex-wrap gap-1">${renderBadgesHtml(badges)}</div>` : ""}
             <div class="space-y-1.5">
               ${keys
                 .map((k) => {
-                  const val = fmtVal(item.data[k], k);
+                  const val =
+                    k === "__pf_est"
+                      ? (() => {
+                          const r = calcPlazoFijoYield(
+                            pfMonto,
+                            pfDias,
+                            parseNum(item.data.tasaEfectivaAnualMinima)
+                          );
+                          return r
+                            ? `<span class="bc-val-positive font-semibold">+${fmtArs(r.ganancia, 0)}</span>`
+                            : "—";
+                        })()
+                      : fmtVal(item.data[k], k);
                   return `
-                    <div class="flex justify-between gap-3 text-xs border-b border-zinc-200/60 dark:border-zinc-800/70 pb-1 last:border-0">
-                      <span class="text-zinc-500 dark:text-zinc-400">${escapeHtml(fmtKey(k))}</span>
+                    <div class="flex justify-between gap-3 text-xs border-b border-slate-200/60 dark:border-slate-800/70 pb-1 last:border-0">
+                      <span class="text-slate-500 dark:text-slate-400">${escapeHtml(fmtKey(k))}</span>
                       <span class="font-semibold text-right ${isNumericKey(k) ? "tabular-nums" : ""}">${val}</span>
                     </div>
                   `;
@@ -1093,7 +1613,6 @@
     document.getElementById("modal-legal").classList.add("hidden");
   }
 
-  // Tema oscuro por defecto
   function aplicarTema(oscuro) {
     document.documentElement.classList.toggle("dark", oscuro);
     const btn = document.getElementById("btn-theme");
@@ -1128,6 +1647,43 @@
 
     document.getElementById("btn-home").addEventListener("click", volverAlComparador);
     document.getElementById("btn-back-explorer").addEventListener("click", volverAlComparador);
+
+    // Toggle expandir / animar Dólar Hoy
+    const dolarToggle = document.getElementById("btn-dolar-toggle");
+    dolarToggle.addEventListener("click", () => {
+      if (dolarToggle.disabled) return;
+      dolarExpanded = !dolarExpanded;
+      const viewport = document.getElementById("dolar-viewport");
+      const hint = document.getElementById("dolar-hint");
+      viewport.classList.toggle("is-expanded", dolarExpanded);
+      dolarToggle.textContent = dolarExpanded ? "Animar" : "Ver todos";
+      dolarToggle.setAttribute("aria-expanded", String(dolarExpanded));
+      hint.textContent = dolarExpanded
+        ? "Mostrando las cotizaciones fijas"
+        : "Pasá el mouse para pausar";
+    });
+
+    // Mini calculadora de Plazo Fijo
+    const pfMontoInput = document.getElementById("pf-monto");
+    const pfDiasInput = document.getElementById("pf-dias");
+    pfMontoInput.addEventListener("input", () => {
+      const n = Number(pfMontoInput.value);
+      pfMonto = Number.isFinite(n) && n > 0 ? n : 0;
+      renderContenido();
+    });
+    pfDiasInput.addEventListener("input", () => {
+      const n = Math.floor(Number(pfDiasInput.value));
+      pfDias = Number.isFinite(n) && n > 0 ? Math.min(n, 730) : 0;
+      renderContenido();
+    });
+    document.querySelectorAll(".pf-day-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const d = Number(btn.dataset.pfDays);
+        pfDias = d;
+        pfDiasInput.value = String(d);
+        renderContenido();
+      });
+    });
 
     document.getElementById("view-table").addEventListener("click", () => {
       vistaActiva = "table";
@@ -1217,9 +1773,14 @@
       }
 
       const usd = dataGlobal?.cotizaciones_usd;
-      if (Array.isArray(usd) && usd.length > 0 && usd[0].tipoCotizacion) {
-        const bUsd = document.getElementById("badge-usd");
-        bUsd.textContent = `USD BCRA: $${Number(usd[0].tipoCotizacion).toLocaleString("es-AR")}`;
+      const bUsd = document.getElementById("badge-usd");
+      if (
+        bUsd.classList.contains("hidden") &&
+        Array.isArray(usd) &&
+        usd.length > 0 &&
+        usd[0].tipoCotizacion
+      ) {
+        bUsd.textContent = `USD BCRA: ${fmtDolarPrice(usd[0].tipoCotizacion)}`;
         bUsd.classList.remove("hidden");
       }
 
@@ -1239,7 +1800,7 @@
     } catch {
       document.getElementById("badge-fecha").textContent = "Sin datos";
       estado.className =
-        "rounded-2xl border border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-900 p-4 text-sm";
+        "rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-[#11161f] p-4 text-sm";
       estado.textContent =
         "Todavía no se cargó data/bcra_data.json. Revisá que GitHub Actions haya terminado con tilde verde.";
       estado.classList.remove("hidden");
@@ -1250,5 +1811,6 @@
 
   initTheme();
   bindEvents();
+  cargarDolarHoy();
   cargarDatos();
 })();
