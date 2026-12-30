@@ -5,47 +5,37 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="BancaCheck: comparador independiente de bancos de Argentina basado en datos oficiales del BCRA." />
   <title>BancaCheck — Comparador bancario de Argentina</title>
+  <link rel="icon" type="image/png" href="assets/Logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
-        }
-      }
-    };
-  </script>
-  <style>
-    body { font-family: 'Inter', system-ui, sans-serif; }
-  </style>
+  <script src="js/tailwind-config.js"></script>
+  <link rel="stylesheet" href="css/styles.css" />
 </head>
-<body class="bg-stone-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 min-h-screen flex flex-col transition-colors duration-200">
+<body class="bg-zinc-100 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 min-h-screen flex flex-col transition-colors duration-200">
 
   <!-- Header -->
   <header class="sticky top-0 z-30 backdrop-blur-md bg-white/90 dark:bg-zinc-950/90 border-b border-zinc-200 dark:border-zinc-800/80">
-    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <button id="btn-home" type="button" class="flex items-center gap-3 text-left group">
-        <div class="w-10 h-10 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-900 font-extrabold flex items-center justify-center text-sm tracking-tight shadow-sm group-hover:opacity-90 transition">
-          BC
-        </div>
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <button id="btn-home" type="button" class="flex items-center gap-3.5 text-left group" aria-label="BancaCheck - Volver al inicio">
+        <span class="brand-logo-frame">
+          <img src="assets/Logo.png" alt="Logo de BancaCheck" class="brand-logo-img" />
+        </span>
         <div>
           <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-none">
             Banca<span class="text-zinc-500 dark:text-zinc-400 font-semibold">Check</span>
           </h1>
-          <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Comparador bancario · Argentina</p>
+          <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">Comparador bancario · Argentina</p>
         </div>
       </button>
 
       <div class="flex items-center gap-2">
-        <span id="badge-usd" class="hidden px-3 py-1.5 rounded-full bg-zinc-100 dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-800 text-xs font-semibold"></span>
-        <span id="badge-fecha" class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-full bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-800 text-xs">
+        <span id="badge-usd" class="hidden px-3 py-1.5 rounded-full bg-zinc-100 dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-800 text-xs font-semibold tabular-nums"></span>
+        <span id="badge-fecha" class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-full bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-800 text-xs tabular-nums">
           Cargando...
         </span>
-        <button id="btn-theme" type="button" title="Cambiar tema claro/oscuro"
+        <button id="btn-theme" type="button" title="Cambiar tema claro/oscuro" aria-label="Cambiar a modo claro"
           class="w-9 h-9 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center text-sm transition">
           ☀️
         </button>
@@ -79,8 +69,8 @@
         </div>
       </section>
 
-      <!-- Pestañas corregidas: flex-wrap para que nunca se corte ninguna -->
-      <nav id="tabs" class="flex flex-wrap gap-2"></nav>
+      <!-- Pestañas: flex-wrap para que todas se lean completas sin arrastrar -->
+      <nav id="tabs" aria-label="Categorías bancarias" class="flex flex-wrap gap-2"></nav>
 
       <!-- KPIs -->
       <section id="kpi-strip" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></section>
@@ -119,7 +109,7 @@
         <div class="px-4 py-3 border-b border-zinc-100 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <h3 id="titulo-seccion" class="font-bold text-sm">Resultados</h3>
-            <span id="contador-resultados" class="px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">0</span>
+            <span id="contador-resultados" class="px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 tabular-nums">0</span>
           </div>
           <span class="text-[11px] text-zinc-500 dark:text-zinc-400">
             Tocá un banco para ver su ficha · Marcá hasta 3 para comparar
@@ -137,7 +127,7 @@
 
         <div id="wrap-more" class="hidden px-4 py-3 border-t border-zinc-100 dark:border-zinc-800 text-center">
           <button id="btn-ver-mas" type="button"
-            class="px-5 py-2 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-semibold hover:opacity-90 transition">
+            class="px-5 py-2 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-semibold hover:opacity-90 transition">
             Cargar más resultados
           </button>
         </div>
@@ -147,14 +137,19 @@
     <!-- VISTA 2: Ficha interna del Banco -->
     <div id="view-bank" class="hidden space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-4">
-        <div class="flex items-center gap-4">
-          <div id="bank-avatar" class="w-14 h-14 rounded-2xl bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-900 font-bold text-xl flex items-center justify-center shrink-0"></div>
-          <div>
-            <button id="btn-back-explorer" type="button" class="text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white mb-1 inline-flex items-center gap-1">
+        <div class="flex items-center gap-4 min-w-0">
+          <div id="bank-avatar" class="bank-avatar bank-avatar--lg"></div>
+          <div class="min-w-0">
+            <button id="btn-back-explorer" type="button" class="text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white mb-1 inline-flex items-center gap-1 transition">
               ← Volver al comparador
             </button>
-            <h2 id="bank-title" class="text-2xl sm:text-3xl font-bold tracking-tight">Entidad</h2>
+            <h2 id="bank-title" class="text-2xl sm:text-3xl font-bold tracking-tight break-words">Entidad</h2>
           </div>
+        </div>
+        <div class="w-full sm:w-72">
+          <label for="bank-search" class="sr-only">Buscar dentro de los productos de este banco</label>
+          <input id="bank-search" type="search" placeholder="Filtrar productos de este banco..."
+            class="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-500" />
         </div>
       </div>
 
@@ -166,38 +161,47 @@
 
   <!-- Barra flotante de comparación -->
   <div id="floating-compare" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40">
-    <div class="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 shadow-2xl border border-zinc-700/60 dark:border-zinc-300">
-      <span class="text-xs sm:text-sm font-semibold">
+    <div class="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 shadow-2xl border border-zinc-700/60 dark:border-zinc-300">
+      <span class="text-xs sm:text-sm font-semibold whitespace-nowrap tabular-nums">
         <span id="float-count">0</span>/3 seleccionados
       </span>
       <button id="btn-abrir-comparar" type="button"
-        class="px-3.5 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 text-xs font-bold hover:opacity-90 transition">
+        class="px-3.5 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 text-xs font-bold hover:opacity-90 transition whitespace-nowrap">
         Comparar ahora
       </button>
-      <button id="btn-vaciar-comparar" type="button" class="text-xs opacity-70 hover:opacity-100">✕</button>
+      <button id="btn-vaciar-comparar" type="button" aria-label="Vaciar selección" class="text-xs opacity-70 hover:opacity-100 transition">✕</button>
     </div>
   </div>
 
+  <!-- Aviso flotante (toast) -->
+  <div id="bc-toast" role="status" aria-live="polite"
+    class="bc-toast is-hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-zinc-900 dark:bg-zinc-800 text-zinc-100 border border-zinc-700 text-xs font-medium shadow-xl whitespace-nowrap">
+  </div>
+
   <!-- Modal Comparación -->
-  <div id="modal-comparar" class="hidden fixed inset-0 z-50 bg-zinc-950/80 backdrop-blur-sm p-4 flex items-center justify-center">
+  <div id="modal-comparar" role="dialog" aria-modal="true" aria-labelledby="compare-modal-title"
+    class="hidden fixed inset-0 z-50 bg-zinc-950/80 backdrop-blur-sm p-4 flex items-center justify-center">
     <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl max-w-5xl w-full max-h-[88vh] flex flex-col overflow-hidden">
       <div class="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
         <div>
-          <h3 class="text-base font-bold">Comparación frente a frente</h3>
+          <h3 id="compare-modal-title" class="text-base font-bold">Comparación frente a frente</h3>
           <p class="text-xs text-zinc-500 dark:text-zinc-400">Datos oficiales publicados por el BCRA</p>
         </div>
-        <button id="close-comparar" type="button" class="w-8 h-8 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500">✕</button>
+        <button id="close-comparar" type="button" aria-label="Cerrar comparación"
+          class="w-8 h-8 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 transition">✕</button>
       </div>
       <div id="compare-content" class="p-5 overflow-auto grid grid-cols-1 md:grid-cols-3 gap-4"></div>
     </div>
   </div>
 
   <!-- Modal Legal -->
-  <div id="modal-legal" class="hidden fixed inset-0 z-50 bg-zinc-950/80 backdrop-blur-sm p-4 flex items-center justify-center">
+  <div id="modal-legal" role="dialog" aria-modal="true" aria-labelledby="legal-title"
+    class="hidden fixed inset-0 z-50 bg-zinc-950/80 backdrop-blur-sm p-4 flex items-center justify-center">
     <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden">
       <div class="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
         <h3 id="legal-title" class="text-base font-bold">Información</h3>
-        <button id="close-legal" type="button" class="w-8 h-8 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500">✕</button>
+        <button id="close-legal" type="button" aria-label="Cerrar ventana"
+          class="w-8 h-8 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 transition">✕</button>
       </div>
       <div id="legal-body" class="p-5 text-sm text-zinc-600 dark:text-zinc-300 space-y-3 leading-relaxed"></div>
     </div>
@@ -217,537 +221,6 @@
     </div>
   </footer>
 
-  <script>
-    const SECCIONES = [
-      { id: "cajas_ahorro", label: "Cajas de ahorro" },
-      { id: "paquetes", label: "Paquetes" },
-      { id: "plazos_fijos", label: "Plazos fijos" },
-      { id: "tarjetas_credito", label: "Tarjetas" },
-      { id: "prestamos_personales", label: "Prést. Personales" },
-      { id: "prestamos_hipotecarios", label: "Hipotecarios / UVA" },
-      { id: "prestamos_prendarios", label: "Prendarios" },
-    ];
-
-    const TEXTOS_LEGALES = {
-      descargo: {
-        title: "Descargo de responsabilidad",
-        body: "<p><strong>BancaCheck</strong> es una plataforma informativa independiente. No es una entidad bancaria ni brinda asesoramiento financiero.</p><p>Verificá siempre comisiones, tasas y requisitos vigentes directamente en cada banco antes de contratar un producto.</p>"
-      },
-      privacidad: {
-        title: "Política de privacidad",
-        body: "<p>BancaCheck únicamente guarda en tu navegador la preferencia de tema claro u oscuro. Si en el futuro se incorporan servicios de analítica o publicidad, se actualizará esta sección.</p>"
-      },
-      fuente: {
-        title: "Sobre los datos",
-        body: "<p>Los datos provienen de las APIs públicas del <strong>Régimen de Transparencia</strong> y <strong>Estadísticas Cambiarias</strong> del Banco Central de la República Argentina (BCRA).</p>"
-      }
-    };
-
-    // Oculta códigos técnicos internos poco legibles en las tablas principales
-    const HIDDEN_KEYS_REGEX = /^(codigo|cod_|id$|id_|codigoentidad|codigoproducto)/i;
-
-    let dataGlobal = null;
-    let seccionActiva = "plazos_fijos";
-    let vistaActiva = "table";
-    let sortCol = null;
-    let sortDir = "asc";
-    let limiteVisible = 60;
-    let seleccionados = [];
-
-    function escapeHtml(value) {
-      return String(value)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
-    function fmtKey(k) {
-      return String(k)
-        .replace(/([A-Z])/g, " $1")
-        .replace(/_/g, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-        .replace(/^./, (c) => c.toUpperCase());
-    }
-
-    function parseNum(v) {
-      if (typeof v === "number" && Number.isFinite(v)) return v;
-      if (typeof v === "string") {
-        const s = v.trim().replace(/[$%\s]/g, "");
-        if (!s || /^(-|n\/a|s\/d|null)$/i.test(s)) return null;
-        const normalized = (s.includes(",") && s.includes("."))
-          ? s.replace(/\./g, "").replace(",", ".")
-          : s.replace(",", ".");
-        const n = Number(normalized);
-        if (Number.isFinite(n)) return n;
-      }
-      return null;
-    }
-
-    function fmtVal(v) {
-      if (v === null || v === undefined || v === "") return "—";
-      if (typeof v === "number") return v.toLocaleString("es-AR", { maximumFractionDigits: 2 });
-      if (typeof v === "object") return escapeHtml(JSON.stringify(v));
-      return escapeHtml(v);
-    }
-
-    function getEntityTitle(row) {
-      const keys = Object.keys(row);
-      const pref = keys.find((k) => /descripcionentidad|entidad|banco|denominacion|nombreentidad/i.test(k) && !HIDDEN_KEYS_REGEX.test(k));
-      if (pref && row[pref]) return String(row[pref]);
-      const fallback = keys.find((k) => !HIDDEN_KEYS_REGEX.test(k) && typeof row[k] === "string");
-      return fallback && row[fallback] ? String(row[fallback]) : "Entidad";
-    }
-
-    function getInitials(name) {
-      return String(name)
-        .replace(/banco|de|la|el|del|s\.?a\.?|argentina/gi, " ")
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((w) => w[0] || "")
-        .join("")
-        .toUpperCase() || "BC";
-    }
-
-    function getVisibleKeys(obj) {
-      return Object.keys(obj).filter((k) => !HIDDEN_KEYS_REGEX.test(k));
-    }
-
-    function getCols(lista) {
-      if (!lista.length) return [];
-      const keys = getVisibleKeys(lista[0]);
-      const priority = (k) => {
-        if (/descripcionentidad|entidad|banco|denominacion/i.test(k)) return 1;
-        if (/producto|nombre|tipo|tarjeta|segmento|denominacion/i.test(k)) return 2;
-        if (/tna|tea|cft|tasa/i.test(k)) return 3;
-        if (/comision|costo|mantenimiento|renovacion|cuota/i.test(k)) return 4;
-        if (/territorio|provincia/i.test(k)) return 5;
-        return 6;
-      };
-      return [...keys].sort((a, b) => priority(a) - priority(b)).slice(0, 6);
-    }
-
-    function getRowId(row, idx) {
-      return `${seccionActiva}::${idx}::${getEntityTitle(row)}`;
-    }
-
-    function filtrarYOrdenar() {
-      const lista = dataGlobal?.datos?.[seccionActiva] || [];
-      const q = document.getElementById("filtro-buscar").value.trim().toLowerCase();
-      const prov = document.getElementById("filtro-provincia").value;
-
-      let res = lista.filter((item) => {
-        if (!q && prov === "TODAS") return true;
-        const txt = JSON.stringify(item).toLowerCase();
-        if (q && !txt.includes(q)) return false;
-        if (prov !== "TODAS" && !txt.includes(prov.toLowerCase())) return false;
-        return true;
-      });
-
-      if (sortCol) {
-        res = [...res].sort((a, b) => {
-          const na = parseNum(a[sortCol]);
-          const nb = parseNum(b[sortCol]);
-          if (na !== null && nb !== null) return sortDir === "asc" ? na - nb : nb - na;
-          const sa = String(a[sortCol] ?? "").toLowerCase();
-          const sb = String(b[sortCol] ?? "").toLowerCase();
-          return sortDir === "asc" ? sa.localeCompare(sb) : sb.localeCompare(sa);
-        });
-      }
-      return res;
-    }
-
-    // Navegación interna hacia la ficha del banco
-    function abrirFichaBanco(nombreBanco) {
-      if (!dataGlobal?.datos) return;
-      document.getElementById("view-explorer").classList.add("hidden");
-      document.getElementById("view-bank").classList.remove("hidden");
-      document.getElementById("floating-compare").classList.add("hidden");
-
-      document.getElementById("bank-avatar").textContent = getInitials(nombreBanco);
-      document.getElementById("bank-title").textContent = nombreBanco;
-
-      let totalProductos = 0;
-      let seccionesConOferta = 0;
-      const seccionesHtml = [];
-
-      SECCIONES.forEach((sec) => {
-        const lista = dataGlobal.datos[sec.id] || [];
-        const coincidencias = lista.filter((item) => getEntityTitle(item).toLowerCase() === nombreBanco.toLowerCase());
-        if (!coincidencias.length) return;
-        totalProductos += coincidencias.length;
-        seccionesConOferta += 1;
-
-        const cols = getCols(coincidencias).filter((c) => !/descripcionentidad|entidad|banco/i.test(c));
-        const rowsHtml = coincidencias.slice(0, 30).map((row) => `
-          <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/40 transition">
-            ${cols.map((c) => `<td class="px-4 py-2.5 text-zinc-700 dark:text-zinc-300">${fmtVal(row[c])}</td>`).join("")}
-          </tr>
-        `).join("");
-
-        seccionesHtml.push(`
-          <section class="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
-            <div class="px-4 py-3 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
-              <h3 class="font-bold text-sm">${escapeHtml(sec.label)}</h3>
-              <span class="px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-[11px] font-semibold">${coincidencias.length}</span>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="min-w-full text-sm text-left">
-                <thead class="bg-zinc-50 dark:bg-zinc-950 text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-800">
-                  <tr>${cols.map((c) => `<th class="px-4 py-2.5 whitespace-nowrap">${escapeHtml(fmtKey(c))}</th>`).join("")}</tr>
-                </thead>
-                <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800/70">${rowsHtml}</tbody>
-              </table>
-            </div>
-          </section>
-        `);
-      });
-
-      document.getElementById("bank-summary").innerHTML = `
-        <div class="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-4">
-          <div class="text-[11px] uppercase tracking-wider text-zinc-500">Productos listados</div>
-          <div class="text-2xl font-bold mt-1">${totalProductos}</div>
-        </div>
-        <div class="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-4">
-          <div class="text-[11px] uppercase tracking-wider text-zinc-500">Categorías activas</div>
-          <div class="text-2xl font-bold mt-1">${seccionesConOferta} / ${SECCIONES.length}</div>
-        </div>
-      `;
-
-      document.getElementById("bank-sections").innerHTML = seccionesHtml.join("") || `<div class="p-8 text-center text-sm text-zinc-500">Sin datos adicionales para esta entidad.</div>`;
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function volverAlComparador() {
-      document.getElementById("view-bank").classList.add("hidden");
-      document.getElementById("view-explorer").classList.remove("hidden");
-      actualizarBarraComparar();
-    }
-
-    function renderKPIs(registros) {
-      const strip = document.getElementById("kpi-strip");
-      if (!registros.length) { strip.innerHTML = ""; return; }
-      const entidades = new Set(registros.map((r) => getEntityTitle(r))).size;
-      const metricKey = getVisibleKeys(registros[0]).find((k) =>
-        /tna|cft|comision|mantenimiento|costo|renovacion|cuota|tasa/i.test(k)
-      );
-      const nums = metricKey
-        ? registros.map((r) => parseNum(r[metricKey])).filter((n) => n !== null && n >= 0)
-        : [];
-
-      const cards = [
-        { label: "Registros", value: registros.length.toLocaleString("es-AR"), sub: "En esta vista" },
-        { label: "Entidades", value: entidades.toLocaleString("es-AR"), sub: "Bancos con oferta" },
-      ];
-      if (nums.length) {
-        const min = Math.min(...nums);
-        const max = Math.max(...nums);
-        const short = fmtKey(metricKey).slice(0, 24);
-        cards.push({ label: `Mín. ${short}`, value: min.toLocaleString("es-AR", { maximumFractionDigits: 2 }), sub: "Valor más bajo" });
-        cards.push({ label: `Máx. ${short}`, value: max.toLocaleString("es-AR", { maximumFractionDigits: 2 }), sub: "Valor más alto" });
-      } else {
-        cards.push({ label: "Fuente", value: "BCRA", sub: "API oficial" });
-        cards.push({ label: "Actualizado", value: escapeHtml(dataGlobal?.meta?.actualizado_fecha || "—"), sub: "Sincronización semanal" });
-      }
-
-      strip.innerHTML = cards.map((c) => `
-        <div class="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-4">
-          <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 truncate">${escapeHtml(c.label)}</div>
-          <div class="text-xl sm:text-2xl font-bold mt-1 tracking-tight">${c.value}</div>
-          <div class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">${escapeHtml(c.sub)}</div>
-        </div>
-      `).join("");
-    }
-
-    function renderTabs() {
-      const nav = document.getElementById("tabs");
-      nav.innerHTML = SECCIONES.map((s) => {
-        const active = s.id === seccionActiva;
-        const count = dataGlobal?.datos?.[s.id]?.length ?? 0;
-        return `
-          <button type="button" data-tab="${s.id}"
-            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition border ${
-              active
-                ? "bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-900 dark:border-zinc-100"
-                : "bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600"
-            }">
-            <span>${escapeHtml(s.label)}</span>
-            <span class="px-1.5 py-0.5 rounded-md text-[10px] ${active ? "bg-white/20 dark:bg-zinc-900/15" : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500"}">${count}</span>
-          </button>`;
-      }).join("");
-
-      nav.querySelectorAll("button").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          seccionActiva = btn.dataset.tab;
-          sortCol = null;
-          limiteVisible = 60;
-          seleccionados = [];
-          actualizarBarraComparar();
-          renderTabs();
-          renderContenido();
-        });
-      });
-    }
-
-    function renderContenido() {
-      const registros = filtrarYOrdenar();
-      const seccionObj = SECCIONES.find((s) => s.id === seccionActiva);
-      document.getElementById("titulo-seccion").textContent = seccionObj ? seccionObj.label : "Resultados";
-      document.getElementById("contador-resultados").textContent = `${registros.length}`;
-      renderKPIs(registros);
-
-      const wrapTable = document.getElementById("wrap-table");
-      const wrapCards = document.getElementById("wrap-cards");
-      const wrapMore = document.getElementById("wrap-more");
-      const visibles = registros.slice(0, limiteVisible);
-      wrapMore.classList.toggle("hidden", registros.length <= limiteVisible);
-
-      const activeViewCls = "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100";
-      const idleViewCls = "bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800";
-      document.getElementById("view-table").className = `px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition ${vistaActiva === "table" ? activeViewCls : idleViewCls}`;
-      document.getElementById("view-cards").className = `px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition ${vistaActiva === "cards" ? activeViewCls : idleViewCls}`;
-
-      wrapTable.classList.toggle("hidden", vistaActiva !== "table");
-      wrapCards.classList.toggle("hidden", vistaActiva !== "cards");
-
-      if (!registros.length) {
-        const empty = `<div class="p-10 text-center text-sm text-zinc-500">No encontramos registros para los filtros seleccionados.</div>`;
-        document.getElementById("tabla-head").innerHTML = "";
-        document.getElementById("tabla-body").innerHTML = `<tr><td colspan="7">${empty}</td></tr>`;
-        wrapCards.innerHTML = `<div class="col-span-full">${empty}</div>`;
-        return;
-      }
-
-      const cols = getCols(registros);
-
-      if (vistaActiva === "table") {
-        document.getElementById("tabla-head").innerHTML = `
-          <tr>
-            <th class="px-3 py-3 w-12 text-center">VS</th>
-            ${cols.map((c) => {
-              const arrow = sortCol === c ? (sortDir === "asc" ? " ▲" : " ▼") : "";
-              return `<th data-sort="${escapeHtml(c)}" class="px-4 py-3 whitespace-nowrap cursor-pointer hover:text-zinc-900 dark:hover:text-white select-none">${escapeHtml(fmtKey(c))}${arrow}</th>`;
-            }).join("")}
-          </tr>
-        `;
-        document.getElementById("tabla-head").querySelectorAll("th[data-sort]").forEach((th) => {
-          th.addEventListener("click", () => {
-            const col = th.dataset.sort;
-            if (sortCol === col) sortDir = sortDir === "asc" ? "desc" : "asc";
-            else { sortCol = col; sortDir = "asc"; }
-            renderContenido();
-          });
-        });
-
-        document.getElementById("tabla-body").innerHTML = visibles.map((row, idx) => {
-          const rid = getRowId(row, idx);
-          const checked = seleccionados.some((s) => s.id === rid);
-          const entity = getEntityTitle(row);
-          return `
-            <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/40 transition">
-              <td class="px-3 py-2.5 text-center">
-                <input type="checkbox" data-idx="${idx}" ${checked ? "checked" : ""}
-                  class="w-4 h-4 accent-zinc-700 dark:accent-zinc-300 cursor-pointer rounded" />
-              </td>
-              ${cols.map((c, ci) => {
-                if (ci === 0) {
-                  return `<td class="px-4 py-2.5 font-semibold whitespace-nowrap">
-                    <button type="button" data-bank="${escapeHtml(entity)}" class="flex items-center gap-2.5 text-left hover:underline">
-                      <span class="w-7 h-7 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-[10px] font-bold flex items-center justify-center shrink-0">${escapeHtml(getInitials(entity))}</span>
-                      <span>${fmtVal(row[c])}</span>
-                    </button>
-                  </td>`;
-                }
-                return `<td class="px-4 py-2.5 text-zinc-600 dark:text-zinc-300">${fmtVal(row[c])}</td>`;
-              }).join("")}
-            </tr>
-          `;
-        }).join("");
-
-        document.getElementById("tabla-body").querySelectorAll('input[type="checkbox"]').forEach((chk) => {
-          chk.addEventListener("change", (e) => toggleSeleccion(Number(e.target.dataset.idx), visibles, e.target));
-        });
-        document.getElementById("tabla-body").querySelectorAll("button[data-bank]").forEach((btn) => {
-          btn.addEventListener("click", () => abrirFichaBanco(btn.dataset.bank));
-        });
-      } else {
-        wrapCards.innerHTML = visibles.map((row, idx) => {
-          const rid = getRowId(row, idx);
-          const checked = seleccionados.some((s) => s.id === rid);
-          const entity = getEntityTitle(row);
-          return `
-            <article class="rounded-2xl border ${checked ? "border-zinc-900 dark:border-zinc-200 ring-1 ring-zinc-900 dark:ring-zinc-200" : "border-zinc-200 dark:border-zinc-800"} bg-zinc-50/70 dark:bg-zinc-950/60 p-4 space-y-3">
-              <div class="flex items-start justify-between gap-2">
-                <button type="button" data-bank="${escapeHtml(entity)}" class="flex items-center gap-2.5 text-left hover:underline">
-                  <span class="w-8 h-8 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 text-xs font-bold flex items-center justify-center shrink-0">${escapeHtml(getInitials(entity))}</span>
-                  <span class="font-bold text-sm leading-snug">${escapeHtml(entity)}</span>
-                </button>
-                <label class="inline-flex items-center gap-1 text-[11px] font-semibold cursor-pointer shrink-0">
-                  <input type="checkbox" data-idx="${idx}" ${checked ? "checked" : ""} class="w-4 h-4 accent-zinc-700 dark:accent-zinc-300" />
-                  VS
-                </label>
-              </div>
-              <div class="space-y-1.5">
-                ${cols.slice(1).map((c) => `
-                  <div class="flex justify-between gap-3 text-xs border-b border-zinc-200/70 dark:border-zinc-800 pb-1 last:border-0">
-                    <span class="text-zinc-500">${escapeHtml(fmtKey(c))}</span>
-                    <span class="font-semibold text-right">${fmtVal(row[c])}</span>
-                  </div>
-                `).join("")}
-              </div>
-            </article>
-          `;
-        }).join("");
-
-        wrapCards.querySelectorAll('input[type="checkbox"]').forEach((chk) => {
-          chk.addEventListener("change", (e) => toggleSeleccion(Number(e.target.dataset.idx), visibles, e.target));
-        });
-        wrapCards.querySelectorAll("button[data-bank]").forEach((btn) => {
-          btn.addEventListener("click", () => abrirFichaBanco(btn.dataset.bank));
-        });
-      }
-    }
-
-    function toggleSeleccion(idx, visibles, checkboxEl) {
-      const row = visibles[idx];
-      const rid = getRowId(row, idx);
-      if (checkboxEl.checked) {
-        if (seleccionados.length >= 3) {
-          checkboxEl.checked = false;
-          alert("Podés comparar hasta 3 opciones al mismo tiempo.");
-          return;
-        }
-        seleccionados.push({ id: rid, data: row });
-      } else {
-        seleccionados = seleccionados.filter((s) => s.id !== rid);
-      }
-      actualizarBarraComparar();
-      if (vistaActiva === "cards") renderContenido();
-    }
-
-    function actualizarBarraComparar() {
-      const bar = document.getElementById("floating-compare");
-      document.getElementById("float-count").textContent = seleccionados.length;
-      bar.classList.toggle("hidden", seleccionados.length === 0);
-    }
-
-    function abrirModalComparar() {
-      const cont = document.getElementById("compare-content");
-      cont.innerHTML = seleccionados.map((item) => {
-        const keys = getVisibleKeys(item.data);
-        return `
-          <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-4 space-y-2.5">
-            <h4 class="font-bold text-sm border-b border-zinc-200 dark:border-zinc-800 pb-2">
-              ${escapeHtml(getEntityTitle(item.data))}
-            </h4>
-            <div class="space-y-1.5">
-              ${keys.map((k) => `
-                <div class="flex justify-between gap-2 text-xs">
-                  <span class="text-zinc-500">${escapeHtml(fmtKey(k))}</span>
-                  <span class="font-semibold text-right">${fmtVal(item.data[k])}</span>
-                </div>
-              `).join("")}
-            </div>
-          </div>
-        `;
-      }).join("");
-      document.getElementById("modal-comparar").classList.remove("hidden");
-    }
-
-    // Tema oscuro por defecto
-    function aplicarTema(oscuro) {
-      document.documentElement.classList.toggle("dark", oscuro);
-      document.getElementById("btn-theme").textContent = oscuro ? "☀️" : "🌙";
-      localStorage.setItem("bc_theme", oscuro ? "dark" : "light");
-    }
-    const savedTheme = localStorage.getItem("bc_theme");
-    aplicarTema(savedTheme ? savedTheme === "dark" : true);
-    document.getElementById("btn-theme").addEventListener("click", () => {
-      aplicarTema(!document.documentElement.classList.contains("dark"));
-    });
-
-    // Eventos UI
-    document.getElementById("btn-home").addEventListener("click", volverAlComparador);
-    document.getElementById("btn-back-explorer").addEventListener("click", volverAlComparador);
-    document.getElementById("view-table").addEventListener("click", () => { vistaActiva = "table"; renderContenido(); });
-    document.getElementById("view-cards").addEventListener("click", () => { vistaActiva = "cards"; renderContenido(); });
-    document.getElementById("filtro-buscar").addEventListener("input", () => { limiteVisible = 60; renderContenido(); });
-    document.getElementById("filtro-provincia").addEventListener("change", () => { limiteVisible = 60; renderContenido(); });
-    document.getElementById("btn-limpiar-filtros").addEventListener("click", () => {
-      document.getElementById("filtro-buscar").value = "";
-      document.getElementById("filtro-provincia").value = "TODAS";
-      sortCol = null;
-      limiteVisible = 60;
-      renderContenido();
-    });
-    document.getElementById("btn-ver-mas").addEventListener("click", () => { limiteVisible += 60; renderContenido(); });
-    document.getElementById("btn-abrir-comparar").addEventListener("click", abrirModalComparar);
-    document.getElementById("btn-vaciar-comparar").addEventListener("click", () => {
-      seleccionados = [];
-      actualizarBarraComparar();
-      renderContenido();
-    });
-    document.getElementById("close-comparar").addEventListener("click", () => {
-      document.getElementById("modal-comparar").classList.add("hidden");
-    });
-
-    document.querySelectorAll("[data-legal]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const info = TEXTOS_LEGALES[btn.dataset.legal];
-        if (!info) return;
-        document.getElementById("legal-title").textContent = info.title;
-        document.getElementById("legal-body").innerHTML = info.body;
-        document.getElementById("modal-legal").classList.remove("hidden");
-      });
-    });
-    document.getElementById("close-legal").addEventListener("click", () => {
-      document.getElementById("modal-legal").classList.add("hidden");
-    });
-
-    async function cargarDatos() {
-      const estado = document.getElementById("estado-box");
-      try {
-        const res = await fetch("data/bcra_data.json", { cache: "no-store" });
-        if (!res.ok) throw new Error("No se encontró data/bcra_data.json");
-        dataGlobal = await res.json();
-
-        const fecha = dataGlobal?.meta?.actualizado_fecha || "s/d";
-        document.getElementById("badge-fecha").textContent = `Actualizado: ${fecha}`;
-        if (dataGlobal?.meta?.fuente) {
-          document.getElementById("footer-fuente").textContent = dataGlobal.meta.fuente;
-        }
-
-        const usd = dataGlobal?.cotizaciones_usd;
-        if (Array.isArray(usd) && usd.length > 0 && usd[0].tipoCotizacion) {
-          const bUsd = document.getElementById("badge-usd");
-          bUsd.textContent = `USD BCRA: $${Number(usd[0].tipoCotizacion).toLocaleString("es-AR")}`;
-          bUsd.classList.remove("hidden");
-        }
-
-        const selectProv = document.getElementById("filtro-provincia");
-        (dataGlobal?.territorios_detectados || []).forEach((t) => {
-          const opt = document.createElement("option");
-          opt.value = t;
-          opt.textContent = t;
-          selectProv.appendChild(opt);
-        });
-
-        renderTabs();
-        renderContenido();
-      } catch (err) {
-        document.getElementById("badge-fecha").textContent = "Sin datos";
-        estado.className = "rounded-2xl border border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-900 p-4 text-sm";
-        estado.textContent = "Todavía no se cargó data/bcra_data.json. Revisá que GitHub Actions haya terminado con tilde verde.";
-        estado.classList.remove("hidden");
-        renderTabs();
-        renderContenido();
-      }
-    }
-
-    cargarDatos();
-  </script>
+  <script src="js/app.js"></script>
 </body>
 </html>
