@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="BancaFija — Metodología, fuentes oficiales del BCRA y DolarAPI, frecuencia de actualización y aviso legal." />
-  <title>BancaFija — Metodología y Legal</title>
+  <meta name="description" content="BancaFija — Marco legal, fuentes oficiales del BCRA y DolarAPI, criterios de cálculo y política de privacidad." />
+  <title>BancaFija — Legales</title>
   <link rel="icon" type="image/png" href="assets/logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -22,8 +22,10 @@
 
       <nav class="bf-nav" aria-label="Navegación principal">
         <a href="index.html" class="bf-nav-link">Comparador</a>
+        <a href="calculadora.html" class="bf-nav-link">Calculadora</a>
+        <a href="bancos.html" class="bf-nav-link">Bancos</a>
         <a href="dolar.html" class="bf-nav-link">Dólar Hoy</a>
-        <a href="metodologia.html" class="bf-nav-link is-active" aria-current="page">Metodología</a>
+        <a href="metodologia.html" class="bf-nav-link is-active" aria-current="page">Legales</a>
       </nav>
 
       <div class="bf-header-meta">
@@ -61,11 +63,11 @@
       <section class="bf-hero">
         <div class="bf-pill">
           <span class="bf-pill-dot" aria-hidden="true"></span>
-          <span>Transparencia · Origen de los datos</span>
+          <span>Transparencia · Información legal y fuentes</span>
         </div>
-        <h1 class="bf-hero-title">Metodología y marco legal</h1>
+        <h1 class="bf-hero-title">Legales y metodología</h1>
         <p class="bf-hero-desc">
-          Conocé de dónde provienen los datos de BancaFija, cómo se actualizan y cuáles son las condiciones de uso de la plataforma.
+          Conocé el origen oficial de los datos publicados en BancaFija, los criterios de cálculo y las condiciones de uso de la plataforma.
         </p>
       </section>
 
@@ -73,20 +75,20 @@
         <article class="bf-card bf-prose-card">
           <h2>Fuentes oficiales de datos</h2>
           <p>
-            La información de productos bancarios (cajas de ahorro, paquetes, plazos fijos, tarjetas de crédito y préstamos) proviene exclusivamente de las APIs públicas del <strong>Régimen de Transparencia</strong> del Banco Central de la República Argentina (BCRA).
+            La información de productos bancarios (cajas de ahorro, paquetes, plazos fijos, tarjetas de crédito y préstamos) proviene exclusivamente del <strong>Régimen de Transparencia</strong> del <a href="https://www.bcra.gob.ar/" target="_blank" rel="noopener" class="bf-footer-ext">Banco Central de la República Argentina (BCRA)</a>.
           </p>
           <p>
-            Las cotizaciones cambiarias de referencia (Oficial, Blue, MEP, CCL, Tarjeta, Mayorista y Cripto) se consultan de forma directa a la API pública de <strong>DolarAPI</strong> (<code>dolarapi.com</code>).
+            Las cotizaciones cambiarias de referencia (Oficial, Blue, MEP, CCL, Tarjeta, Mayorista y Cripto) se consultan de forma directa a <a href="https://dolarapi.com/" target="_blank" rel="noopener" class="bf-footer-ext">DolarAPI</a>.
           </p>
         </article>
 
         <article class="bf-card bf-prose-card">
           <h2>Frecuencia de actualización</h2>
           <p>
-            El conjunto de datos del BCRA se sincroniza automáticamente mediante flujos programados para reflejar las últimas presentaciones informadas por las entidades financieras.
+            Los datos del BCRA se actualizan de manera periódica para reflejar las últimas presentaciones vigentes informadas por cada entidad financiera.
           </p>
           <p>
-            Las cotizaciones del dólar se actualizan en tiempo real desde el navegador y se almacenan temporalmente en memoria de sesión (<code>sessionStorage</code>) durante unos minutos para garantizar una navegación rápida.
+            Las cotizaciones del dólar se consultan en tiempo real y se conservan temporalmente durante unos minutos en tu sesión para agilizar la navegación entre páginas.
           </p>
         </article>
 
@@ -94,18 +96,18 @@
           <h2>Criterios de cálculo</h2>
           <ul>
             <li>Los nombres técnicos informados por el BCRA se normalizan automáticamente para facilitar su lectura.</li>
-            <li>La calculadora rápida de plazos fijos proyecta el rendimiento en función de la tasa informada por cada entidad y el plazo seleccionado en días.</li>
-            <li>La brecha cambiaria en <strong>Dólar Hoy</strong> se calcula tomando como base el precio de venta del Dólar Oficial.</li>
+            <li>La calculadora de plazos fijos estima el rendimiento según la tasa vigente informada por cada banco y el plazo elegido en días.</li>
+            <li>La brecha cambiaria en <strong>Dólar Hoy</strong> se calcula tomando como referencia el precio de venta del Dólar Oficial.</li>
           </ul>
         </article>
 
         <article class="bf-card bf-prose-card">
           <h2>Descargo de responsabilidad y privacidad</h2>
           <p>
-            <strong>BancaFija</strong> es una plataforma informativa independiente. No es una entidad financiera ni brinda asesoramiento de inversión. Verificá siempre tasas, comisiones y requisitos vigentes directamente en el banco antes de contratar.
+            BancaFija es una plataforma informativa independiente. No es una entidad financiera ni brinda asesoramiento de inversión. Los valores publicados son orientativos: confirmá siempre tasas, comisiones y requisitos vigentes directamente en cada entidad antes de operar.
           </p>
           <p>
-            <strong>Privacidad:</strong> BancaFija no solicita registro, no utiliza cookies de seguimiento ni envía datos personales. Solo guarda localmente en tu navegador (<code>localStorage</code>) tu preferencia de vista (Tabla o Tarjetas).
+            Privacidad: BancaFija no solicita registro, no utiliza cookies de seguimiento ni recopila datos personales. Tu navegador guarda únicamente tus preferencias de visualización, como el modo tabla o tarjetas, de forma local en tu dispositivo.
           </p>
         </article>
       </section>
@@ -115,27 +117,14 @@
 
   <!-- Footer -->
   <footer class="bf-footer">
-    <div class="container bf-footer-wrap">
-      <div class="bf-footer-top">
-        <div>
-          <strong style="color:var(--text-primary);">BancaFija</strong> · Información financiera transparente · Argentina
-        </div>
-        <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
-          <span id="footer-fecha" class="bf-date-badge tabular-nums">BCRA · Actualizado: —</span>
-          <nav class="bf-footer-links" aria-label="Enlaces institucionales">
-            <a href="index.html">Comparador</a>
-            <a href="dolar.html">Dólar Hoy</a>
-            <a href="metodologia.html">Metodología y Legal</a>
-          </nav>
-        </div>
-      </div>
-      <div class="bf-footer-sources">
-        <span><strong>BCRA</strong> — Régimen de Transparencia (tasas, plazos fijos, paquetes, préstamos y comisiones).</span>
-        <span><strong>DolarAPI</strong> (<code>dolarapi.com</code>) — Cotizaciones de referencia del dólar.</span>
-      </div>
-      <p class="bf-footer-disclaimer">
-        Los valores publicados son orientativos y tienen fines informativos. Confirmá tasas, comisiones y requisitos vigentes directamente en cada entidad antes de operar.
-      </p>
+    <div class="container bf-footer-line">
+      <span><strong>BancaFija</strong></span>
+      <span class="bf-footer-sep" aria-hidden="true">·</span>
+      <span>Fuentes: <a href="https://www.bcra.gob.ar/" target="_blank" rel="noopener" class="bf-footer-ext">BCRA</a> · <a href="https://dolarapi.com/" target="_blank" rel="noopener" class="bf-footer-ext">DolarAPI</a></span>
+      <span class="bf-footer-sep" aria-hidden="true">·</span>
+      <span id="footer-fecha" class="tabular-nums">Actualizado: —</span>
+      <span class="bf-footer-sep" aria-hidden="true">·</span>
+      <a href="metodologia.html" class="bf-footer-ext">Legales</a>
     </div>
   </footer>
 

@@ -909,6 +909,65 @@ select {
   border-color: var(--border-strong);
 }
 
+.bf-badge--best {
+  background-color: rgba(212, 175, 55, 0.13);
+  color: #E5C158;
+  border-color: rgba(212, 175, 55, 0.36);
+}
+
+.bf-badge--slate {
+  background-color: rgba(148, 163, 184, 0.08);
+  color: var(--text-secondary);
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+/* Chips compactos con iconos para Paquetes */
+.bf-pkg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.32rem;
+  max-width: 340px;
+}
+
+.bf-pkg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.18rem 0.48rem;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--text-secondary);
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.bf-pkg-chip svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.bf-pkg-more {
+  padding: 0.18rem 0.48rem;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background-color: var(--surface-muted);
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bf-pkg-more:hover {
+  background-color: var(--surface-hover);
+}
+
 /* Vista Tarjetas */
 .bf-cards-grid {
   display: grid;
@@ -1264,7 +1323,68 @@ select {
 }
 
 /* ==========================================================================
-   Skeleton & Footer institucional
+   Directorio de Bancos (bancos.html)
+   ========================================================================== */
+.bf-banks-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.95rem;
+}
+
+@media (max-width: 980px) {
+  .bf-banks-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .bf-banks-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.bf-bank-card {
+  padding: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.9rem;
+}
+
+.bf-bank-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.bf-bank-card-title {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.bf-bank-card-sub {
+  margin: 0.18rem 0 0;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.bf-bank-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.bf-bank-card-actions .bf-btn {
+  flex: 1 1 0;
+}
+
+/* ==========================================================================
+   Skeleton & Footer compacto en una sola línea
    ========================================================================== */
 .bf-skeleton {
   border-radius: var(--radius-sm);
@@ -1281,61 +1401,40 @@ select {
 .bf-footer {
   border-top: 1px solid var(--border);
   background-color: var(--bg-elevated);
-  padding-block: 1.6rem 1.8rem;
+  padding-block: 1rem;
 }
 
-.bf-footer-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.bf-footer-top {
+.bf-footer-line {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  font-size: 0.8rem;
+  gap: 0.45rem 0.65rem;
+  font-size: 0.78rem;
   color: var(--text-secondary);
+  text-align: center;
 }
 
-.bf-footer-links {
-  display: flex;
-  align-items: center;
-  gap: 1.1rem;
+.bf-footer-line strong {
+  color: var(--text-primary);
+  font-weight: 600;
 }
 
-.bf-footer-links a:hover {
+.bf-footer-ext {
   color: var(--text-primary);
   text-decoration: underline;
+  text-decoration-color: rgba(203, 213, 225, 0.35);
   text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s ease;
 }
 
-.bf-footer-sources {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem 1.5rem;
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-  padding-top: 0.65rem;
-  border-top: 1px solid var(--border);
+.bf-footer-ext:hover {
+  text-decoration-color: var(--text-primary);
 }
 
-.bf-footer-sources strong {
-  color: var(--text-primary);
-}
-
-.bf-footer-sources code {
-  color: var(--text-primary);
-  font-size: 0.72rem;
-}
-
-.bf-footer-disclaimer {
-  margin: 0;
-  font-size: 0.72rem;
+.bf-footer-sep {
   color: var(--text-muted);
-  line-height: 1.5;
+  user-select: none;
 }
 
 button:focus-visible,

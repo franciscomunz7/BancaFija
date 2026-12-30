@@ -22,8 +22,10 @@
 
       <nav class="bf-nav" aria-label="Navegación principal">
         <a href="index.html" class="bf-nav-link">Comparador</a>
+        <a href="calculadora.html" class="bf-nav-link">Calculadora</a>
+        <a href="bancos.html" class="bf-nav-link">Bancos</a>
         <a href="dolar.html" class="bf-nav-link">Dólar Hoy</a>
-        <a href="metodologia.html" class="bf-nav-link">Metodología</a>
+        <a href="metodologia.html" class="bf-nav-link">Legales</a>
       </nav>
 
       <div class="bf-header-meta">
@@ -58,8 +60,9 @@
   <main class="bf-main">
     <div class="container bf-stack">
 
-      <div>
+      <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
         <a href="index.html" class="bf-btn bf-btn-sm">← Volver al comparador</a>
+        <a href="bancos.html" class="bf-btn bf-btn-sm">Ver todos los bancos</a>
       </div>
 
       <section id="banco-hero" class="bf-card bf-bank-hero">
@@ -75,27 +78,14 @@
 
   <!-- Footer -->
   <footer class="bf-footer">
-    <div class="container bf-footer-wrap">
-      <div class="bf-footer-top">
-        <div>
-          <strong style="color:var(--text-primary);">BancaFija</strong> · Información financiera transparente · Argentina
-        </div>
-        <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
-          <span id="footer-fecha" class="bf-date-badge tabular-nums">BCRA · Actualizado: —</span>
-          <nav class="bf-footer-links" aria-label="Enlaces institucionales">
-            <a href="index.html">Comparador</a>
-            <a href="dolar.html">Dólar Hoy</a>
-            <a href="metodologia.html">Metodología y Legal</a>
-          </nav>
-        </div>
-      </div>
-      <div class="bf-footer-sources">
-        <span><strong>BCRA</strong> — Régimen de Transparencia (tasas, plazos fijos, paquetes, préstamos y comisiones).</span>
-        <span><strong>DolarAPI</strong> (<code>dolarapi.com</code>) — Cotizaciones de referencia del dólar.</span>
-      </div>
-      <p class="bf-footer-disclaimer">
-        Los valores publicados son orientativos y tienen fines informativos. Confirmá tasas, comisiones y requisitos vigentes directamente en cada entidad antes de operar.
-      </p>
+    <div class="container bf-footer-line">
+      <span><strong>BancaFija</strong></span>
+      <span class="bf-footer-sep" aria-hidden="true">·</span>
+      <span>Fuentes: <a href="https://www.bcra.gob.ar/" target="_blank" rel="noopener" class="bf-footer-ext">BCRA</a> · <a href="https://dolarapi.com/" target="_blank" rel="noopener" class="bf-footer-ext">DolarAPI</a></span>
+      <span class="bf-footer-sep" aria-hidden="true">·</span>
+      <span id="footer-fecha" class="tabular-nums">Actualizado: —</span>
+      <span class="bf-footer-sep" aria-hidden="true">·</span>
+      <a href="metodologia.html" class="bf-footer-ext">Legales</a>
     </div>
   </footer>
 

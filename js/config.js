@@ -76,16 +76,15 @@
       paquetes: [
         "descripcionEntidad",
         "nombreCompleto",
+        "productosIntegrantes",
         "comisionMaximaMantenimiento",
         "ingresoMinimoMensual",
-        "segmento",
-        "territorioValidez"
+        "segmento"
       ],
       plazos_fijos: [
         "descripcionEntidad",
         "nombreCompleto",
         "tasaEfectivaAnualMinima",
-        "__pf_est",
         "plazoMinimoInvertirDias",
         "montoMinimoInvertir",
         "canalConstitucion"
@@ -130,87 +129,93 @@
     // Respaldo local opcional en assets/bancos/ (ej: galicia: "assets/bancos/galicia.svg")
     LOCAL_BANK_LOGOS: {},
 
-    // Mapa ampliado de bancos, provincias, billeteras y financieras de Argentina
+    // Mapa exhaustivo de entidades de Argentina (domain = favicon verificado, url = sitio oficial opcional)
     BANK_LOGO_DOMAINS: [
-      { re: /industrial and commercial bank of china|\bicbc\b/i, key: "icbc", domain: "icbc.com.ar" },
-      { re: /banco de galicia|\bgalicia\b/i, key: "galicia", domain: "galicia.ar" },
-      { re: /banco de la nacion|\bnacion argentina\b/i, key: "nacion", domain: "bna.com.ar" },
-      { re: /provincia de buenos aires|\bbapro\b/i, key: "provincia", domain: "bancoprovincia.com.ar" },
-      { re: /ciudad de buenos aires|\bbanco ciudad\b/i, key: "ciudad", domain: "bancociudad.com.ar" },
-      { re: /\bsantander\b/i, key: "santander", domain: "santander.com.ar" },
-      { re: /\bbbva\b/i, key: "bbva", domain: "bbva.com.ar" },
-      { re: /banco macro|\bmacro\b/i, key: "macro", domain: "macro.com.ar" },
-      { re: /\bhsbc\b/i, key: "hsbc", domain: "hsbc.com.ar" },
-      { re: /banco patagonia|\bpatagonia\b/i, key: "patagonia", domain: "bancopatagonia.com.ar" },
-      { re: /\bsupervielle\b/i, key: "supervielle", domain: "supervielle.com.ar" },
-      { re: /\bcredicoop\b/i, key: "credicoop", domain: "bancocredicoop.coop" },
-      { re: /banco hipotecario|\bhipotecario\b/i, key: "hipotecario", domain: "hipotecario.com.ar" },
-      { re: /banco comafi|\bcomafi\b/i, key: "comafi", domain: "comafi.com.ar" },
-      { re: /banco columbia|\bcolumbia\b/i, key: "columbia", domain: "bancocolumbia.com.ar" },
-      { re: /banco piano|\bpiano\b/i, key: "piano", domain: "bancopiano.com.ar" },
-      { re: /banco roela|\broela\b/i, key: "roela", domain: "bancoroela.com.ar" },
-      { re: /banco voii|\bvoii\b/i, key: "voii", domain: "voii.com.ar" },
-      { re: /provincia de cordoba|\bbancor\b/i, key: "bancor", domain: "bancor.com.ar" },
-      { re: /santa fe/i, key: "santa-fe", domain: "bancosantafe.com.ar" },
-      { re: /entre rios/i, key: "entre-rios", domain: "bancoentrerios.com.ar" },
-      { re: /san juan/i, key: "san-juan", domain: "bancosanjuan.com" },
-      { re: /santa cruz/i, key: "santa-cruz", domain: "bancosantacruz.com" },
-      { re: /tierra del fuego/i, key: "btf", domain: "btf.com.ar" },
-      { re: /banco de corrientes/i, key: "corrientes", domain: "bancodecorrientes.com.ar" },
-      { re: /banco del chaco|nuevo banco del chaco/i, key: "chaco", domain: "nbch.com.ar" },
-      { re: /banco del chubut/i, key: "chubut", domain: "bancochubut.com.ar" },
-      { re: /banco de formosa/i, key: "formosa", domain: "bancodeformosa.com.ar" },
-      { re: /banco de la pampa/i, key: "la-pampa", domain: "bancodelapampa.com.ar" },
-      { re: /provincia del neuquen|\bbpn\b/i, key: "bpn", domain: "bpn.com.ar" },
-      { re: /banco rioja/i, key: "rioja", domain: "bancorioja.com.ar" },
-      { re: /caja popular de ahorros.*tucuman/i, key: "tucuman", domain: "cajapopular.gov.ar" },
-      { re: /santiago del estero|\bbse\b/i, key: "bse", domain: "bse.com.ar" },
-      { re: /municipal de rosario|\bbmr\b/i, key: "bmr", domain: "bmros.com.ar" },
-      { re: /\bbrubank\b/i, key: "brubank", domain: "brubank.com" },
-      { re: /\buala\b/i, key: "uala", domain: "uala.com.ar" },
-      { re: /naranja digital|tarjeta naranja|naranja x/i, key: "naranjax", domain: "naranjax.com" },
-      { re: /\breba\b|rebabank/i, key: "reba", domain: "reba.com.ar" },
-      { re: /mercado\s?pago|mercadolibre/i, key: "mercadopago", domain: "mercadopago.com.ar" },
-      { re: /banco industrial|\bbind\b/i, key: "bind", domain: "bind.com.ar" },
-      { re: /banco mariva|\bmariva\b/i, key: "mariva", domain: "mariva.com.ar" },
-      { re: /banco meridian|\bmeridian\b/i, key: "meridian", domain: "bancomeridian.com.ar" },
-      { re: /\bfinansur\b/i, key: "finansur", domain: "bancofinansur.com.ar" },
-      { re: /banco bica|\bbica\b/i, key: "bica", domain: "bancobica.com.ar" },
-      { re: /banco coinag|\bcoinag\b/i, key: "coinag", domain: "bancocoinag.com" },
-      { re: /banco dino|\bdino\b/i, key: "dino", domain: "bancodino.com.ar" },
-      { re: /\bbibank\b/i, key: "bibank", domain: "bibank.com.ar" },
-      { re: /banco del sol/i, key: "del-sol", domain: "bancodelsol.com" },
-      { re: /banco masventas/i, key: "masventas", domain: "bancomasventas.com.ar" },
-      { re: /banco julio/i, key: "julio", domain: "bancojulio.com.ar" },
-      { re: /banco saenz/i, key: "saenz", domain: "bancosaenz.com.ar" },
-      { re: /banco de comercio/i, key: "comercio", domain: "bancodecomercio.com.ar" },
-      { re: /banco cmf/i, key: "cmf", domain: "bancocmf.com.ar" },
-      { re: /\bbacs\b/i, key: "bacs", domain: "bacs.com.ar" },
-      { re: /servicios y transacciones|\bbst\b/i, key: "bst", domain: "bst.com.ar" },
-      { re: /sucredito/i, key: "sucredito", domain: "sucredito.com.ar" },
-      { re: /banco de la republica oriental del uruguay|\bbrou\b/i, key: "brou", domain: "brou.com.uy" },
-      { re: /bank of china/i, key: "boc", domain: "bankofchina.com" },
-      { re: /jpmorgan/i, key: "jpmorgan", domain: "jpmorgan.com" },
-      { re: /carrefour/i, key: "carrefour", domain: "carrefour.com.ar" },
-      { re: /american express/i, key: "amex", domain: "americanexpress.com" },
-      { re: /citibank/i, key: "citi", domain: "citibank.com" },
-      { re: /compania financiera argentina|efectivo si/i, key: "cfa", domain: "efectivosi.com.ar" },
-      { re: /montemar/i, key: "montemar", domain: "montemar.com.ar" },
-      { re: /toyota compania financiera/i, key: "toyota", domain: "toyotacfa.com.ar" },
-      { re: /mercedes-benz/i, key: "mercedes", domain: "mercedes-benz.com.ar" },
-      { re: /volkswagen financial/i, key: "vw", domain: "vwfs.com.ar" },
-      { re: /rombo compania/i, key: "rombo", domain: "renault.com.ar" },
-      { re: /fca compania/i, key: "fca", domain: "fiat.com.ar" },
-      { re: /psa finance/i, key: "psa", domain: "peugeot.com.ar" },
-      { re: /gpat compania/i, key: "gpat", domain: "gpat.com.ar" },
-      { re: /john deere/i, key: "johndeere", domain: "deere.com.ar" },
-      { re: /scania credit/i, key: "scania", domain: "scania.com" },
-      { re: /cencosud/i, key: "cencosud", domain: "tarjetacencosud.com.ar" },
-      { re: /fravega/i, key: "fravega", domain: "fravega.com" },
-      { re: /cetrogar/i, key: "cetrogar", domain: "cetrogar.com.ar" },
-      { re: /coppel/i, key: "coppel", domain: "coppel.com.ar" },
-      { re: /coto centro/i, key: "coto", domain: "coto.com.ar" },
-      { re: /\bypf\b/i, key: "ypf", domain: "ypf.com" }
+      { re: /industrial and commercial bank of china|\bicbc\b/i, key: "icbc", domain: "icbc.com", url: "https://www.icbc.com.ar" },
+      { re: /banco de galicia|\bgalicia\b/i, key: "galicia", domain: "galicia.ar", url: "https://www.galicia.ar" },
+      { re: /banco de la nacion|\bnacion argentina\b/i, key: "nacion", domain: "bna.com.ar", url: "https://www.bna.com.ar" },
+      { re: /provincia de buenos aires|\bbapro\b|banco provincia/i, key: "provincia", domain: "bancoprovincia.com.ar", url: "https://www.bancoprovincia.com.ar" },
+      { re: /ciudad de buenos aires|\bbanco ciudad\b/i, key: "ciudad", domain: "bancociudad.com.ar", url: "https://www.bancociudad.com.ar" },
+      { re: /\bsantander\b/i, key: "santander", domain: "santander.com.ar", url: "https://www.santander.com.ar" },
+      { re: /\bbbva\b/i, key: "bbva", domain: "bbva.com.ar", url: "https://www.bbva.com.ar" },
+      { re: /banco macro|\bmacro\b/i, key: "macro", domain: "macro.com.ar", url: "https://www.macro.com.ar" },
+      { re: /\bhsbc\b/i, key: "hsbc", domain: "hsbc.com", url: "https://www.hsbc.com.ar" },
+      { re: /banco patagonia|\bpatagonia\b/i, key: "patagonia", domain: "www.bancopatagonia.com.ar", url: "https://www.bancopatagonia.com.ar" },
+      { re: /\bsupervielle\b/i, key: "supervielle", domain: "www.supervielle.com.ar", url: "https://www.supervielle.com.ar" },
+      { re: /\bcredicoop\b/i, key: "credicoop", domain: "credicoop.coop", url: "https://www.bancocredicoop.coop" },
+      { re: /banco hipotecario|\bhipotecario\b/i, key: "hipotecario", domain: "hipotecario.com.ar", url: "https://www.hipotecario.com.ar" },
+      { re: /banco comafi|\bcomafi\b/i, key: "comafi", domain: "www.comafi.com.ar", url: "https://www.comafi.com.ar" },
+      { re: /banco columbia|\bcolumbia\b/i, key: "columbia", domain: "bancocolumbia.com.ar", url: "https://www.bancocolumbia.com.ar" },
+      { re: /banco piano|\bpiano\b/i, key: "piano", domain: "www.bancopiano.com.ar", url: "https://www.bancopiano.com.ar" },
+      { re: /banco roela|\broela\b/i, key: "roela", domain: "bancoroela.com.ar", url: "https://www.bancoroela.com.ar" },
+      { re: /banco voii|\bvoii\b/i, key: "voii", domain: "voii.com.ar", url: "https://www.voii.com.ar" },
+      { re: /provincia de cordoba|\bbancor\b/i, key: "bancor", domain: "bancor.com.ar", url: "https://www.bancor.com.ar" },
+      { re: /santa fe/i, key: "santa-fe", domain: "www.bancosantafe.com.ar", url: "https://www.bancosantafe.com.ar" },
+      { re: /entre rios/i, key: "entre-rios", domain: "www.bancoentrerios.com.ar", url: "https://www.bancoentrerios.com.ar" },
+      { re: /san juan/i, key: "san-juan", domain: "www.bancosanjuan.com", url: "https://www.bancosanjuan.com" },
+      { re: /santa cruz/i, key: "santa-cruz", domain: "www.bancosantacruz.com", url: "https://www.bancosantacruz.com" },
+      { re: /tierra del fuego/i, key: "btf", domain: "btf.com.ar", url: "https://www.btf.com.ar" },
+      { re: /banco de corrientes/i, key: "corrientes", domain: "bancodecorrientes.com.ar", url: "https://www.bancodecorrientes.com.ar" },
+      { re: /banco del chaco|nuevo banco del chaco/i, key: "chaco", domain: "nbch.com.ar", url: "https://www.nbch.com.ar" },
+      { re: /banco del chubut/i, key: "chubut", domain: "www.bancochubut.com.ar", url: "https://www.bancochubut.com.ar" },
+      { re: /banco de formosa/i, key: "formosa", domain: "bancodeformosa.com.ar", url: "https://www.bancodeformosa.com.ar" },
+      { re: /banco de la pampa/i, key: "la-pampa", domain: "bancodelapampa.com.ar", url: "https://www.bancodelapampa.com.ar" },
+      { re: /provincia del neuquen|\bbpn\b/i, key: "bpn", domain: "bpn.com.ar", url: "https://www.bpn.com.ar" },
+      { re: /banco rioja/i, key: "rioja", domain: "bancorioja.com.ar", url: "https://www.bancorioja.com.ar" },
+      { re: /caja popular de ahorros.*tucuman/i, key: "tucuman", domain: "cajapopular.gov.ar", url: "https://www.cajapopular.gov.ar" },
+      { re: /santiago del estero|\bbse\b/i, key: "bse", domain: "bse.com.ar", url: "https://www.bse.com.ar" },
+      { re: /municipal de rosario|\bbmr\b/i, key: "bmr", domain: "bmros.com.ar", url: "https://www.bmros.com.ar" },
+      { re: /\bbrubank\b/i, key: "brubank", domain: "brubank.com", url: "https://www.brubank.com" },
+      { re: /\buala\b/i, key: "uala", domain: "uala.com.ar", url: "https://www.uala.com.ar" },
+      { re: /naranja digital|tarjeta naranja|naranja x/i, key: "naranjax", domain: "naranjax.com", url: "https://www.naranjax.com" },
+      { re: /\breba\b|rebabank/i, key: "reba", domain: "www.reba.com.ar", url: "https://www.reba.com.ar" },
+      { re: /mercado\s?pago|mercadolibre/i, key: "mercadopago", domain: "mercadopago.com.ar", url: "https://www.mercadopago.com.ar" },
+      { re: /banco industrial|\bbind\b/i, key: "bind", domain: "bind.com.ar", url: "https://www.bind.com.ar" },
+      { re: /banco mariva|\bmariva\b/i, key: "mariva", domain: "mariva.com.ar", url: "https://www.mariva.com.ar" },
+      { re: /banco meridian|\bmeridian\b/i, key: "meridian", domain: "bancomeridian.com.ar", url: "https://www.bancomeridian.com.ar" },
+      { re: /\bfinansur\b/i, key: "finansur", domain: "bancofinansur.com.ar", url: "https://www.bancofinansur.com.ar" },
+      { re: /banco bica|\bbica\b/i, key: "bica", domain: "bancobica.com.ar", url: "https://www.bancobica.com.ar" },
+      { re: /banco coinag|\bcoinag\b/i, key: "coinag", domain: "bancocoinag.com", url: "https://www.bancocoinag.com" },
+      { re: /banco dino|\bdino\b/i, key: "dino", domain: "bancodino.com.ar", url: "https://www.bancodino.com.ar" },
+      { re: /\bbibank\b/i, key: "bibank", domain: "bibank.com.ar", url: "https://www.bibank.com.ar" },
+      { re: /banco del sol/i, key: "del-sol", domain: "bancodelsol.com", url: "https://www.bancodelsol.com" },
+      { re: /banco masventas/i, key: "masventas", domain: "bancomasventas.com.ar", url: "https://www.bancomasventas.com.ar" },
+      { re: /banco julio/i, key: "julio", domain: "bancojulio.com.ar", url: "https://www.bancojulio.com.ar" },
+      { re: /banco saenz/i, key: "saenz", domain: "bancosaenz.com.ar", url: "https://www.bancosaenz.com.ar" },
+      { re: /banco de comercio/i, key: "comercio", domain: "bancodecomercio.com.ar", url: "https://www.bancodecomercio.com.ar" },
+      { re: /banco cmf/i, key: "cmf", domain: "bancocmf.com.ar", url: "https://www.bancocmf.com.ar" },
+      { re: /\bbacs\b/i, key: "bacs", domain: "bacs.com.ar", url: "https://www.bacs.com.ar" },
+      { re: /servicios y transacciones|\bbst\b/i, key: "bst", domain: "bst.com.ar", url: "https://www.bst.com.ar" },
+      { re: /sucredito/i, key: "sucredito", domain: "sucredito.com.ar", url: "https://www.sucredito.com.ar" },
+      { re: /banco de la republica oriental del uruguay|\bbrou\b/i, key: "brou", domain: "brou.com.uy", url: "https://www.brou.com.uy" },
+      { re: /bank of china/i, key: "boc", domain: "www.bankofchina.com", url: "https://www.bankofchina.com/ar/" },
+      { re: /jpmorgan/i, key: "jpmorgan", domain: "jpmorgan.com", url: "https://www.jpmorgan.com" },
+      { re: /carrefour/i, key: "carrefour", domain: "carrefour.com.ar", url: "https://www.tarjetacarrefour.com.ar" },
+      { re: /american express/i, key: "amex", domain: "americanexpress.com", url: "https://www.americanexpress.com/es-ar/" },
+      { re: /citibank/i, key: "citi", domain: "citibank.com", url: "https://www.citibank.com" },
+      { re: /compania financiera argentina|efectivo si/i, key: "cfa", domain: "efectivosi.com.ar", url: "https://www.efectivosi.com.ar" },
+      { re: /montemar/i, key: "montemar", domain: "montemar.com.ar", url: "https://www.montemar.com.ar" },
+      { re: /toyota compania financiera/i, key: "toyota", domain: "toyotacfa.com.ar", url: "https://www.toyotacfa.com.ar" },
+      { re: /mercedes-benz/i, key: "mercedes", domain: "mercedes-benz.com.ar", url: "https://www.mercedes-benz.com.ar" },
+      { re: /volkswagen financial/i, key: "vw", domain: "vwfs.com.ar", url: "https://www.vwfs.com.ar" },
+      { re: /rombo compania/i, key: "rombo", domain: "renault.com.ar", url: "https://www.renault.com.ar" },
+      { re: /fca compania/i, key: "fca", domain: "fiat.com.ar", url: "https://www.fiat.com.ar" },
+      { re: /psa finance/i, key: "psa", domain: "peugeot.com.ar", url: "https://www.peugeot.com.ar" },
+      { re: /gpat compania/i, key: "gpat", domain: "www.gpat.com.ar", url: "https://www.gpat.com.ar" },
+      { re: /john deere/i, key: "johndeere", domain: "deere.com.ar", url: "https://www.deere.com.ar" },
+      { re: /scania credit/i, key: "scania", domain: "scania.com", url: "https://www.scania.com/ar/es/home.html" },
+      { re: /cencosud/i, key: "cencosud", domain: "tarjetacencosud.com.ar", url: "https://www.tarjetacencosud.com.ar" },
+      { re: /fravega/i, key: "fravega", domain: "fravega.com", url: "https://www.fravega.com" },
+      { re: /cetrogar/i, key: "cetrogar", domain: "cetrogar.com.ar", url: "https://www.cetrogar.com.ar" },
+      { re: /coppel/i, key: "coppel", domain: "coppel.com.ar", url: "https://www.coppel.com.ar" },
+      { re: /coto centro/i, key: "coto", domain: "coto.com.ar", url: "https://www.coto.com.ar" },
+      { re: /\bypf\b/i, key: "ypf", domain: "ypf.com", url: "https://www.ypf.com" },
+      { re: /ameport/i, key: "ameport", domain: "ameport.org.ar", url: "https://www.ameport.org.ar" },
+      { re: /san cristobal/i, key: "sancristobal", domain: "sancristobal.com.ar", url: "https://www.sancristobal.com.ar" },
+      { re: /moni online/i, key: "moni", domain: "moni.com.ar", url: "https://www.moni.com.ar" },
+      { re: /credicuotas/i, key: "credicuotas", domain: "credicuotas.com.ar", url: "https://www.credicuotas.com.ar" },
+      { re: /naldo lombardi/i, key: "naldo", domain: "naldo.com.ar", url: "https://www.naldo.com.ar" },
+      { re: /megatone/i, key: "megatone", domain: "megatone.net", url: "https://www.megatone.net" }
     ]
   };
 
@@ -539,6 +544,16 @@
     return "";
   }
 
+  function isBankEntity(name) {
+    const n = normalizeText(name).toLowerCase();
+    if (/\b(mutual|cooperativa|coop\.|asociacion)\b/i.test(n) && !/\bcredicoop\b/i.test(n)) {
+      return false;
+    }
+    return /\b(banco|bank|brubank|bibank|credicoop|nacion|provincia|ciudad|galicia|santander|bbva|macro|patagonia|supervielle|hipotecario|comafi|icbc|hsbc)\b/i.test(
+      n
+    );
+  }
+
   function getInitials(name) {
     return (
       normalizeText(name)
@@ -556,17 +571,27 @@
     );
   }
 
-  function getBankLogoUrl(bankName) {
+  function getBankEntry(bankName) {
     const normalized = normalizeText(bankName).toLowerCase();
     for (const entry of BF.CONFIG.BANK_LOGO_DOMAINS) {
-      if (entry.re.test(normalized)) {
-        if (Object.prototype.hasOwnProperty.call(BF.CONFIG.LOCAL_BANK_LOGOS, entry.key)) {
-          return BF.CONFIG.LOCAL_BANK_LOGOS[entry.key];
-        }
-        return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(entry.domain)}&sz=64`;
-      }
+      if (entry.re.test(normalized)) return entry;
     }
     return null;
+  }
+
+  function getBankLogoUrl(bankName) {
+    const entry = getBankEntry(bankName);
+    if (!entry) return null;
+    if (Object.prototype.hasOwnProperty.call(BF.CONFIG.LOCAL_BANK_LOGOS, entry.key)) {
+      return BF.CONFIG.LOCAL_BANK_LOGOS[entry.key];
+    }
+    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(entry.domain)}&sz=64`;
+  }
+
+  function getBankWebsiteUrl(bankName) {
+    const entry = getBankEntry(bankName);
+    if (!entry) return null;
+    return entry.url || `https://${entry.domain}`;
   }
 
   function renderBankAvatarHtml(bankName, size = "sm") {
@@ -668,8 +693,11 @@
     calcPlazoFijoYield,
     getEntityTitle,
     getProductTitle,
+    isBankEntity,
     getInitials,
+    getBankEntry,
     getBankLogoUrl,
+    getBankWebsiteUrl,
     renderBankAvatarHtml,
     hydrateBankAvatars,
     getVisibleKeys,

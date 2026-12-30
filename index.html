@@ -22,8 +22,10 @@
 
       <nav class="bf-nav" aria-label="Navegación principal">
         <a href="index.html" class="bf-nav-link is-active" aria-current="page">Comparador</a>
+        <a href="calculadora.html" class="bf-nav-link">Calculadora</a>
+        <a href="bancos.html" class="bf-nav-link">Bancos</a>
         <a href="dolar.html" class="bf-nav-link">Dólar Hoy</a>
-        <a href="metodologia.html" class="bf-nav-link">Metodología</a>
+        <a href="metodologia.html" class="bf-nav-link">Legales</a>
       </nav>
 
       <div class="bf-header-meta">
@@ -72,70 +74,6 @@
 
       <!-- Pestañas de categorías -->
       <nav id="tabs" class="bf-tabs" aria-label="Categorías de productos"></nav>
-
-      <!-- Calculadora rápida de Plazo Fijo -->
-      <section id="pf-calc" class="bf-card bf-calc" hidden aria-label="Calculadora rápida de Plazo Fijo">
-        <div class="bf-calc-header">
-          <div>
-            <h2 class="bf-calc-title">Calculadora rápida de Plazo Fijo</h2>
-            <p class="bf-calc-sub">Ingresá monto y plazo para ver cuánto ganás en cada banco</p>
-          </div>
-        </div>
-
-        <div class="bf-calc-grid">
-          <label class="bf-field">
-            <span class="bf-label">Banco o entidad</span>
-            <select id="pf-bank" class="bf-select">
-              <option value="">Mejor tasa disponible</option>
-            </select>
-          </label>
-
-          <div class="bf-field">
-            <span class="bf-label">Monto a invertir (ARS)</span>
-            <input id="pf-amount" type="number" min="1000" step="50000" value="1000000" class="bf-input tabular-nums" />
-            <div class="bf-quick-pills" role="group" aria-label="Montos rápidos">
-              <button type="button" class="bf-quick-btn tabular-nums" data-pf-amount="100000">$100.000</button>
-              <button type="button" class="bf-quick-btn tabular-nums" data-pf-amount="500000">$500.000</button>
-              <button type="button" class="bf-quick-btn tabular-nums is-active" data-pf-amount="1000000">$1.000.000</button>
-            </div>
-          </div>
-
-          <div class="bf-field">
-            <span class="bf-label">Plazo (días)</span>
-            <select id="pf-days" class="bf-select tabular-nums">
-              <option value="30" selected>30 días</option>
-              <option value="60">60 días</option>
-              <option value="90">90 días</option>
-              <option value="180">180 días</option>
-              <option value="365">365 días</option>
-            </select>
-            <div class="bf-quick-pills" role="group" aria-label="Plazos rápidos">
-              <button type="button" class="bf-quick-btn tabular-nums is-active" data-pf-days="30">30d</button>
-              <button type="button" class="bf-quick-btn tabular-nums" data-pf-days="60">60d</button>
-              <button type="button" class="bf-quick-btn tabular-nums" data-pf-days="90">90d</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="bf-calc-summary" aria-live="polite">
-          <div class="bf-calc-stat">
-            <span class="bf-calc-stat-k">Banco seleccionado</span>
-            <strong id="pf-res-bank" class="bf-calc-stat-v">—</strong>
-          </div>
-          <div class="bf-calc-stat">
-            <span class="bf-calc-stat-k">TNA vigente</span>
-            <strong id="pf-res-rate" class="bf-calc-stat-v tabular-nums">—</strong>
-          </div>
-          <div class="bf-calc-stat">
-            <span class="bf-calc-stat-k">Ganancia estimada</span>
-            <strong id="pf-best-gain" class="bf-calc-stat-v tabular-nums">—</strong>
-          </div>
-          <div class="bf-calc-stat">
-            <span class="bf-calc-stat-k">Total al vencimiento</span>
-            <strong id="pf-res-total" class="bf-calc-stat-v tabular-nums">—</strong>
-          </div>
-        </div>
-      </section>
 
       <!-- KPIs -->
       <section id="kpis" class="bf-kpi-grid" aria-label="Indicadores clave">
@@ -221,27 +159,14 @@
 
   <!-- Footer -->
   <footer class="bf-footer">
-    <div class="container bf-footer-wrap">
-      <div class="bf-footer-top">
-        <div>
-          <strong style="color:var(--text-primary);">BancaFija</strong> · Información financiera transparente · Argentina
-        </div>
-        <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
-          <span id="footer-fecha" class="bf-date-badge tabular-nums">BCRA · Actualizado: —</span>
-          <nav class="bf-footer-links" aria-label="Enlaces institucionales">
-            <a href="index.html">Comparador</a>
-            <a href="dolar.html">Dólar Hoy</a>
-            <a href="metodologia.html">Metodología y Legal</a>
-          </nav>
-        </div>
-      </div>
-      <div class="bf-footer-sources">
-        <span><strong>BCRA</strong> — Régimen de Transparencia (tasas, plazos fijos, paquetes, préstamos y comisiones).</span>
-        <span><strong>DolarAPI</strong> (<code>dolarapi.com</code>) — Cotizaciones de referencia del dólar.</span>
-      </div>
-      <p class="bf-footer-disclaimer">
-        Los valores publicados son orientativos y tienen fines informativos. Confirmá tasas, comisiones y requisitos vigentes directamente en cada entidad antes de operar.
-      </p>
+    <div class="container bf-footer-line">
+      <span><strong>BancaFija</strong></span>
+      <span class="bf-footer-sep" aria-hidden="true">·</span>
+      <span>Fuentes: <a href="https://www.bcra.gob.ar/" target="_blank" rel="noopener" class="bf-footer-ext">BCRA</a> · <a href="https://dolarapi.com/" target="_blank" rel="noopener" class="bf-footer-ext">DolarAPI</a></span>
+      <span class="bf-footer-sep" aria-hidden="true">·</span>
+      <span id="footer-fecha" class="tabular-nums">Actualizado: —</span>
+      <span class="bf-footer-sep" aria-hidden="true">·</span>
+      <a href="metodologia.html" class="bf-footer-ext">Legales</a>
     </div>
   </footer>
 
