@@ -147,35 +147,65 @@
         </div>
       </section>
 
-      <!-- Simulador: ¿Cuánto ahorro si cambio de banco? -->
-      <section id="savings-calc" class="bf-card bf-calc" aria-label="Simulador de ahorro en mantenimiento">
+      <!-- Comparador técnico de Paquetes: ¿Cuánto ahorro si cambio de banco? -->
+      <section id="savings-calc" class="bf-card bf-calc" aria-label="Comparador técnico de paquetes y mantenimiento">
         <div class="bf-calc-header">
           <div>
             <h2 class="bf-calc-title">¿Cuánto ahorro si cambio de banco?</h2>
-            <p class="bf-calc-sub">Ingresá cuánto pagás hoy de mantenimiento mensual para compararlo con las opciones más baratas del BCRA.</p>
+            <p class="bf-calc-sub">Compará tu cuota mensual contra el tarifario máximo sin bonificación informado por cada entidad al BCRA.</p>
           </div>
         </div>
 
-        <div class="bf-savings-top">
-          <label class="bf-field" style="max-width:300px;width:100%;">
-            <span class="bf-label">Mantenimiento mensual actual (ARS)</span>
-            <input id="sav-current-fee" type="number" min="0" step="500" value="15000" placeholder="Ej: 15000" class="bf-input tabular-nums" />
+        <div class="bf-savings-controls">
+          <label class="bf-field">
+            <span class="bf-label">Tu mantenimiento mensual actual (ARS)</span>
+            <input id="sav-current-fee" type="number" min="0" step="500" value="25000" placeholder="Ej: 25000" class="bf-input tabular-nums" />
           </label>
 
-          <div class="bf-savings-annual">
+          <label class="bf-field">
+            <span class="bf-label">Tipo de comparación</span>
+            <select id="sav-filter" class="bf-select">
+              <option value="all">Todos los paquetes</option>
+              <option value="with-card" selected>Con tarjeta de crédito</option>
+              <option value="similar">Rango de precio similar (±40%)</option>
+            </select>
+          </label>
+
+          <label class="bf-field">
+            <span class="bf-label">Elegir banco a comparar</span>
+            <select id="sav-bank" class="bf-select">
+              <option value="">Todos los bancos (mejores opciones)</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- Referencia de mercado BCRA -->
+        <div id="sav-market-ref" class="bf-calc-summary" aria-live="polite">
+          <div class="bf-calc-stat">
             <span class="bf-calc-stat-k">Tu gasto anual actual</span>
-            <strong id="sav-annual-cost" class="bf-calc-stat-v tabular-nums">$180.000</strong>
+            <strong id="sav-annual-cost" class="bf-calc-stat-v tabular-nums">$300.000</strong>
+          </div>
+          <div class="bf-calc-stat">
+            <span class="bf-calc-stat-k">Promedio mercado BCRA</span>
+            <strong id="sav-market-avg" class="bf-calc-stat-v tabular-nums">—</strong>
+          </div>
+          <div class="bf-calc-stat">
+            <span class="bf-calc-stat-k">Mínimo / Máximo BCRA</span>
+            <strong id="sav-market-range" class="bf-calc-stat-v tabular-nums">—</strong>
+          </div>
+          <div class="bf-calc-stat">
+            <span class="bf-calc-stat-k">Tu posición en el mercado</span>
+            <strong id="sav-market-pos" class="bf-calc-stat-v tabular-nums">—</strong>
           </div>
         </div>
 
-        <div id="sav-results" class="bf-savings-grid" aria-live="polite">
-          <div class="bf-skeleton" style="height:110px"></div>
-          <div class="bf-skeleton" style="height:110px"></div>
-          <div class="bf-skeleton" style="height:110px"></div>
+        <div id="sav-results" class="bf-savings-tech-grid" aria-live="polite">
+          <div class="bf-skeleton" style="height:180px"></div>
+          <div class="bf-skeleton" style="height:180px"></div>
         </div>
 
         <p class="bf-savings-note">
-          Cálculo orientativo basado en los tarifarios publicados en el JSON del BCRA. Los valores finales pueden variar según bonificaciones por acreditación de sueldo u otras condiciones comerciales.
+          Diferencia calculada sobre tarifario máximo sin bonificación (IVA incl.) informado al BCRA. La bonificación real depende del tarifario comercial de cada banco (acreditación de sueldo, inversiones o consumos).
         </p>
       </section>
 

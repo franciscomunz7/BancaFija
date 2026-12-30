@@ -1300,92 +1300,217 @@
 
   function initSavingsSimulator() {
     const feeInput = document.getElementById("sav-current-fee");
+    const filterSel = document.getElementById("sav-filter");
+    const bankSel = document.getElementById("sav-bank");
     const annualEl = document.getElementById("sav-annual-cost");
+    const avgEl = document.getElementById("sav-market-avg");
+    const rangeEl = document.getElementById("sav-market-range");
+    const posEl = document.getElementById("sav-market-pos");
     const resultsEl = document.getElementById("sav-results");
     if (!feeInput || !annualEl || !resultsEl || !dataGlobal) return;
 
-    const { parseNum, getEntityTitle, getProductTitle, fmtArs, escapeHtml, renderBankAvatarHtml } = BF.utils;
-    const paquetes = dataGlobal?.datos?.paquetes || [];
+    const {
+      parseNum,
+      getEntityTitle,
+      getProductTitle,
+      cleanDisplayText,
+      fmtArs,
+      escapeHtml,
+      renderBankAvatarHtml
+    } = BF.utils;
 
-    const cheapestByBank = new Map();
-    paquetes.forEach((r) => {
+    const rawPaquetes = dataGlobal?.datos?.paquetes || [];
+    const validPaquetes = [];
+    rawPaquetes.forEach((r) => {
       const rawFee = r?.comisionMaximaMantenimiento;
       if (rawFee === null || rawFee === undefined || rawFee === "") return;
       const fee = parseNum(rawFee);
       if (fee === null || !Number.isFinite(fee) || fee < 0) return;
+
       const bank = getEntityTitle(r);
-      const prev = cheapestByBank.get(bank);
-      if (!prev || fee < prev.fee) {
-        cheapestByBank.set(bank, {
-          bank,
-          pkg: getProductTitle(r) || "Paquete estándar",
-          fee
-        });
-      }
+      const pkg = getProductTitle(r) || "Paquete de productos";
+      const hasCard = /tarjeta.*credito|tarjetas/i.test(String(r.productosIntegrantes || ""));
+      validPaquetes.push({
+        bank,
+        pkg,
+        fee,
+        hasCard,
+        segmento: cleanDisplayText(r.segmento || ""),
+        beneficiarios: cleanDisplayText(r.beneficiarios || ""),
+        ingresoMin: parseNum(r.ingresoMinimoMensual),
+        productos: r.productosIntegrantes || "",
+        masInfo: cleanDisplayText(r.masInformacion || "")
+      });
     });
 
-    const allCheapest = [...cheapestByBank.values()].sort(
-      (a, b) => a.fee - b.fee || a.bank.localeCompare(b.bank, "es")
-    );
-    const totalZeroBanks = allCheapest.filter((x) => x.fee === 0).length;
-    const topCheapest = allCheapest.slice(0, 3);
+    if (bankSel) {
+      const banks = [...new Set(validPaquetes.map((p) => p.bank))].sort((a, b) => a.localeCompare(b, "es"));
+      bankSel.innerHTML = `<option value="">Todos los bancos (mejores opciones)</option>${banks
+        .map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`)
+        .join("")}`;
+    }
+
+    const feesSorted = validPaquetes.map((p) => p.fee).sort((a, b) => a - b);
+    const avgFee = feesSorted.length ? feesSorted.reduce((s, v) => s + v, 0) / feesSorted.length : 0;
+    const minFee = feesSorted.length ? feesSorted[0] : 0;
+    const maxFee = feesSorted.length ? feesSorted[feesSorted.length - 1] : 0;
+
+    if (avgEl) avgEl.textContent = feesSorted.length ? `${fmtArs(avgFee, 0)}/mes` : "—";
+    if (rangeEl) rangeEl.textContent = feesSorted.length ? `${fmtArs(minFee, 0)} – ${fmtArs(maxFee, 0)}` : "—";
 
     function renderSavings() {
       let currentFee = Number(feeInput.value);
-      if (!Number.isFinite(currentFee) || currentFee < 0) {
-        currentFee = 0;
-      }
+      if (!Number.isFinite(currentFee) || currentFee < 0) currentFee = 0;
 
       annualEl.textContent = fmtArs(currentFee * 12, 0);
 
-      if (!topCheapest.length) {
-        resultsEl.innerHTML = `<div class="bf-card bf-empty" style="grid-column:1/-1;">No hay datos suficientes de paquetes con costo numérico informado para calcular el ahorro.</div>`;
+      if (posEl) {
+        if (!feesSorted.length) {
+          posEl.textContent = "—";
+        } else {
+          const cheaperOrEqual = feesSorted.filter((f) => f < currentFee).length;
+          const pct = Math.round((cheaperOrEqual / feesSorted.length) * 100);
+          posEl.textContent =
+            currentFee <= minFee
+              ? "En el tramo más económico"
+              : `Más caro que el ${pct}% del mercado`;
+        }
+      }
+
+      if (!validPaquetes.length) {
+        resultsEl.innerHTML = `<div class="bf-card bf-empty" style="grid-column:1/-1;">No hay datos suficientes de paquetes con costo numérico informado para comparar.</div>`;
         return;
       }
 
-      if (currentFee <= topCheapest[0].fee) {
-        resultsEl.innerHTML = `<div class="bf-card bf-empty" style="grid-column:1/-1;padding:1.35rem;">¡Ya estás en el costo mínimo o muy por debajo del promedio!</div>`;
+      const mode = filterSel ? filterSel.value : "all";
+      const chosenBank = bankSel ? bankSel.value : "";
+
+      let pool = validPaquetes.filter((p) => {
+        if (chosenBank && p.bank !== chosenBank) return false;
+        if (mode === "with-card" && !p.hasCard) return false;
+        if (mode === "similar") {
+          if (currentFee > 0) {
+            return Math.abs(p.fee - currentFee) <= currentFee * 0.4;
+          }
+          return p.fee === 0;
+        }
+        return true;
+      });
+
+      if (mode === "similar") {
+        pool.sort((a, b) => Math.abs(a.fee - currentFee) - Math.abs(b.fee - currentFee) || a.fee - b.fee);
+      } else {
+        pool.sort((a, b) => a.fee - b.fee || a.bank.localeCompare(b.bank, "es"));
+      }
+
+      let displayList = pool;
+      if (!chosenBank) {
+        const byBank = new Map();
+        pool.forEach((p) => {
+          if (!byBank.has(p.bank)) byBank.set(p.bank, p);
+        });
+        displayList = [...byBank.values()].slice(0, 6);
+      } else {
+        displayList = pool.slice(0, 8);
+      }
+
+      if (!displayList.length) {
+        resultsEl.innerHTML = `<div class="bf-card bf-empty" style="grid-column:1/-1;padding:1.35rem;">No encontramos paquetes para esa combinación de filtros. Probá cambiando el tipo de comparación.</div>`;
         return;
       }
 
-      const cardsHtml = topCheapest
+      resultsEl.innerHTML = displayList
         .map((item) => {
-          const monthlySave = Math.max(0, currentFee - item.fee);
-          const annualSave = monthlySave * 12;
-          return `<article class="bf-savings-card">
+          const diffMonthly = currentFee - item.fee;
+          const diffAnnual = diffMonthly * 12;
+          const diffPct = currentFee > 0 ? (diffMonthly / currentFee) * 100 : 0;
+
+          let diffLabel = "Igual a tu cuota actual";
+          if (diffMonthly > 0) {
+            diffLabel = `-${fmtArs(diffMonthly, 0)}/mes (-${diffPct.toFixed(1)}%)`;
+          } else if (diffMonthly < 0) {
+            diffLabel = `+${fmtArs(Math.abs(diffMonthly), 0)}/mes (+${Math.abs(diffPct).toFixed(1)}%)`;
+          }
+
+          const diffAnnualLabel =
+            diffAnnual > 0
+              ? `-${fmtArs(diffAnnual, 0)}/año`
+              : diffAnnual < 0
+              ? `+${fmtArs(Math.abs(diffAnnual), 0)}/año`
+              : "$0/año";
+
+          const hasBonifAmount = /\$\s?\d|\d+\s*(pesos|ars|mil|millon)/i.test(item.masInfo);
+          const bonifTag = hasBonifAmount
+            ? ""
+            : `<span class="bf-badge bf-badge--slate">BCRA no informa monto mínimo de bonificación para este paquete</span>`;
+
+          const condParts = [];
+          if (item.beneficiarios) condParts.push(`<strong>Acceso:</strong> ${escapeHtml(item.beneficiarios)}`);
+          if (item.ingresoMin !== null && item.ingresoMin > 0) {
+            condParts.push(`<strong>Ingreso mín.:</strong> ${fmtArs(item.ingresoMin, 0)}`);
+          }
+          if (item.masInfo) condParts.push(`<strong>Info BCRA:</strong> ${escapeHtml(item.masInfo)}`);
+
+          return `<article class="bf-savings-tech-card">
             <div class="bf-bank-card-head">
               ${renderBankAvatarHtml(item.bank, "sm")}
-              <div style="min-width:0;">
+              <div style="min-width:0;flex:1;">
                 <a href="banco.html?entidad=${encodeURIComponent(item.bank)}" class="bf-bank-link" style="font-size:0.84rem;">${escapeHtml(item.bank)}</a>
-                <p style="margin:0.15rem 0 0;font-size:0.74rem;color:var(--text-secondary);">${escapeHtml(item.pkg)}</p>
+                <p style="margin:0.15rem 0 0;font-size:0.8rem;font-weight:600;color:var(--text-primary);">${escapeHtml(item.pkg)}</p>
+                ${item.segmento ? `<div class="bf-badge-row"><span class="bf-badge">${escapeHtml(item.segmento)}</span></div>` : ""}
               </div>
             </div>
+
             <div class="bf-savings-metrics">
               <div>
-                <div class="bf-metric-k">Costo mensual</div>
-                <div class="bf-metric-v tabular-nums">${item.fee === 0 ? "$0 (Bonificado)" : fmtArs(item.fee, 0)}</div>
+                <div class="bf-metric-k">Comisión máx. tarifario (IVA incl.)</div>
+                <div class="bf-metric-v tabular-nums">${item.fee === 0 ? "$0/mes" : `${fmtArs(item.fee, 0)}/mes`}</div>
+                <div style="font-size:0.7rem;color:var(--text-secondary);" class="tabular-nums">${fmtArs(item.fee * 12, 0)}/año</div>
               </div>
               <div>
-                <div class="bf-metric-k">Ahorro estimado</div>
-                <div class="bf-metric-v tabular-nums" style="color:var(--text-primary);">+${fmtArs(monthlySave, 0)}/mes</div>
-                <div style="font-size:0.7rem;color:var(--text-secondary);" class="tabular-nums">+${fmtArs(annualSave, 0)}/año</div>
+                <div class="bf-metric-k">Diferencia sobre tarifario máximo (sin bonif.)</div>
+                <div class="bf-metric-v tabular-nums">${diffLabel}</div>
+                <div style="font-size:0.7rem;color:var(--text-secondary);" class="tabular-nums">${diffAnnualLabel}</div>
               </div>
             </div>
+
+            <div>
+              <div class="bf-metric-k" style="margin-bottom:0.35rem;">Productos incluidos</div>
+              ${renderPackageChipsHtml(item.productos)}
+            </div>
+
+            ${
+              condParts.length || bonifTag
+                ? `<div class="bf-savings-cond">
+                    ${condParts.length ? `<div>${condParts.join(" · ")}</div>` : ""}
+                    ${bonifTag ? `<div style="margin-top:${condParts.length ? "0.45rem" : "0"};">${bonifTag}</div>` : ""}
+                  </div>`
+                : ""
+            }
           </article>`;
         })
         .join("");
 
-      const tieNoteHtml =
-        totalZeroBanks > 1
-          ? `<p class="bf-savings-note" style="grid-column:1/-1;">Hay ${totalZeroBanks} entidades con cuentas o paquetes básicos sin cargo ($0 de mantenimiento); se muestran hasta 3 opciones.</p>`
-          : "";
-
-      resultsEl.innerHTML = cardsHtml + tieNoteHtml;
-
       BF.utils.hydrateBankAvatars(resultsEl);
     }
 
+    resultsEl.addEventListener("click", (e) => {
+      const expandBtn = e.target.closest("[data-expand-pkg]");
+      if (expandBtn) {
+        const wrap = expandBtn.closest(".bf-pkg-chips");
+        const extra = wrap?.querySelector(".bf-pkg-extra");
+        if (extra) {
+          const isHidden = extra.hidden;
+          extra.hidden = !isHidden;
+          const count = expandBtn.dataset.moreCount || "";
+          expandBtn.textContent = isHidden ? "Ver menos" : `Ver más (+${count})`;
+        }
+      }
+    });
+
     feeInput.addEventListener("input", renderSavings);
+    filterSel?.addEventListener("change", renderSavings);
+    bankSel?.addEventListener("change", renderSavings);
     renderSavings();
   }
 

@@ -1910,3 +1910,59 @@ html.theme-light .bf-tooltip {
   color: var(--text-muted);
   line-height: 1.45;
 }
+
+.bf-savings-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+  align-items: end;
+}
+
+.bf-savings-tech-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.95rem;
+}
+
+@media (max-width: 820px) {
+  .bf-savings-controls,
+  .bf-savings-tech-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.bf-savings-tech-card {
+  padding: 1.05rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  width: 100%;
+  overflow-wrap: break-word;
+}
+
+.bf-savings-cond {
+  padding: 0.65rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.bf-savings-cond .bf-badge {
+  white-space: normal;
+  line-height: 1.35;
+  text-align: left;
+  max-width: 100%;
+}
+
+.bf-savings-cond strong {
+  color: var(--text-primary);
+}
