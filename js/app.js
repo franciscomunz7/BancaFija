@@ -7,6 +7,8 @@
   let nextRowSeq = 1;
 
   let dataGlobal = null;
+  let entidadesExtra = [];
+  let entidadesInfoMap = {};
   let seccionActiva = "plazos_fijos";
   let vistaActiva = "table";
   let sortMode = "best"; // "best" | "bank-asc" | "bank-desc" | "col"
@@ -1631,48 +1633,112 @@
   // =========================================================================
   // Página 3: Directorio de Bancos (bancos.html)
   // =========================================================================
+  function classifyEntity(name, extraItem = null) {
+    if (extraItem && extraItem.categoria) return extraItem.categoria;
+    const n = BF.utils.normalizeText(name).toUpperCase();
+    if (/MERCADOLIBRE|MERCADO\s?PAGO|UALA\s?\(BILLETERA|NARANJA\s?X|PERSONAL\s?PAY|\bPREX\b|\bmodo\b|\bbelo\b|LEMON\s?CASH|ASTROPAY|CUENTA\s?DNI|BNA\+/i.test(n)) {
+      return "wallet";
+    }
+    if (/MUTUAL|ASOCIACION|CAJA\s+DE\s+CREDITO|COOPERATIVA(?!.*BANCO\b)/i.test(n)) {
+      return "mutual";
+    }
+    if (/COMPANIA\s+FINANCIERA|TARJETA\s+NARANJA|TARJETA|CREDICUOTAS|MONI\s+ONLINE|EFECTIVO\s+SI|CENCOSUD|FRAVEGA|CETROGAR|COPPEL|NALDO|MEGATONE|CARREFOUR|SUCREDITO|AMERICAN\s+EXPRESS|JOHN\s+DEERE|SCANIA|VOLKSWAGEN|MERCEDES-BENZ|TOYOTA|ROMBO|FCA|PSA|GPAT|SERVICIOS\s+FINANCIEROS/i.test(n)) {
+      return "financial";
+    }
+    if (BF.utils.isBankEntity(name)) {
+      return "bank";
+    }
+    return "financial";
+  }
+
+  function getEntityCategoryLabel(cat, extraItem = null) {
+    if (extraItem?.etiquetaTipo) return extraItem.etiquetaTipo;
+    if (cat === "wallet") return "PSP / Billetera virtual";
+    if (cat === "bank") return "Banco";
+    if (cat === "mutual") return "Mutual / Cooperativa";
+    return "Financiera";
+  }
+
   function initBancosPage() {
     if (!dataGlobal) return;
     const grid = document.getElementById("banks-grid");
     const searchInp = document.getElementById("banks-search");
-    const typeSel = document.getElementById("banks-filter-type");
+    const tabsEl = document.getElementById("banks-category-tabs");
     const countEl = document.getElementById("banks-count");
     if (!grid) return;
 
     const {
       getEntityTitle,
       normalizeText,
-      isBankEntity,
       getBankWebsiteUrl,
       renderBankAvatarHtml,
       escapeHtml
     } = BF.utils;
 
+    const extraByBcraName = new Map();
+    entidadesExtra.forEach((ex) => {
+      if (ex.matchBcraName) {
+        extraByBcraName.set(normalizeText(ex.matchBcraName).toUpperCase(), ex);
+      }
+    });
+
     const entityMap = new Map();
     BF.CONFIG.SECCIONES.forEach((sec) => {
       const rows = dataGlobal?.datos?.[sec.id] || [];
       rows.forEach((r) => {
-        const name = getEntityTitle(r);
-        if (!name) return;
-        const entry = entityMap.get(name) || { name, count: 0, isBank: isBankEntity(name) };
-        entry.count += 1;
-        entityMap.set(name, entry);
+        const rawName = getEntityTitle(r);
+        if (!rawName) return;
+        const normKey = normalizeText(rawName).toUpperCase();
+        const extraMatch = extraByBcraName.get(normKey) || null;
+        const displayName = extraMatch ? extraMatch.nombre : rawName;
+        const mapKey = normalizeText(displayName).toUpperCase();
+        const existing = entityMap.get(mapKey) || {
+          name: displayName,
+          bcraName: rawName,
+          count: 0,
+          paquetesCount: 0,
+          extra: extraMatch,
+          categoria: classifyEntity(displayName, extraMatch)
+        };
+        existing.count += 1;
+        if (sec.id === "paquetes") existing.paquetesCount += 1;
+        entityMap.set(mapKey, existing);
       });
     });
 
+    entidadesExtra.forEach((ex) => {
+      const mapKey = normalizeText(ex.nombre).toUpperCase();
+      if (!entityMap.has(mapKey)) {
+        entityMap.set(mapKey, {
+          name: ex.nombre,
+          bcraName: ex.matchBcraName || ex.nombre,
+          count: 0,
+          paquetesCount: 0,
+          extra: ex,
+          categoria: ex.categoria || "wallet"
+        });
+      }
+    });
+
+    const catOrder = { bank: 0, wallet: 1, financial: 2, mutual: 3 };
     const allEntities = [...entityMap.values()].sort((a, b) => {
-      if (a.isBank !== b.isBank) return a.isBank ? -1 : 1;
+      const ca = catOrder[a.categoria] ?? 9;
+      const cb = catOrder[b.categoria] ?? 9;
+      if (ca !== cb) return ca - cb;
       return a.name.localeCompare(b.name, "es");
     });
 
+    let activeCategory = "all";
+
     function renderBanks() {
       const q = normalizeText(searchInp ? searchInp.value : "").toLowerCase();
-      const typeFilter = typeSel ? typeSel.value : "all";
 
       const filtered = allEntities.filter((item) => {
-        if (typeFilter === "banks" && !item.isBank) return false;
-        if (typeFilter === "others" && item.isBank) return false;
-        if (q && !normalizeText(item.name).toLowerCase().includes(q)) return false;
+        if (activeCategory !== "all" && item.categoria !== activeCategory) return false;
+        if (q) {
+          const hay = normalizeText(`${item.name} ${item.bcraName} ${item.extra?.subtitulo || ""}`).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
         return true;
       });
 
@@ -1681,20 +1747,36 @@
       }
 
       if (!filtered.length) {
-        grid.innerHTML = `<div class="bf-card bf-empty" style="grid-column:1/-1;">No encontramos entidades con esa búsqueda.</div>`;
+        grid.innerHTML = `<div class="bf-card bf-empty" style="grid-column:1/-1;">No encontramos entidades en esta categoría con esa búsqueda.</div>`;
         return;
       }
 
       grid.innerHTML = filtered
         .map((item) => {
-          const siteUrl = getBankWebsiteUrl(item.name);
-          const fichaUrl = `banco.html?entidad=${encodeURIComponent(item.name)}`;
+          const siteUrl = item.extra?.url || getBankWebsiteUrl(item.bcraName) || getBankWebsiteUrl(item.name);
+          const fichaParam = item.bcraName || item.name;
+          const fichaUrl = `banco.html?entidad=${encodeURIComponent(fichaParam)}`;
+          const typeLabel = getEntityCategoryLabel(item.categoria, item.extra);
+          const typeClass = item.categoria === "wallet" ? "bf-entity-type bf-entity-type--wallet" : "bf-entity-type";
+
+          let subText = "";
+          if (item.categoria === "wallet") {
+            subText = item.count > 0
+              ? `${item.count.toLocaleString("es-AR")} ${item.count === 1 ? "producto informado" : "productos informados"} en BCRA`
+              : "Sin paquetes informados en BCRA";
+          } else if (item.count > 0) {
+            subText = `${item.count.toLocaleString("es-AR")} ${item.count === 1 ? "producto informado" : "productos informados"}`;
+          } else {
+            subText = "Sin paquetes informados en BCRA";
+          }
+
           return `<article class="bf-card bf-bank-card">
             <div class="bf-bank-card-head">
               ${renderBankAvatarHtml(item.name, "md")}
               <div style="min-width:0;">
                 <h2 class="bf-bank-card-title">${escapeHtml(item.name)}</h2>
-                <p class="bf-bank-card-sub tabular-nums">${item.count.toLocaleString("es-AR")} ${item.count === 1 ? "producto informado" : "productos informados"}</p>
+                <span class="${typeClass}">${escapeHtml(typeLabel)}</span>
+                <p class="bf-bank-card-sub tabular-nums" style="margin-top:0.3rem;">${escapeHtml(subText)}</p>
               </div>
             </div>
             <div class="bf-bank-card-actions">
@@ -1712,8 +1794,19 @@
       BF.utils.hydrateBankAvatars(grid);
     }
 
+    tabsEl?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-bank-cat]");
+      if (!btn) return;
+      activeCategory = btn.getAttribute("data-bank-cat") || "all";
+      tabsEl.querySelectorAll("[data-bank-cat]").forEach((el) => {
+        const isOn = el === btn;
+        el.classList.toggle("is-active", isOn);
+        el.setAttribute("aria-selected", String(isOn));
+      });
+      renderBanks();
+    });
+
     searchInp?.addEventListener("input", renderBanks);
-    typeSel?.addEventListener("change", renderBanks);
     renderBanks();
   }
 
@@ -1899,8 +1992,23 @@
   // =========================================================================
   // Página 5: Ficha de Banco (banco.html)
   // =========================================================================
+  function findEntityInfo(canonicalName, extraEntry) {
+    const norm = BF.utils.normalizeText(canonicalName).toUpperCase();
+    for (const [k, v] of Object.entries(entidadesInfoMap || {})) {
+      if (BF.utils.normalizeText(k).toUpperCase() === norm) return v;
+    }
+    if (extraEntry?.nombre) {
+      const extraNorm = BF.utils.normalizeText(extraEntry.nombre).toUpperCase();
+      for (const [k, v] of Object.entries(entidadesInfoMap || {})) {
+        if (BF.utils.normalizeText(k).toUpperCase() === extraNorm) return v;
+      }
+    }
+    return null;
+  }
+
   function initBancoPage() {
     const hero = document.getElementById("banco-hero");
+    const tabsEl = document.getElementById("banco-tabs");
     const sectionsEl = document.getElementById("banco-sections");
     if (!hero || !sectionsEl || !dataGlobal) return;
 
@@ -1925,38 +2033,71 @@
     }
 
     const targetNorm = normalizeText(bankName).toLowerCase();
+
+    // Buscar coincidencia en entidades_extra (por nombre o por matchBcraName)
+    const extraEntry =
+      entidadesExtra.find(
+        (ex) =>
+          normalizeText(ex.nombre).toLowerCase() === targetNorm ||
+          (ex.matchBcraName && normalizeText(ex.matchBcraName).toLowerCase() === targetNorm)
+      ) || null;
+
+    const bcraMatchTarget = extraEntry?.matchBcraName
+      ? normalizeText(extraEntry.matchBcraName).toLowerCase()
+      : targetNorm;
+
     const matchedSections = [];
     let totalProducts = 0;
 
     BF.CONFIG.SECCIONES.forEach((sec) => {
       const lista = dataGlobal?.datos?.[sec.id] || [];
-      const rows = lista.filter((r) => normalizeText(getEntityTitle(r)).toLowerCase() === targetNorm);
+      const rows = lista.filter((r) => normalizeText(getEntityTitle(r)).toLowerCase() === bcraMatchTarget);
       if (rows.length) {
         totalProducts += rows.length;
         matchedSections.push({ sec, rows });
       }
     });
 
-    if (!matchedSections.length) {
+    if (!matchedSections.length && !extraEntry) {
       hero.innerHTML = `<div>
         <h1 style="margin:0 0 0.35rem;font-size:1.35rem;">Entidad no encontrada</h1>
-        <p style="margin:0;color:var(--text-secondary);">No encontramos productos informados para "${escapeHtml(bankName)}".</p>
+        <p style="margin:0;color:var(--text-secondary);">No encontramos información para "${escapeHtml(bankName)}".</p>
       </div>`;
       sectionsEl.innerHTML = "";
       return;
     }
 
-    const canonicalName = getEntityTitle(matchedSections[0].rows[0]);
-    const siteUrl = getBankWebsiteUrl(canonicalName);
-    document.title = `BancaFija — ${canonicalName}`;
+    const bcraName = matchedSections.length ? getEntityTitle(matchedSections[0].rows[0]) : extraEntry.nombre;
+    const displayName = extraEntry ? extraEntry.nombre : bcraName;
+    const category = classifyEntity(displayName, extraEntry);
+    const info = findEntityInfo(bcraName, extraEntry);
+    const siteUrl = extraEntry?.url || getBankWebsiteUrl(bcraName) || getBankWebsiteUrl(displayName);
+    const rawCode = matchedSections[0]?.rows?.[0]?.codigoEntidad || info?.codigoBcra || null;
+    const bcraCodeStr = rawCode ? String(rawCode).padStart(5, "0") : null;
+    const bcraUrl =
+      info?.bcraUrl ||
+      (bcraCodeStr && category !== "wallet"
+        ? `https://www.bcra.gob.ar/SistemasFinancierosYdePagos/Entidades_financieras.asp?bco=${encodeURIComponent(bcraCodeStr)}`
+        : "https://www.bcra.gob.ar/SistemasFinancierosYdePagos/Entidades_financieras.asp");
+
+    const tipoEntidad = info?.tipo || getEntityCategoryLabel(category, extraEntry);
+
+    document.title = `BancaFija — ${displayName}`;
 
     hero.innerHTML = `<div style="display:flex;align-items:center;gap:1rem;">
-        ${renderBankAvatarHtml(canonicalName, "lg")}
+        ${renderBankAvatarHtml(displayName, "lg")}
         <div>
-          <h1 style="margin:0 0 0.2rem;font-size:1.4rem;letter-spacing:-0.02em;">${escapeHtml(canonicalName)}</h1>
-          <p style="margin:0;color:var(--text-secondary);font-size:0.84rem;">
-            ${totalProducts.toLocaleString("es-AR")} productos vigentes en ${matchedSections.length} categorías informadas al BCRA
-          </p>
+          <h1 style="margin:0 0 0.25rem;font-size:1.4rem;letter-spacing:-0.02em;">${escapeHtml(displayName)}</h1>
+          <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+            <span class="${category === "wallet" ? "bf-entity-type bf-entity-type--wallet" : "bf-entity-type"}" style="margin-top:0;">${escapeHtml(tipoEntidad)}</span>
+            <span style="color:var(--text-secondary);font-size:0.84rem;">
+              ${
+                totalProducts > 0
+                  ? `${totalProducts.toLocaleString("es-AR")} productos vigentes en ${matchedSections.length} categorías BCRA`
+                  : "Sin paquetes informados en el Régimen de Transparencia del BCRA"
+              }
+            </span>
+          </div>
         </div>
       </div>
       ${
@@ -1966,46 +2107,182 @@
       }`;
     BF.utils.hydrateBankAvatars(hero);
 
-    sectionsEl.innerHTML = matchedSections
-      .map(({ sec, rows }) => {
-        const cols = getCols(rows, sec.id).filter((c) => c !== "descripcionEntidad" && c !== "__pf_est");
-        const thead = `<tr>${cols
-          .map((c) => `<th class="${isNumericKey(c) ? "is-num" : ""}">${withAcronymInfo(escapeHtml(fmtKey(c)))}</th>`)
-          .join("")}</tr>`;
-        const tbody = rows
-          .map(
-            (r) =>
-              `<tr>${cols
-                .map((c) => {
-                  let valHtml = "";
-                  if (c === "productosIntegrantes") {
-                    valHtml = renderPackageChipsHtml(r[c]);
-                  } else if (c === "extraccionCajeros") {
-                    const num = BF.utils.parseNum(r[c]);
-                    valHtml = num !== null ? BF.utils.fmtArs(num, 0) : `<span style="color:var(--text-muted);">No informado en BCRA</span>`;
-                  } else {
-                    valHtml = fmtVal(r[c], c);
-                  }
-                  return `<td class="${isNumericKey(c) ? "is-num tabular-nums" : ""}">${valHtml}</td>`;
-                })
-                .join("")}</tr>`
-          )
-          .join("");
+    const renderMissing = (label = "No cargado — ver sitio oficial / BCRA") =>
+      `<span class="bf-inst-muted">${escapeHtml(label)}</span>`;
 
-        return `<section class="bf-card" style="overflow:hidden;">
-          <div style="padding:0.95rem 1.15rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
-            <h2 style="margin:0;font-size:0.98rem;font-weight:600;">${escapeHtml(sec.label)}</h2>
-            <span class="bf-badge bf-badge--muted tabular-nums">${rows.length}</span>
+    function renderSectionTables(sectionIds, emptyMessage) {
+      const subset = matchedSections.filter((m) => sectionIds.includes(m.sec.id));
+      if (!subset.length) {
+        return `<div class="bf-card bf-empty" style="padding:1.5rem;">
+          <p style="margin:0 0 0.5rem;font-weight:600;color:var(--text-primary);">${escapeHtml(emptyMessage)}</p>
+          ${
+            extraEntry?.notaBcra
+              ? `<p style="margin:0;font-size:0.84rem;color:var(--text-secondary);">${escapeHtml(extraEntry.notaBcra)}</p>`
+              : ""
+          }
+        </div>`;
+      }
+
+      return subset
+        .map(({ sec, rows }) => {
+          const cols = getCols(rows, sec.id).filter((c) => c !== "descripcionEntidad" && c !== "__pf_est");
+          const thead = `<tr>${cols
+            .map((c) => `<th class="${isNumericKey(c) ? "is-num" : ""}">${withAcronymInfo(escapeHtml(fmtKey(c)))}</th>`)
+            .join("")}</tr>`;
+          const tbody = rows
+            .map(
+              (r) =>
+                `<tr>${cols
+                  .map((c) => {
+                    let valHtml = "";
+                    if (c === "productosIntegrantes") {
+                      valHtml = renderPackageChipsHtml(r[c]);
+                    } else if (c === "extraccionCajeros") {
+                      const num = BF.utils.parseNum(r[c]);
+                      valHtml = num !== null ? BF.utils.fmtArs(num, 0) : `<span style="color:var(--text-muted);">No informado en BCRA</span>`;
+                    } else {
+                      valHtml = fmtVal(r[c], c);
+                    }
+                    return `<td class="${isNumericKey(c) ? "is-num tabular-nums" : ""}">${valHtml}</td>`;
+                  })
+                  .join("")}</tr>`
+            )
+            .join("");
+
+          return `<section class="bf-card" style="overflow:hidden;">
+            <div style="padding:0.95rem 1.15rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+              <h2 style="margin:0;font-size:0.98rem;font-weight:600;">${escapeHtml(sec.label)}</h2>
+              <span class="bf-badge bf-badge--muted tabular-nums">${rows.length}</span>
+            </div>
+            <div class="bf-table-scroll">
+              <table class="bf-table">
+                <thead>${thead}</thead>
+                <tbody>${tbody}</tbody>
+              </table>
+            </div>
+          </section>`;
+        })
+        .join("");
+    }
+
+    function renderInfoTab() {
+      const casaCentralHtml = info?.casaCentral
+        ? escapeHtml(info.casaCentral)
+        : renderMissing();
+
+      const alcanceHtml = info?.alcance
+        ? escapeHtml(info.alcance)
+        : renderMissing("No cargado — ver sitio oficial / BCRA");
+
+      const sucursalesBtn = info?.sucursalesUrl
+        ? `<div class="bf-inst-links"><a href="${escapeHtml(info.sucursalesUrl)}" target="_blank" rel="noopener" class="bf-btn bf-btn-sm">Buscador oficial de sucursales ↗</a></div>`
+        : "";
+
+      const telefonoHtml = info?.telefono
+        ? `<span class="tabular-nums">${escapeHtml(info.telefono)}</span>`
+        : renderMissing("No cargado — ver sitio oficial");
+
+      const cuitCodeParts = [];
+      if (info?.cuit) cuitCodeParts.push(`CUIT: ${info.cuit}`);
+      if (bcraCodeStr) cuitCodeParts.push(`Código BCRA: ${bcraCodeStr}`);
+      const idHtml = cuitCodeParts.length
+        ? `<span class="tabular-nums">${escapeHtml(cuitCodeParts.join(" · "))}</span>`
+        : renderMissing("No cargado — ver ficha BCRA");
+
+      let regulacionText = info?.regulacion || "";
+      if (!regulacionText) {
+        if (category === "wallet") {
+          regulacionText =
+            extraEntry?.notaBcra ||
+            "Proveedor de Servicios de Pago (PSP) / billetera virtual. No es una entidad bancaria tradicional de la Ley 21.526.";
+        } else if (category === "mutual") {
+          regulacionText =
+            "Entidad mutual o cooperativa. Puede encontrarse bajo supervisión de INAES y/o informando productos en el Régimen de Transparencia del BCRA.";
+        } else {
+          regulacionText =
+            "Entidad financiera informante en el Régimen de Transparencia del Banco Central de la República Argentina (BCRA).";
+        }
+      }
+
+      return `<div class="bf-inst-grid">
+        <article class="bf-card bf-inst-card">
+          <div class="bf-inst-label">Tipo de entidad</div>
+          <div class="bf-inst-val">${escapeHtml(tipoEntidad)}</div>
+          ${
+            extraEntry?.razonSocial
+              ? `<div style="font-size:0.8rem;color:var(--text-secondary);">Razón social: ${escapeHtml(extraEntry.razonSocial)}</div>`
+              : ""
+          }
+        </article>
+
+        <article class="bf-card bf-inst-card">
+          <div class="bf-inst-label">Casa central</div>
+          <div class="bf-inst-val">${casaCentralHtml}</div>
+        </article>
+
+        <article class="bf-card bf-inst-card">
+          <div class="bf-inst-label">Alcance / Sucursales</div>
+          <div class="bf-inst-val">${alcanceHtml}</div>
+          ${sucursalesBtn}
+        </article>
+
+        <article class="bf-card bf-inst-card">
+          <div class="bf-inst-label">Datos útiles y atención</div>
+          <div class="bf-inst-val" style="display:flex;flex-direction:column;gap:0.25rem;">
+            <div>Tel. atención al cliente: ${telefonoHtml}</div>
+            <div>Identificación: ${idHtml}</div>
           </div>
-          <div class="bf-table-scroll">
-            <table class="bf-table">
-              <thead>${thead}</thead>
-              <tbody>${tbody}</tbody>
-            </table>
+          <div class="bf-inst-links">
+            ${
+              siteUrl
+                ? `<a href="${escapeHtml(siteUrl)}" target="_blank" rel="noopener" class="bf-btn bf-btn-sm">Sitio oficial ↗</a>`
+                : ""
+            }
+            <a href="${escapeHtml(bcraUrl)}" target="_blank" rel="noopener" class="bf-btn bf-btn-sm">Ficha oficial BCRA ↗</a>
           </div>
-        </section>`;
-      })
-      .join("");
+        </article>
+
+        <article class="bf-card bf-inst-card bf-inst-card--full">
+          <div class="bf-inst-label">Regulación y alcance</div>
+          <div class="bf-inst-val">${escapeHtml(regulacionText)}</div>
+        </article>
+      </div>`;
+    }
+
+    let activeTab = "info";
+
+    function renderActiveTab() {
+      if (activeTab === "info") {
+        sectionsEl.innerHTML = renderInfoTab();
+      } else if (activeTab === "paquetes") {
+        sectionsEl.innerHTML = renderSectionTables(
+          ["paquetes", "cajas_ahorro", "tarjetas_credito"],
+          "Sin paquetes, cajas de ahorro ni tarjetas informados en el BCRA."
+        );
+      } else if (activeTab === "tasas") {
+        sectionsEl.innerHTML = renderSectionTables(
+          ["plazos_fijos", "prestamos_personales", "prestamos_hipotecarios", "prestamos_prendarios"],
+          "Sin plazos fijos ni préstamos informados en el BCRA."
+        );
+      }
+    }
+
+    if (tabsEl) {
+      tabsEl.hidden = false;
+      tabsEl.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-banco-tab]");
+        if (!btn) return;
+        activeTab = btn.getAttribute("data-banco-tab") || "info";
+        tabsEl.querySelectorAll("[data-banco-tab]").forEach((el) => {
+          const isOn = el === btn;
+          el.classList.toggle("is-active", isOn);
+          el.setAttribute("aria-selected", String(isOn));
+        });
+        renderActiveTab();
+      });
+    }
+
+    renderActiveTab();
 
     sectionsEl.addEventListener("click", (e) => {
       const expandBtn = e.target.closest("[data-expand-pkg]");
@@ -2117,59 +2394,60 @@
     const macro = dataGlobal?.indicadores_macro;
     if (!bar || !inner || !macro || typeof macro !== "object") return;
 
-    const { parseNum, fmtDolarPrice } = BF.utils;
-    const fmtShortDate = (iso) => {
+    const { parseNum, fmtDolarPrice, escapeHtml } = BF.utils;
+    const fmtFullDate = (iso) => {
       const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
-      return m ? `${m[3]}/${m[2]}` : "";
+      return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
     };
     const fmtPct = (v) =>
       `${v.toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 2 })}%`;
+    const tipBtn = (tipKey, fallbackText, dateIso) => {
+      const base = BF.CONFIG.ACRONYM_TIPS?.[tipKey] || fallbackText || "";
+      const d = fmtFullDate(dateIso);
+      const fullTip = [base, d ? `Dato al ${d}.` : ""].filter(Boolean).join(" ");
+      return `<span role="button" tabindex="0" class="bf-info-btn" data-tip="${tipKey}" data-tip-text="${escapeHtml(fullTip)}" aria-label="Detalle ${tipKey}">i</span>`;
+    };
 
     const chips = [];
 
     const uvaVal = parseNum(macro.uva?.valor);
     if (uvaVal !== null) {
-      const d = fmtShortDate(macro.uva?.fecha);
       chips.push(
-        `<span class="macro-chip"><span class="macro-chip-k">UVA<span role="button" tabindex="0" class="bf-info-btn" data-tip="UVA" aria-label="Qué es UVA">i</span></span><span class="macro-chip-v tabular-nums">${fmtDolarPrice(uvaVal)}</span>${d ? `<span class="macro-chip-d tabular-nums">(${d})</span>` : ""}</span>`
+        `<span class="macro-chip"><span class="macro-chip-k">UVA${tipBtn("UVA", "Unidad de Valor Adquisitivo.", macro.uva?.fecha)}</span><span class="macro-chip-v tabular-nums">${fmtDolarPrice(uvaVal)}</span></span>`
       );
     }
 
     const tamarTna = parseNum(macro.tamar_tna?.valor);
     const tamarTea = parseNum(macro.tamar_tea?.valor);
     if (tamarTna !== null) {
-      const d = fmtShortDate(macro.tamar_tna?.fecha);
       const teaPart = tamarTea !== null ? ` / ${fmtPct(tamarTea)} TEA` : "";
       chips.push(
-        `<span class="macro-chip"><span class="macro-chip-k">TAMAR</span><span class="macro-chip-v tabular-nums">${fmtPct(tamarTna)} TNA${teaPart}</span>${d ? `<span class="macro-chip-d tabular-nums">(${d})</span>` : ""}</span>`
+        `<span class="macro-chip"><span class="macro-chip-k">TAMAR${tipBtn("TAMAR", "Tasa de plazos fijos mayoristas (+$1.000M) publicada por el BCRA.", macro.tamar_tna?.fecha)}</span><span class="macro-chip-v tabular-nums">${fmtPct(tamarTna)} TNA${teaPart}</span></span>`
       );
     }
 
     const ipcM = parseNum(macro.ipc_mensual?.valor);
     const ipcIa = parseNum(macro.ipc_interanual?.valor);
     if (ipcM !== null || ipcIa !== null) {
-      const d = fmtShortDate(macro.ipc_mensual?.fecha || macro.ipc_interanual?.fecha);
       const parts = [];
       if (ipcM !== null) parts.push(`${fmtPct(ipcM)} mens.`);
       if (ipcIa !== null) parts.push(`${fmtPct(ipcIa)} i.a.`);
       chips.push(
-        `<span class="macro-chip"><span class="macro-chip-k">IPC</span><span class="macro-chip-v tabular-nums">${parts.join(" · ")}</span>${d ? `<span class="macro-chip-d tabular-nums">(${d})</span>` : ""}</span>`
+        `<span class="macro-chip"><span class="macro-chip-k">IPC${tipBtn("IPC", "Índice de Precios al Consumidor (INDEC / BCRA).", macro.ipc_mensual?.fecha || macro.ipc_interanual?.fecha)}</span><span class="macro-chip-v tabular-nums">${parts.join(" · ")}</span></span>`
       );
     }
 
     const rem = parseNum(macro.rem_12m?.valor);
     if (rem !== null) {
-      const d = fmtShortDate(macro.rem_12m?.fecha);
       chips.push(
-        `<span class="macro-chip"><span class="macro-chip-k">REM 12m</span><span class="macro-chip-v tabular-nums">${fmtPct(rem)}</span>${d ? `<span class="macro-chip-d tabular-nums">(${d})</span>` : ""}</span>`
+        `<span class="macro-chip"><span class="macro-chip-k">REM 12m${tipBtn("REM", "Mediana de inflación esperada para los próximos 12 meses (Relevamiento de Expectativas de Mercado, BCRA).", macro.rem_12m?.fecha)}</span><span class="macro-chip-v tabular-nums">${fmtPct(rem)}</span></span>`
       );
     }
 
     const rp = parseNum(macro.riesgo_pais?.valor);
     if (rp !== null) {
-      const d = fmtShortDate(macro.riesgo_pais?.fecha);
       chips.push(
-        `<span class="macro-chip"><span class="macro-chip-k">Riesgo País</span><span class="macro-chip-v tabular-nums">${Math.round(rp).toLocaleString("es-AR")} pb</span>${d ? `<span class="macro-chip-d tabular-nums">(${d})</span>` : ""}</span>`
+        `<span class="macro-chip"><span class="macro-chip-k">Riesgo País${tipBtn("RIESGO_PAIS", "Índice EMBI+ de J.P. Morgan medido en puntos básicos (pb).", macro.riesgo_pais?.fecha)}</span><span class="macro-chip-v tabular-nums">${Math.round(rp).toLocaleString("es-AR")} pb</span></span>`
       );
     }
 
@@ -2251,7 +2529,8 @@
 
     const showTip = (btn, fromClick = false) => {
       const key = btn.getAttribute("data-tip");
-      const text = tips[key];
+      const custom = btn.getAttribute("data-tip-text");
+      const text = custom || tips[key];
       if (!text) return;
       if (activeBtn && activeBtn !== btn) activeBtn.classList.remove("is-open");
       activeBtn = btn;
@@ -2321,6 +2600,25 @@
     }
   }
 
+  async function loadExtraDatasets() {
+    try {
+      const [resExtra, resInfo] = await Promise.all([
+        fetch(BF.CONFIG.ENTIDADES_EXTRA_URL, { cache: "no-store" }),
+        fetch(BF.CONFIG.ENTIDADES_INFO_URL, { cache: "no-store" })
+      ]);
+      if (resExtra.ok) {
+        const json = await resExtra.json();
+        entidadesExtra = Array.isArray(json?.entidades) ? json.entidades : [];
+      }
+      if (resInfo.ok) {
+        const json = await resInfo.json();
+        entidadesInfoMap = json?.entidades && typeof json.entidades === "object" ? json.entidades : {};
+      }
+    } catch {
+      // Mantiene listas vacías si falla la carga auxiliar
+    }
+  }
+
   async function init() {
     const page = document.body?.dataset?.page || "comparador";
     initTheme();
@@ -2342,10 +2640,12 @@
     } else if (page === "calculadora") {
       if (ok) initCalculadoraPage();
     } else if (page === "bancos") {
+      await loadExtraDatasets();
       if (ok) initBancosPage();
     } else if (page === "dolar") {
       await initDolarPage();
     } else if (page === "banco") {
+      await loadExtraDatasets();
       if (ok) initBancoPage();
     } else if (page === "contacto") {
       initContactoPage();

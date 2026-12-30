@@ -95,22 +95,25 @@
         </div>
       </section>
 
-      <!-- Barra de búsqueda del directorio -->
-      <section class="bf-card bf-toolbar" aria-label="Buscar entidades">
-        <div class="bf-search-wrap">
-          <span class="bf-search-icon" aria-hidden="true">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          </span>
-          <input id="banks-search" type="search" class="bf-input bf-search-input" placeholder="Buscar banco, billetera o financiera..." aria-label="Buscar entidad" />
+      <!-- Barra de búsqueda y categorías del directorio -->
+      <section class="bf-card bf-toolbar" aria-label="Buscar y filtrar entidades" style="flex-direction:column;align-items:stretch;gap:0.85rem;">
+        <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+          <div class="bf-search-wrap" style="flex:1 1 260px;">
+            <span class="bf-search-icon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </span>
+            <input id="banks-search" type="search" class="bf-input bf-search-input" placeholder="Buscar banco, billetera, financiera o mutual..." aria-label="Buscar entidad" />
+          </div>
+          <span id="banks-count" class="bf-date-badge tabular-nums">—</span>
         </div>
 
-        <select id="banks-filter-type" class="bf-select bf-filter-select" aria-label="Filtrar por tipo de entidad">
-          <option value="all">Todas las entidades</option>
-          <option value="banks">Bancos y billeteras</option>
-          <option value="others">Financieras y mutuales</option>
-        </select>
-
-        <span id="banks-count" class="bf-date-badge tabular-nums" style="margin-left:auto;">—</span>
+        <div id="banks-category-tabs" class="bf-tabs" role="tablist" aria-label="Filtrar por categoría de entidad">
+          <button type="button" class="bf-tab is-active" role="tab" aria-selected="true" data-bank-cat="all">Todas</button>
+          <button type="button" class="bf-tab" role="tab" aria-selected="false" data-bank-cat="bank">Bancos</button>
+          <button type="button" class="bf-tab" role="tab" aria-selected="false" data-bank-cat="wallet">Billeteras virtuales</button>
+          <button type="button" class="bf-tab" role="tab" aria-selected="false" data-bank-cat="financial">Financieras</button>
+          <button type="button" class="bf-tab" role="tab" aria-selected="false" data-bank-cat="mutual">Mutuales / Cooperativas</button>
+        </div>
       </section>
 
       <!-- Grilla de entidades -->

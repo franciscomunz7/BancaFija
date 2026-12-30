@@ -79,9 +79,7 @@
       if (!items.length) throw new Error("Sin cotizaciones");
 
       const groupHtml = renderTickerGroup(items);
-      track.innerHTML =
-        `<div class="dolar-ticker-group">${groupHtml}</div>` +
-        `<div class="dolar-ticker-group dolar-ticker-dup" aria-hidden="true">${groupHtml}</div>`;
+      track.innerHTML = `<div class="dolar-ticker-group">${groupHtml}</div>`;
 
       if (dot) dot.classList.remove("is-offline");
       if (errEl) errEl.hidden = true;

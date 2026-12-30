@@ -5,6 +5,8 @@
 
   BF.CONFIG = {
     DATA_URL: "data/bcra_data.json",
+    ENTIDADES_EXTRA_URL: "data/entidades_extra.json",
+    ENTIDADES_INFO_URL: "data/entidades_info.json",
     DOLAR_API_URL: "https://dolarapi.com/v1/dolares",
     DOLAR_CACHE_KEY: "bf_dolar_cache_v1",
     DOLAR_CACHE_TTL_MS: 3 * 60 * 1000,
@@ -226,7 +228,15 @@
       { re: /moni online/i, key: "moni", domain: "moni.com.ar", url: "https://www.moni.com.ar" },
       { re: /credicuotas/i, key: "credicuotas", domain: "credicuotas.com.ar", url: "https://www.credicuotas.com.ar" },
       { re: /naldo lombardi/i, key: "naldo", domain: "naldo.com.ar", url: "https://www.naldo.com.ar" },
-      { re: /megatone/i, key: "megatone", domain: "megatone.net", url: "https://www.megatone.net" }
+      { re: /megatone/i, key: "megatone", domain: "megatone.net", url: "https://www.megatone.net" },
+      { re: /personal\s?pay/i, key: "personalpay", domain: "personalpay.com.ar", url: "https://www.personalpay.com.ar" },
+      { re: /\bprex\b/i, key: "prex", domain: "prexcard.com.ar", url: "https://www.prexcard.com.ar" },
+      { re: /\bmodo\b/i, key: "modo", domain: "modo.com.ar", url: "https://www.modo.com.ar" },
+      { re: /\bbelo\b/i, key: "belo", domain: "belo.app", url: "https://www.belo.app" },
+      { re: /lemon\s?cash|\blemon\b/i, key: "lemon", domain: "lemon.me", url: "https://www.lemon.me" },
+      { re: /astropay/i, key: "astropay", domain: "astropay.com", url: "https://www.astropay.com" },
+      { re: /cuenta\s?dni/i, key: "cuentadni", domain: "bancoprovincia.com.ar", url: "https://www.bancoprovincia.com.ar/cuentadni" },
+      { re: /bna\+/i, key: "bnamas", domain: "bna.com.ar", url: "https://www.bna.com.ar/Personas/bnamas" }
     ]
   };
 

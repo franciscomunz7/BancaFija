@@ -1,0 +1,129 @@
+{
+  "version": "1.0",
+  "entidades": [
+    {
+      "id": "mercado-pago",
+      "nombre": "Mercado Pago",
+      "razonSocial": "MercadoLibre S.R.L.",
+      "matchBcraName": "MERCADOLIBRE S.R.L.",
+      "categoria": "wallet",
+      "etiquetaTipo": "PSP / Billetera virtual",
+      "subtitulo": "Billetera virtual y cuenta remunerada (FCI)",
+      "notaBcra": "PSP registrado ante el BCRA. No es un banco tradicional y no informa paquetes de tarifario en el Régimen de Transparencia.",
+      "domain": "mercadopago.com.ar",
+      "url": "https://www.mercadopago.com.ar"
+    },
+    {
+      "id": "uala-psp",
+      "nombre": "Ualá (Billetera virtual)",
+      "razonSocial": "Alau Tecnología S.A.U. / Ualá",
+      "categoria": "wallet",
+      "etiquetaTipo": "PSP / Billetera virtual",
+      "subtitulo": "Billetera virtual (complementaria a Ualá Bank S.A.U.)",
+      "notaBcra": "Opera como PSP / billetera virtual; los productos bancarios regulados corresponden a Ualá Bank S.A.U.",
+      "domain": "uala.com.ar",
+      "url": "https://www.uala.com.ar"
+    },
+    {
+      "id": "naranja-x",
+      "nombre": "Naranja X",
+      "razonSocial": "Naranja Digital Compañía Financiera S.A.U. / Cobranzas y Servicios S.A.",
+      "categoria": "wallet",
+      "etiquetaTipo": "PSP / Billetera virtual",
+      "subtitulo": "Billetera virtual con cuenta remunerada y tarjeta prepaga",
+      "notaBcra": "App financiera integrada con Naranja Digital Compañía Financiera S.A.U. y Tarjeta Naranja S.A.U.",
+      "domain": "naranjax.com",
+      "url": "https://www.naranjax.com"
+    },
+    {
+      "id": "personal-pay",
+      "nombre": "Personal Pay",
+      "razonSocial": "Micro Sistemas S.A.U.",
+      "categoria": "wallet",
+      "etiquetaTipo": "PSP / Billetera virtual",
+      "subtitulo": "Billetera virtual de Telecom Argentina",
+      "notaBcra": "PSP registrado ante el BCRA. No es un banco tradicional y no informa paquetes de tarifario en el Régimen de Transparencia.",
+      "domain": "personalpay.com.ar",
+      "url": "https://www.personalpay.com.ar"
+    },
+    {
+      "id": "prex",
+      "nombre": "Prex",
+      "razonSocial": "Prex Argentina S.A.",
+      "categoria": "wallet",
+      "etiquetaTipo": "PSP / Billetera virtual",
+      "subtitulo": "Billetera virtual y tarjeta prepaga internacional",
+      "notaBcra": "PSP registrado ante el BCRA. No es un banco tradicional y no informa paquetes de tarifario en el Régimen de Transparencia.",
+      "domain": "prexcard.com.ar",
+      "url": "https://www.prexcard.com.ar"
+    },
+    {
+      "id": "modo",
+      "nombre": "MODO",
+      "razonSocial": "Play Digital S.A.",
+      "categoria": "wallet",
+      "etiquetaTipo": "PSP / Billetera virtual",
+      "subtitulo": "Billetera bancaria interoperable",
+      "notaBcra": "Plataforma de pagos de bancos argentinos (PSP). Vincula cuentas bancarias existentes; no informa paquetes propios en BCRA.",
+      "domain": "modo.com.ar",
+      "url": "https://www.modo.com.ar"
+    },
+    {
+      "id": "belo",
+      "nombre": "Belo",
+      "razonSocial": "Belo Argentina S.A. / Belo",
+      "categoria": "wallet",
+      "etiquetaTipo": "PSP / Billetera virtual",
+      "subtitulo": "Billetera virtual pesos y criptoactivos",
+      "notaBcra": "PSP registrado ante el BCRA. No es un banco tradicional y no informa paquetes de tarifario en el Régimen de Transparencia.",
+      "domain": "belo.app",
+      "url": "https://www.belo.app"
+    },
+    {
+      "id": "lemon-cash",
+      "nombre": "Lemon Cash",
+      "razonSocial": "Digifin S.A. / Lemon",
+      "categoria": "wallet",
+      "etiquetaTipo": "PSP / Billetera virtual",
+      "subtitulo": "Billetera virtual pesos y criptoactivos",
+      "notaBcra": "PSP registrado ante el BCRA. No es un banco tradicional y no informa paquetes de tarifario en el Régimen de Transparencia.",
+      "domain": "lemon.me",
+      "url": "https://www.lemon.me"
+    },
+    {
+      "id": "astropay",
+      "nombre": "AstroPay",
+      "razonSocial": "AstroPay Argentina",
+      "categoria": "wallet",
+      "etiquetaTipo": "PSP / Billetera virtual",
+      "subtitulo": "Billetera digital multipago y tarjeta prepaga",
+      "notaBcra": "PSP registrado ante el BCRA. No es un banco tradicional y no informa paquetes de tarifario en el Régimen de Transparencia.",
+      "domain": "astropay.com",
+      "url": "https://www.astropay.com"
+    },
+    {
+      "id": "cuenta-dni",
+      "nombre": "Cuenta DNI",
+      "razonSocial": "Banco de la Provincia de Buenos Aires",
+      "categoria": "wallet",
+      "etiquetaTipo": "App de banco público (Banco Provincia)",
+      "subtitulo": "Billetera digital oficial del Banco Provincia",
+      "notaBcra": "No es un PSP independiente: es la aplicación móvil de Banco Provincia (entidad financiera regulada por el BCRA).",
+      "domain": "bancoprovincia.com.ar",
+      "url": "https://www.bancoprovincia.com.ar/cuentadni",
+      "parentEntity": "BANCO DE LA PROVINCIA DE BUENOS AIRES"
+    },
+    {
+      "id": "bna-mas",
+      "nombre": "BNA+",
+      "razonSocial": "Banco de la Nación Argentina",
+      "categoria": "wallet",
+      "etiquetaTipo": "App de banco público (Banco Nación)",
+      "subtitulo": "Billetera y banca móvil oficial del Banco Nación",
+      "notaBcra": "No es un PSP independiente: es la aplicación móvil de Banco de la Nación Argentina (entidad financiera regulada por el BCRA).",
+      "domain": "bna.com.ar",
+      "url": "https://www.bna.com.ar/Personas/bnamas",
+      "parentEntity": "BANCO DE LA NACION ARGENTINA"
+    }
+  ]
+}
