@@ -1,128 +1,382 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="scroll-smooth">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="BancoCheck: comparador independiente de bancos de Argentina basado en datos oficiales del BCRA. Cajas de ahorro, paquetes, plazos fijos, tarjetas y préstamos." />
   <title>BancoCheck — Comparador oficial de bancos de Argentina</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Barra de confianza superior -->
+  <div class="bg-emerald-700 text-white text-[11px] sm:text-xs py-1.5 px-4 text-center font-medium">
+    🔒 Sitio 100% informativo · No pedimos claves, DNI ni datos bancarios · Fuente oficial: BCRA
+  </div>
+
   <!-- Header -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/85 dark:bg-slate-950/85 border-b border-slate-200/80 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-center text-lg shadow-sm">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white font-extrabold flex items-center justify-center text-base shadow-md shadow-emerald-600/20">
           BC
         </div>
         <div>
-          <h1 class="text-xl font-bold tracking-tight leading-none">BancoCheck</h1>
-          <p class="text-xs text-slate-500 mt-1">Comparador basado en datos oficiales del BCRA</p>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-none">
+            Banco<span class="text-emerald-600 dark:text-emerald-400">Check</span>
+          </h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Comparador de bancos de Argentina</p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 text-xs">
-        <span id="badge-usd" class="hidden px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium"></span>
-        <span id="badge-fecha" class="px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
-          Cargando actualización...
+      <div class="flex items-center gap-2">
+        <span id="badge-usd" class="hidden px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold"></span>
+        <span id="badge-fecha" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 text-xs">
+          Cargando...
         </span>
+        <button id="btn-theme" type="button" title="Cambiar tema claro/oscuro"
+          class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-base transition">
+          🌙
+        </button>
       </div>
     </div>
   </header>
 
   <!-- Main -->
-  <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
-    <!-- Filtros globales -->
-    <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-4">
+  <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 space-y-5">
+
+    <!-- Hero compacto -->
+    <section class="flex flex-col md:flex-row md:items-end justify-between gap-4">
       <div>
-        <label for="filtro-buscar" class="block text-xs font-semibold text-slate-600 mb-1">Buscar banco o producto</label>
-        <input id="filtro-buscar" type="text" placeholder="Ej: Galicia, Nación, Visa, UVA..."
-          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+          ¿Qué banco te conviene hoy?
+        </h2>
+        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-2xl">
+          Explorá, filtrá por provincia y compará lado a lado comisiones, paquetes, plazos fijos, tarjetas y préstamos según datos oficiales del Régimen de Transparencia del BCRA.
+        </p>
       </div>
-      <div>
-        <label for="filtro-provincia" class="block text-xs font-semibold text-slate-600 mb-1">Provincia / Territorio</label>
-        <select id="filtro-provincia"
-          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
-          <option value="TODAS">Todas las provincias / País</option>
-        </select>
-      </div>
-      <div class="flex items-end">
-        <button id="btn-limpiar-comparacion"
-          class="hidden w-full md:w-auto px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 transition">
-          Ver comparación (<span id="count-comparar">0</span>/3)
+      <div class="flex items-center gap-2">
+        <button id="view-table" type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition">
+          ☰ Tabla
+        </button>
+        <button id="view-cards" type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition">
+          ▦ Tarjetas
         </button>
       </div>
     </section>
 
-    <!-- Espacio discreto para monetización -->
-    <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-100/60 px-4 py-3 text-center text-xs text-slate-500">
-      Espacio reservado para anuncio (Google AdSense) o referido bancario
-    </div>
+    <!-- Pestañas de productos -->
+    <nav id="tabs" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></nav>
 
-    <!-- Pestañas -->
-    <nav id="tabs" class="flex gap-2 overflow-x-auto pb-1"></nav>
+    <!-- Tarjetas KPI dinámicas -->
+    <section id="kpi-strip" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></section>
+
+    <!-- Barra de filtros -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-3">
+      <div class="md:col-span-5">
+        <label for="filtro-buscar" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+          Buscar banco o producto
+        </label>
+        <input id="filtro-buscar" type="search" placeholder="Ej: Galicia, Nación, Provincia, Visa, UVA..."
+          class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      </div>
+      <div class="md:col-span-4">
+        <label for="filtro-provincia" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+          Provincia / Territorio
+        </label>
+        <select id="filtro-provincia"
+          class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <option value="TODAS">Todas las provincias / País</option>
+        </select>
+      </div>
+      <div class="md:col-span-3 flex items-end gap-2">
+        <button id="btn-limpiar-filtros" type="button"
+          class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          Limpiar filtros
+        </button>
+      </div>
+    </section>
 
     <!-- Estado / Avisos -->
     <div id="estado-box" class="hidden rounded-2xl border p-4 text-sm"></div>
 
-    <!-- Panel de comparación frente a frente -->
-    <section id="panel-comparacion" class="hidden bg-white rounded-2xl border border-emerald-200 shadow-sm p-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base font-bold text-slate-900">Comparación frente a frente</h2>
-        <button id="cerrar-comparacion" class="text-xs text-slate-500 hover:text-slate-800">Limpiar selección</button>
-      </div>
-      <div id="tabla-comparacion" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
-    </section>
+    <!-- Espacio discreto de monetización -->
+    <div class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 bg-white/60 dark:bg-slate-900/40 px-4 py-2.5 text-center text-[11px] text-slate-500 dark:text-slate-400">
+      Espacio reservado para anuncio (Google AdSense) o acuerdo de referido
+    </div>
 
-    <!-- Tabla principal -->
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-        <h2 id="titulo-seccion" class="font-semibold text-sm text-slate-800">Resultados</h2>
-        <span id="contador-resultados" class="text-xs text-slate-500">0 registros</span>
+    <!-- Resultados: Tabla o Tarjetas -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <h3 id="titulo-seccion" class="font-bold text-sm">Resultados</h3>
+          <span id="contador-resultados" class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-300">0</span>
+        </div>
+        <span class="text-[11px] text-slate-500 dark:text-slate-400">
+          Tocá el encabezado de una columna para ordenar · Marcá hasta 3 para comparar
+        </span>
       </div>
-      <div class="overflow-x-auto">
+
+      <!-- Vista Tabla -->
+      <div id="wrap-table" class="overflow-x-auto">
         <table class="min-w-full text-sm text-left">
-          <thead id="tabla-head" class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200"></thead>
-          <tbody id="tabla-body" class="divide-y divide-slate-100"></tbody>
+          <thead id="tabla-head" class="bg-slate-50 dark:bg-slate-950/70 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800"></thead>
+          <tbody id="tabla-body" class="divide-y divide-slate-100 dark:divide-slate-800/80"></tbody>
         </table>
+      </div>
+
+      <!-- Vista Tarjetas -->
+      <div id="wrap-cards" class="hidden p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+
+      <!-- Ver más -->
+      <div id="wrap-more" class="hidden px-4 py-3 border-t border-slate-100 dark:border-slate-800 text-center">
+        <button id="btn-ver-mas" type="button"
+          class="px-5 py-2 rounded-xl bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold hover:opacity-90 transition">
+          Cargar más resultados
+        </button>
       </div>
     </section>
   </main>
 
+  <!-- Barra flotante de comparación -->
+  <div id="floating-compare" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40">
+    <div class="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-emerald-600 text-white shadow-xl border border-slate-700/60 dark:border-emerald-400/40">
+      <span class="text-xs sm:text-sm font-semibold">
+        <span id="float-count">0</span>/3 seleccionados
+      </span>
+      <button id="btn-abrir-comparar" type="button"
+        class="px-3.5 py-1.5 rounded-xl bg-emerald-500 dark:bg-slate-950 text-white text-xs font-bold hover:opacity-90 transition">
+        Comparar frente a frente
+      </button>
+      <button id="btn-vaciar-comparar" type="button" class="text-xs opacity-75 hover:opacity-100">
+        ✕
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Comparación frente a frente -->
+  <div id="modal-comparar" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm p-4 flex items-center justify-center">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl max-w-5xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">Comparación frente a frente</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Todos los campos oficiales reportados por el BCRA</p>
+        </div>
+        <button id="close-comparar" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
+      </div>
+      <div id="compare-content" class="p-5 overflow-auto grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+    </div>
+  </div>
+
+  <!-- Modal Legal (Privacidad / Descargo / Fuente) -->
+  <div id="modal-legal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm p-4 flex items-center justify-center">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="legal-title" class="text-base font-bold">Información</h3>
+        <button id="close-legal" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
+      </div>
+      <div id="legal-body" class="p-5 text-sm text-slate-600 dark:text-slate-300 space-y-3 leading-relaxed"></div>
+    </div>
+  </div>
+
   <!-- Footer -->
-  <footer class="border-t border-slate-200 bg-white mt-8">
-    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row justify-between gap-2 text-xs text-slate-500">
-      <span>Fuente: <strong id="footer-fuente">BCRA — Régimen de Transparencia</strong></span>
-      <span>Los valores son informativos. Verificá siempre condiciones vigentes en cada entidad.</span>
+  <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 mt-8">
+    <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+      <div>
+        <strong class="text-slate-700 dark:text-slate-200">BancoCheck</strong> · Fuente: <span id="footer-fuente">BCRA — Régimen de Transparencia</span>
+      </div>
+      <div class="flex flex-wrap gap-4 font-medium">
+        <button type="button" data-legal="descargo" class="hover:text-emerald-600 dark:hover:text-emerald-400 transition">Descargo</button>
+        <button type="button" data-legal="privacidad" class="hover:text-emerald-600 dark:hover:text-emerald-400 transition">Privacidad</button>
+        <button type="button" data-legal="fuente" class="hover:text-emerald-600 dark:hover:text-emerald-400 transition">Sobre los datos</button>
+      </div>
     </div>
   </footer>
 
   <script>
     const SECCIONES = [
-      { id: "cajas_ahorro", label: "Cajas de ahorro" },
-      { id: "paquetes", label: "Paquetes" },
-      { id: "plazos_fijos", label: "Plazos fijos" },
-      { id: "tarjetas_credito", label: "Tarjetas" },
-      { id: "prestamos_personales", label: "Prést. Personales" },
-      { id: "prestamos_hipotecarios", label: "Hipotecarios / UVA" },
-      { id: "prestamos_prendarios", label: "Prendarios" },
+      { id: "cajas_ahorro", label: "Cajas de ahorro", icon: "🏦" },
+      { id: "paquetes", label: "Paquetes", icon: "📦" },
+      { id: "plazos_fijos", label: "Plazos fijos", icon: "📈" },
+      { id: "tarjetas_credito", label: "Tarjetas", icon: "💳" },
+      { id: "prestamos_personales", label: "Prést. Personales", icon: "💵" },
+      { id: "prestamos_hipotecarios", label: "Hipotecarios / UVA", icon: "🏠" },
+      { id: "prestamos_prendarios", label: "Prendarios", icon: "🚗" },
     ];
+
+    const TEXTOS_LEGALES = {
+      descargo: {
+        title: "Descargo de responsabilidad",
+        body: "<p><strong>BancoCheck</strong> es una herramienta informativa e independiente. No es una entidad bancaria, no otorga préstamos, no capta depósitos y no brinda asesoramiento financiero.</p><p>Los valores mostrados provienen de fuentes públicas oficiales del Banco Central de la República Argentina (BCRA). Antes de contratar cualquier producto, verificá las comisiones, tasas y requisitos vigentes directamente en el sitio oficial de cada banco.</p>"
+      },
+      privacidad: {
+        title: "Política de privacidad",
+        body: "<p>BancoCheck <strong>no solicita, no almacena ni procesa</strong> datos personales sensibles, claves bancarias, DNI, CBU ni números de tarjeta.</p><p>Únicamente utilizamos el almacenamiento local de tu navegador para recordar si preferís el modo claro u oscuro. Si en el futuro se incorporan servicios de analítica o publicidad (como Google AdSense), se actualizará esta sección con el detalle correspondiente sobre el uso de cookies.</p>"
+      },
+      fuente: {
+        title: "Sobre los datos y actualizaciones",
+        body: "<p>Los datos se obtienen de manera automatizada desde las APIs públicas del <strong>Régimen de Transparencia</strong> y <strong>Estadísticas Cambiarias</strong> del BCRA.</p><p>La fecha exacta de la última sincronización se muestra en la parte superior de la página.</p>"
+      }
+    };
 
     let dataGlobal = null;
     let seccionActiva = "cajas_ahorro";
+    let vistaActiva = "table"; // "table" | "cards"
+    let sortCol = null;
+    let sortDir = "asc";
+    let limiteVisible = 60;
     let seleccionados = [];
 
-    const fmtKey = (k) => k
-      .replace(/([A-Z])/g, " $1")
-      .replace(/_/g, " ")
-      .replace(/^./, (c) => c.toUpperCase())
-      .trim();
+    // Sanitización estricta contra XSS
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
-    const fmtVal = (v) => {
+    function fmtKey(k) {
+      return String(k)
+        .replace(/([A-Z])/g, " $1")
+        .replace(/_/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .replace(/^./, (c) => c.toUpperCase());
+    }
+
+    function parseNum(v) {
+      if (typeof v === "number" && Number.isFinite(v)) return v;
+      if (typeof v === "string") {
+        const s = v.trim().replace(/[$%\s]/g, "");
+        if (!s || /^(-|n\/a|s\/d|null)$/i.test(s)) return null;
+        const normalized = (s.includes(",") && s.includes("."))
+          ? s.replace(/\./g, "").replace(",", ".")
+          : s.replace(",", ".");
+        const n = Number(normalized);
+        if (Number.isFinite(n)) return n;
+      }
+      return null;
+    }
+
+    function fmtVal(v) {
       if (v === null || v === undefined || v === "") return "—";
       if (typeof v === "number") return v.toLocaleString("es-AR", { maximumFractionDigits: 2 });
-      if (typeof v === "object") return JSON.stringify(v);
-      return String(v);
-    };
+      if (typeof v === "object") return escapeHtml(JSON.stringify(v));
+      return escapeHtml(v);
+    }
+
+    function getEntityTitle(row) {
+      const keys = Object.keys(row);
+      const pref = keys.find((k) => /entidad|banco|denominacion|nombre/i.test(k));
+      return pref && row[pref] ? String(row[pref]) : (row[keys[0]] ? String(row[keys[0]]) : "Entidad");
+    }
+
+    function getCols(lista) {
+      if (!lista.length) return [];
+      const keys = Object.keys(lista[0]);
+      // Prioriza entidad/banco/producto/tasa/comision/territorio
+      const priority = (k) => {
+        if (/entidad|banco|denominacion/i.test(k)) return 1;
+        if (/producto|nombre|tipo|tarjeta|segmento/i.test(k)) return 2;
+        if (/comision|costo|mantenimiento|renovacion|cuota/i.test(k)) return 3;
+        if (/tna|tea|cft|tasa/i.test(k)) return 4;
+        if (/territorio|provincia/i.test(k)) return 5;
+        return 6;
+      };
+      return [...keys].sort((a, b) => priority(a) - priority(b)).slice(0, 6);
+    }
+
+    function getRowId(row, idx) {
+      return `${seccionActiva}::${idx}::${getEntityTitle(row)}`;
+    }
+
+    function filtrarYOrdenar() {
+      const lista = dataGlobal?.datos?.[seccionActiva] || [];
+      const q = document.getElementById("filtro-buscar").value.trim().toLowerCase();
+      const prov = document.getElementById("filtro-provincia").value;
+
+      let res = lista.filter((item) => {
+        if (!q && prov === "TODAS") return true;
+        const txt = JSON.stringify(item).toLowerCase();
+        if (q && !txt.includes(q)) return false;
+        if (prov !== "TODAS" && !txt.includes(prov.toLowerCase())) return false;
+        return true;
+      });
+
+      if (sortCol) {
+        res = [...res].sort((a, b) => {
+          const na = parseNum(a[sortCol]);
+          const nb = parseNum(b[sortCol]);
+          if (na !== null && nb !== null) return sortDir === "asc" ? na - nb : nb - na;
+          const sa = String(a[sortCol] ?? "").toLowerCase();
+          const sb = String(b[sortCol] ?? "").toLowerCase();
+          if (sa < sb) return sortDir === "asc" ? -1 : 1;
+          if (sa > sb) return sortDir === "asc" ? 1 : -1;
+          return 0;
+        });
+      }
+      return res;
+    }
+
+    function renderKPIs(registros) {
+      const strip = document.getElementById("kpi-strip");
+      if (!registros.length) {
+        strip.innerHTML = "";
+        return;
+      }
+      const entidades = new Set(registros.map((r) => getEntityTitle(r))).size;
+      const metricKey = Object.keys(registros[0]).find((k) =>
+        /tna|cft|comision|mantenimiento|costo|renovacion|cuota|tasa/i.test(k)
+      );
+      let nums = [];
+      if (metricKey) {
+        nums = registros.map((r) => parseNum(r[metricKey])).filter((n) => n !== null && n >= 0);
+      }
+      const cards = [
+        { label: "Registros", value: registros.length.toLocaleString("es-AR"), sub: "En esta vista" },
+        { label: "Entidades", value: entidades.toLocaleString("es-AR"), sub: "Con oferta listada" },
+      ];
+      if (nums.length) {
+        const min = Math.min(...nums);
+        const max = Math.max(...nums);
+        const labelShort = fmtKey(metricKey).slice(0, 26);
+        cards.push({ label: `Mín. ${labelShort}`, value: min.toLocaleString("es-AR", { maximumFractionDigits: 2 }), sub: "Valor más bajo" });
+        cards.push({ label: `Máx. ${labelShort}`, value: max.toLocaleString("es-AR", { maximumFractionDigits: 2 }), sub: "Valor más alto" });
+      } else {
+        cards.push({ label: "Fuente", value: "BCRA", sub: "API oficial" });
+        cards.push({ label: "Actualización", value: escapeHtml(dataGlobal?.meta?.actualizado_fecha || "—"), sub: "Automática semanal" });
+      }
+
+      strip.innerHTML = cards.map((c) => `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">${escapeHtml(c.label)}</div>
+          <div class="text-xl sm:text-2xl font-extrabold mt-1 tracking-tight text-slate-900 dark:text-white">${c.value}</div>
+          <div class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mt-0.5">${escapeHtml(c.sub)}</div>
+        </div>
+      `).join("");
+    }
 
     function renderTabs() {
       const nav = document.getElementById("tabs");
@@ -130,130 +384,233 @@
         const active = s.id === seccionActiva;
         const count = dataGlobal?.datos?.[s.id]?.length ?? 0;
         return `
-          <button data-tab="${s.id}"
-            class="whitespace-nowrap px-4 py-2 rounded-xl text-sm font-medium transition border ${
+          <button type="button" data-tab="${s.id}"
+            class="whitespace-nowrap inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition border ${
               active
                 ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
-                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-600"
             }">
-            ${s.label} <span class="ml-1 text-xs opacity-75">(${count})</span>
+            <span>${s.icon}</span>
+            <span>${escapeHtml(s.label)}</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] ${active ? "bg-white/20 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-500"}">${count}</span>
           </button>`;
       }).join("");
 
       nav.querySelectorAll("button").forEach((btn) => {
         btn.addEventListener("click", () => {
           seccionActiva = btn.dataset.tab;
+          sortCol = null;
+          limiteVisible = 60;
           seleccionados = [];
-          actualizarPanelComparacion();
+          actualizarBarraComparar();
           renderTabs();
-          renderTabla();
+          renderContenido();
         });
       });
     }
 
-    function obtenerRegistrosFiltrados() {
-      const lista = dataGlobal?.datos?.[seccionActiva] || [];
-      const q = document.getElementById("filtro-buscar").value.trim().toLowerCase();
-      const prov = document.getElementById("filtro-provincia").value;
-
-      return lista.filter((item) => {
-        const texto = JSON.stringify(item).toLowerCase();
-        if (q && !texto.includes(q)) return false;
-        if (prov !== "TODAS" && !texto.includes(prov.toLowerCase())) return false;
-        return true;
-      });
-    }
-
-    function renderTabla() {
-      const registros = obtenerRegistrosFiltrados();
+    function renderContenido() {
+      const registros = filtrarYOrdenar();
       const seccionObj = SECCIONES.find((s) => s.id === seccionActiva);
-      document.getElementById("titulo-seccion").textContent = seccionObj ? seccionObj.label : "Resultados";
+      document.getElementById("titulo-seccion").textContent = seccionObj ? `${seccionObj.icon} ${seccionObj.label}` : "Resultados";
       document.getElementById("contador-resultados").textContent = `${registros.length} registros`;
+      renderKPIs(registros);
 
-      const thead = document.getElementById("tabla-head");
-      const tbody = document.getElementById("tabla-body");
+      const wrapTable = document.getElementById("wrap-table");
+      const wrapCards = document.getElementById("wrap-cards");
+      const wrapMore = document.getElementById("wrap-more");
+      const visibles = registros.slice(0, limiteVisible);
+
+      wrapMore.classList.toggle("hidden", registros.length <= limiteVisible);
+
+      // Botones de vista
+      const bTable = document.getElementById("view-table");
+      const bCards = document.getElementById("view-cards");
+      const activeViewCls = "bg-slate-900 dark:bg-emerald-600 text-white border-slate-900 dark:border-emerald-600";
+      const idleViewCls = "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800";
+      bTable.className = `px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${vistaActiva === "table" ? activeViewCls : idleViewCls}`;
+      bCards.className = `px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${vistaActiva === "cards" ? activeViewCls : idleViewCls}`;
+
+      wrapTable.classList.toggle("hidden", vistaActiva !== "table");
+      wrapCards.classList.toggle("hidden", vistaActiva !== "cards");
 
       if (!registros.length) {
-        thead.innerHTML = "";
-        tbody.innerHTML = `<tr><td class="px-4 py-8 text-center text-slate-500">No hay registros para mostrar con los filtros actuales.</td></tr>`;
+        const empty = `<div class="p-10 text-center text-sm text-slate-500 dark:text-slate-400">No encontramos registros para los filtros seleccionados.</div>`;
+        document.getElementById("tabla-head").innerHTML = "";
+        document.getElementById("tabla-body").innerHTML = `<tr><td colspan="7">${empty}</td></tr>`;
+        wrapCards.innerHTML = `<div class="col-span-full">${empty}</div>`;
         return;
       }
 
-      // Toma hasta 6 columnas representativas para mantener lectura limpia
-      const cols = Object.keys(registros[0]).slice(0, 6);
+      const cols = getCols(registros);
 
-      thead.innerHTML = `
-        <tr>
-          <th class="px-3 py-3 w-12">Comp.</th>
-          ${cols.map((c) => `<th class="px-4 py-3 whitespace-nowrap">${fmtKey(c)}</th>`).join("")}
-        </tr>
-      `;
-
-      tbody.innerHTML = registros.slice(0, 200).map((row, idx) => {
-        const checked = seleccionados.some((x) => x._idx === idx);
-        return `
-          <tr class="hover:bg-slate-50 transition">
-            <td class="px-3 py-2.5">
-              <input type="checkbox" data-idx="${idx}" ${checked ? "checked" : ""}
-                class="w-4 h-4 accent-emerald-600 cursor-pointer" />
-            </td>
-            ${cols.map((c) => `<td class="px-4 py-2.5 text-slate-700">${fmtVal(row[c])}</td>`).join("")}
+      if (vistaActiva === "table") {
+        document.getElementById("tabla-head").innerHTML = `
+          <tr>
+            <th class="px-3 py-3 w-10 text-center">VS</th>
+            ${cols.map((c) => {
+              const arrow = sortCol === c ? (sortDir === "asc" ? " ▲" : " ▼") : "";
+              return `<th data-sort="${escapeHtml(c)}" class="px-4 py-3 whitespace-nowrap cursor-pointer hover:text-emerald-600 dark:hover:text-emerald-400 select-none">${escapeHtml(fmtKey(c))}${arrow}</th>`;
+            }).join("")}
           </tr>
         `;
-      }).join("");
-
-      tbody.querySelectorAll('input[type="checkbox"]').forEach((chk) => {
-        chk.addEventListener("change", (e) => {
-          const i = Number(e.target.dataset.idx);
-          if (e.target.checked) {
-            if (seleccionados.length >= 3) {
-              e.target.checked = false;
-              alert("Podés comparar hasta 3 registros al mismo tiempo.");
-              return;
-            }
-            seleccionados.push({ _idx: i, data: registros[i] });
-          } else {
-            seleccionados = seleccionados.filter((x) => x._idx !== i);
-          }
-          actualizarPanelComparacion();
+        document.getElementById("tabla-head").querySelectorAll("th[data-sort]").forEach((th) => {
+          th.addEventListener("click", () => {
+            const col = th.dataset.sort;
+            if (sortCol === col) sortDir = sortDir === "asc" ? "desc" : "asc";
+            else { sortCol = col; sortDir = "asc"; }
+            renderContenido();
+          });
         });
-      });
+
+        document.getElementById("tabla-body").innerHTML = visibles.map((row, idx) => {
+          const rid = getRowId(row, idx);
+          const checked = seleccionados.some((s) => s.id === rid);
+          return `
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+              <td class="px-3 py-2.5 text-center">
+                <input type="checkbox" data-idx="${idx}" ${checked ? "checked" : ""}
+                  class="w-4 h-4 accent-emerald-600 cursor-pointer rounded" />
+              </td>
+              ${cols.map((c, ci) => `<td class="px-4 py-2.5 ${ci === 0 ? "font-semibold text-slate-900 dark:text-white" : "text-slate-600 dark:text-slate-300"}">${fmtVal(row[c])}</td>`).join("")}
+            </tr>
+          `;
+        }).join("");
+
+        document.getElementById("tabla-body").querySelectorAll('input[type="checkbox"]').forEach((chk) => {
+          chk.addEventListener("change", (e) => toggleSeleccion(Number(e.target.dataset.idx), visibles, e.target));
+        });
+      } else {
+        wrapCards.innerHTML = visibles.map((row, idx) => {
+          const rid = getRowId(row, idx);
+          const checked = seleccionados.some((s) => s.id === rid);
+          const title = escapeHtml(getEntityTitle(row));
+          return `
+            <article class="rounded-2xl border ${checked ? "border-emerald-500 ring-1 ring-emerald-500" : "border-slate-200 dark:border-slate-800"} bg-slate-50/70 dark:bg-slate-950/60 p-4 flex flex-col justify-between gap-3">
+              <div class="space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <h4 class="font-bold text-sm text-slate-900 dark:text-white leading-snug">${title}</h4>
+                  <label class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 cursor-pointer shrink-0">
+                    <input type="checkbox" data-idx="${idx}" ${checked ? "checked" : ""} class="w-4 h-4 accent-emerald-600" />
+                    VS
+                  </label>
+                </div>
+                <div class="space-y-1.5 pt-1">
+                  ${cols.slice(1).map((c) => `
+                    <div class="flex justify-between gap-3 text-xs border-b border-slate-200/60 dark:border-slate-800/80 pb-1 last:border-0">
+                      <span class="text-slate-500 dark:text-slate-400">${escapeHtml(fmtKey(c))}</span>
+                      <span class="font-semibold text-slate-800 dark:text-slate-200 text-right">${fmtVal(row[c])}</span>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        wrapCards.querySelectorAll('input[type="checkbox"]').forEach((chk) => {
+          chk.addEventListener("change", (e) => toggleSeleccion(Number(e.target.dataset.idx), visibles, e.target));
+        });
+      }
     }
 
-    function actualizarPanelComparacion() {
-      const btn = document.getElementById("btn-limpiar-comparacion");
-      const panel = document.getElementById("panel-comparacion");
-      const cont = document.getElementById("tabla-comparacion");
-      document.getElementById("count-comparar").textContent = seleccionados.length;
-
-      if (seleccionados.length === 0) {
-        btn.classList.add("hidden");
-        panel.classList.add("hidden");
-        return;
+    function toggleSeleccion(idx, visibles, checkboxEl) {
+      const row = visibles[idx];
+      const rid = getRowId(row, idx);
+      if (checkboxEl.checked) {
+        if (seleccionados.length >= 3) {
+          checkboxEl.checked = false;
+          alert("Podés comparar hasta 3 bancos o productos al mismo tiempo.");
+          return;
+        }
+        seleccionados.push({ id: rid, data: row });
+      } else {
+        seleccionados = seleccionados.filter((s) => s.id !== rid);
       }
+      actualizarBarraComparar();
+      if (vistaActiva === "cards") renderContenido();
+    }
 
-      btn.classList.remove("hidden");
-      panel.classList.remove("hidden");
-      cont.innerHTML = seleccionados.map((item) => {
-        const entries = Object.entries(item.data).slice(0, 8);
-        return `
-          <div class="rounded-xl border border-slate-200 p-3 bg-slate-50 space-y-1.5">
-            ${entries.map(([k, v]) => `
+    function actualizarBarraComparar() {
+      const bar = document.getElementById("floating-compare");
+      document.getElementById("float-count").textContent = seleccionados.length;
+      bar.classList.toggle("hidden", seleccionados.length === 0);
+    }
+
+    function abrirModalComparar() {
+      const cont = document.getElementById("compare-content");
+      cont.innerHTML = seleccionados.map((item) => `
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4 space-y-2">
+          <h4 class="font-extrabold text-sm text-emerald-700 dark:text-emerald-400 border-b border-slate-200 dark:border-slate-800 pb-2">
+            ${escapeHtml(getEntityTitle(item.data))}
+          </h4>
+          <div class="space-y-1.5">
+            ${Object.entries(item.data).map(([k, v]) => `
               <div class="flex justify-between gap-2 text-xs">
-                <span class="text-slate-500">${fmtKey(k)}:</span>
-                <span class="font-medium text-slate-800 text-right">${fmtVal(v)}</span>
+                <span class="text-slate-500 dark:text-slate-400">${escapeHtml(fmtKey(k))}</span>
+                <span class="font-semibold text-slate-900 dark:text-slate-100 text-right">${fmtVal(v)}</span>
               </div>
             `).join("")}
           </div>
-        `;
-      }).join("");
+        </div>
+      `).join("");
+      document.getElementById("modal-comparar").classList.remove("hidden");
     }
 
+    // Tema claro / oscuro
+    function aplicarTema(oscuro) {
+      document.documentElement.classList.toggle("dark", oscuro);
+      document.getElementById("btn-theme").textContent = oscuro ? "☀️" : "🌙";
+      localStorage.setItem("bc_theme", oscuro ? "dark" : "light");
+    }
+    aplicarTema(localStorage.getItem("bc_theme") === "dark");
+    document.getElementById("btn-theme").addEventListener("click", () => {
+      aplicarTema(!document.documentElement.classList.contains("dark"));
+    });
+
+    // Eventos UI
+    document.getElementById("view-table").addEventListener("click", () => { vistaActiva = "table"; renderContenido(); });
+    document.getElementById("view-cards").addEventListener("click", () => { vistaActiva = "cards"; renderContenido(); });
+    document.getElementById("filtro-buscar").addEventListener("input", () => { limiteVisible = 60; renderContenido(); });
+    document.getElementById("filtro-provincia").addEventListener("change", () => { limiteVisible = 60; renderContenido(); });
+    document.getElementById("btn-limpiar-filtros").addEventListener("click", () => {
+      document.getElementById("filtro-buscar").value = "";
+      document.getElementById("filtro-provincia").value = "TODAS";
+      sortCol = null;
+      limiteVisible = 60;
+      renderContenido();
+    });
+    document.getElementById("btn-ver-mas").addEventListener("click", () => { limiteVisible += 60; renderContenido(); });
+    document.getElementById("btn-abrir-comparar").addEventListener("click", abrirModalComparar);
+    document.getElementById("btn-vaciar-comparar").addEventListener("click", () => {
+      seleccionados = [];
+      actualizarBarraComparar();
+      renderContenido();
+    });
+    document.getElementById("close-comparar").addEventListener("click", () => {
+      document.getElementById("modal-comparar").classList.add("hidden");
+    });
+
+    // Modales legales
+    document.querySelectorAll("[data-legal]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const info = TEXTOS_LEGALES[btn.dataset.legal];
+        if (!info) return;
+        document.getElementById("legal-title").textContent = info.title;
+        document.getElementById("legal-body").innerHTML = info.body;
+        document.getElementById("modal-legal").classList.remove("hidden");
+      });
+    });
+    document.getElementById("close-legal").addEventListener("click", () => {
+      document.getElementById("modal-legal").classList.add("hidden");
+    });
+
+    // Carga de datos
     async function cargarDatos() {
       const estado = document.getElementById("estado-box");
       try {
         const res = await fetch("data/bcra_data.json", { cache: "no-store" });
-        if (!res.ok) throw new Error("Todavía no se generó data/bcra_data.json");
+        if (!res.ok) throw new Error("No se encontró data/bcra_data.json");
         dataGlobal = await res.json();
 
         const fecha = dataGlobal?.meta?.actualizado_fecha || "s/d";
@@ -278,27 +635,16 @@
         });
 
         renderTabs();
-        renderTabla();
+        renderContenido();
       } catch (err) {
-        document.getElementById("badge-fecha").textContent = "Esperando primera carga";
-        estado.className = "rounded-2xl border border-amber-200 bg-amber-50 text-amber-800 p-4 text-sm";
-        estado.innerHTML = `<strong>Falta la primera actualización automática:</strong> Todavía no existe <code>data/bcra_data.json</code>. Cuando termine el robot en la pestaña <em>Actions</em> de GitHub, recargá esta página y se van a cargar todos los bancos solos.`;
+        document.getElementById("badge-fecha").textContent = "Sin datos";
+        estado.className = "rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 p-4 text-sm";
+        estado.textContent = "Todavía no se cargó data/bcra_data.json. Revisá que el robot de GitHub Actions haya terminado con tilde verde y recargá la página.";
         estado.classList.remove("hidden");
         renderTabs();
-        renderTabla();
+        renderContenido();
       }
     }
-
-    document.getElementById("filtro-buscar").addEventListener("input", renderTabla);
-    document.getElementById("filtro-provincia").addEventListener("change", renderTabla);
-    document.getElementById("cerrar-comparacion").addEventListener("click", () => {
-      seleccionados = [];
-      actualizarPanelComparacion();
-      renderTabla();
-    });
-    document.getElementById("btn-limpiar-comparacion").addEventListener("click", () => {
-      document.getElementById("panel-comparacion").scrollIntoView({ behavior: "smooth" });
-    });
 
     cargarDatos();
   </script>
