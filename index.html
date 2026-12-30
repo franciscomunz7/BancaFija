@@ -8,17 +8,18 @@
   <link rel="icon" type="image/png" href="assets/logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
+  <script>
+    (function(){try{if(localStorage.getItem("bf_theme")==="light"){document.documentElement.classList.add("theme-light");}}catch(e){}})();
+  </script>
 </head>
 <body data-page="comparador">
 
   <!-- Header -->
   <header class="bf-header">
     <div class="container bf-header-inner">
-      <a href="index.html" class="bf-brand" aria-label="BancaFija — Ir al comparador">
-        <img src="assets/logo.png" alt="BancaFija" class="bf-brand-logo" />
-      </a>
+      <a href="index.html" class="brand-wordmark" aria-label="BancaFija — Ir al comparador">Banca<span class="brand-accent">F</span>ija</a>
 
       <nav class="bf-nav" aria-label="Navegación principal">
         <a href="index.html" class="bf-nav-link is-active" aria-current="page">Comparador</a>
@@ -28,7 +29,11 @@
       </nav>
 
       <div class="bf-header-meta">
-        <span id="badge-fecha" class="bf-date-badge tabular-nums">Actualizando...</span>
+        <span id="badge-fecha" class="bf-date-badge tabular-nums">—</span>
+        <button id="btn-theme" type="button" class="bf-theme-btn" aria-label="Cambiar entre modo claro y oscuro" title="Cambiar tema">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
       </div>
     </div>
   </header>

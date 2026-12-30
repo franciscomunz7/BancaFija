@@ -9,6 +9,7 @@
     DOLAR_CACHE_KEY: "bf_dolar_cache_v1",
     DOLAR_CACHE_TTL_MS: 3 * 60 * 1000,
     VIEW_STORAGE_KEY: "bf_view_mode",
+    THEME_STORAGE_KEY: "bf_theme",
     PAGE_SIZE: 60,
     MAX_COMPARE: 3,
 

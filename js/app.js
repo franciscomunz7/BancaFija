@@ -1491,17 +1491,91 @@
     });
   }
 
+  function initTheme() {
+    const btn = document.getElementById("btn-theme");
+    const key = BF.CONFIG.THEME_STORAGE_KEY || "bf_theme";
+
+    const applyTheme = (isLight) => {
+      document.documentElement.classList.toggle("theme-light", isLight);
+      if (btn) {
+        btn.setAttribute("aria-pressed", String(isLight));
+        btn.setAttribute("title", isLight ? "Cambiar a modo oscuro" : "Cambiar a modo claro");
+      }
+    };
+
+    let saved = "dark";
+    try {
+      saved = localStorage.getItem(key) || "dark";
+    } catch {
+      saved = "dark";
+    }
+    applyTheme(saved === "light");
+
+    btn?.addEventListener("click", () => {
+      const nextIsLight = !document.documentElement.classList.contains("theme-light");
+      applyTheme(nextIsLight);
+      try {
+        localStorage.setItem(key, nextIsLight ? "light" : "dark");
+      } catch {
+        // Ignora errores de almacenamiento local
+      }
+    });
+  }
+
   function initContactoPage() {
-    const nextInput = document.getElementById("contact-next");
+    const form = document.getElementById("contact-form");
+    const submitBtn = document.getElementById("contact-submit");
     const successBox = document.getElementById("contact-success");
-    if (nextInput) {
-      const baseUrl = window.location.href.split("?")[0];
-      nextInput.value = `${baseUrl}?enviado=1`;
-    }
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("enviado") === "1" && successBox) {
-      successBox.hidden = false;
-    }
+    const errorBox = document.getElementById("contact-error");
+    if (!form) return;
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (successBox) successBox.hidden = true;
+      if (errorBox) {
+        errorBox.hidden = true;
+        errorBox.textContent = "";
+      }
+
+      const prevText = submitBtn ? submitBtn.textContent : "Enviar consulta";
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Enviando...";
+      }
+
+      try {
+        const formData = new FormData(form);
+        const res = await fetch(form.action, {
+          method: "POST",
+          body: formData,
+          headers: { Accept: "application/json" }
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok && data.success) {
+          if (successBox) successBox.hidden = false;
+          form.reset();
+        } else {
+          if (errorBox) {
+            errorBox.textContent =
+              data.message ||
+              "No se pudo enviar la consulta en este momento. Podés escribirnos directamente a francomunz777@gmail.com.";
+            errorBox.hidden = false;
+          }
+        }
+      } catch {
+        if (errorBox) {
+          errorBox.textContent =
+            "Error de conexión al enviar el formulario. Podés escribirnos directamente a francomunz777@gmail.com.";
+          errorBox.hidden = false;
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = prevText;
+        }
+      }
+    });
   }
 
   // =========================================================================
@@ -1516,12 +1590,12 @@
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       dataGlobal = await res.json();
       const fecha = dataGlobal?.meta?.actualizado_fecha || "s/d";
-      if (badgeFecha) badgeFecha.textContent = `BCRA · ${fecha}`;
+      if (badgeFecha) badgeFecha.textContent = fecha;
       if (footerFecha) footerFecha.textContent = `BCRA · Actualizado: ${fecha}`;
       if (legalUpdated) legalUpdated.textContent = fecha;
       return true;
     } catch {
-      if (badgeFecha) badgeFecha.textContent = "Sin conexión BCRA";
+      if (badgeFecha) badgeFecha.textContent = "—";
       if (footerFecha) footerFecha.textContent = "BCRA · Actualizado: —";
       return false;
     }
@@ -1529,6 +1603,7 @@
 
   async function init() {
     const page = document.body?.dataset?.page || "comparador";
+    initTheme();
     BF.initTicker();
 
     const ok = await loadBcraData();
