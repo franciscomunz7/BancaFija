@@ -7,10 +7,6 @@
   --bc-border-dark: rgba(148, 163, 184, 0.16);
   --bc-accent-steel: #60a5fa;
   --bc-accent-emerald: #34d399;
-  --bc-logo-bg-light: #f8fafc;
-  --bc-logo-border-light: rgba(15, 23, 42, 0.14);
-  --bc-logo-bg-dark: #eef2f6;
-  --bc-logo-border-dark: rgba(226, 232, 240, 0.28);
   --bc-glow-dark: radial-gradient(65% 42% at 50% 0%, rgba(71, 85, 105, 0.22), rgba(10, 13, 18, 0) 72%);
   --bc-glow-light: radial-gradient(65% 42% at 50% 0%, rgba(148, 163, 184, 0.2), rgba(241, 245, 249, 0) 72%);
 }
@@ -35,12 +31,11 @@ html.dark body {
   background-image: var(--bc-glow-dark);
 }
 
-/* Números tabulares para alinear tasas, precios y montos en columna */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Superficie refinada grafito / gris pizarra para tarjetas en modo oscuro */
+/* Superficie refinada grafito / gris pizarra para tarjetas */
 .bc-card {
   background-color: #ffffff;
   border: 1px solid rgba(15, 23, 42, 0.09);
@@ -53,69 +48,69 @@ html.dark .bc-card {
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.025) inset, 0 8px 24px -16px rgba(0, 0, 0, 0.65);
 }
 
-/* Contenedor del logo principal (assets/Logo.png)
-   Logo.png es 2048x2048 transparente con trazo pizarra/oscuro y texto "BancaCheck"
-   en el área central (1328x976px). El fondo claro sutil mantiene máxima legibilidad
-   tanto en modo oscuro como en modo claro. */
-.brand-logo-frame {
-  width: 80px;
-  height: 52px;
-  border-radius: 12px;
+/* =====================================================================
+   Logo principal (assets/Logo.png) integrado sin caja blanca pegada
+   En modo oscuro se invierte la luminancia conservando el matiz frío
+   pizarra/hielo y manteniendo el fondo 100% transparente.
+   ===================================================================== */
+.brand-logo-wrap {
+  width: 68px;
+  height: 44px;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background-color: var(--bc-logo-bg-light);
-  border: 1px solid var(--bc-logo-border-light);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-}
-
-html.dark .brand-logo-frame {
-  background-color: var(--bc-logo-bg-dark);
-  border-color: var(--bc-logo-border-dark);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.75);
-}
-
-.group:hover .brand-logo-frame {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
-}
-
-html.dark .group:hover .brand-logo-frame {
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .brand-logo-img {
-  width: 98px;
-  height: 98px;
+  width: 96px;
+  height: 96px;
   max-width: none;
   object-fit: contain;
   display: block;
   user-select: none;
   -webkit-user-drag: none;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+html.dark .brand-logo-img {
+  filter: invert(0.92) hue-rotate(180deg) brightness(1.06) contrast(1.06);
+}
+
+.group:hover .brand-logo-img {
+  transform: scale(1.04);
 }
 
 @media (max-width: 480px) {
-  .brand-logo-frame {
-    width: 68px;
-    height: 46px;
-    border-radius: 10px;
+  .brand-logo-wrap {
+    width: 58px;
+    height: 38px;
   }
 
   .brand-logo-img {
-    width: 84px;
-    height: 84px;
+    width: 82px;
+    height: 82px;
   }
 }
 
 /* =====================================================================
-   Panel vertical animado "Dólar Hoy" (auto-scroll infinito hacia arriba)
+   Barra horizontal fina "Dólar Hoy" (bucle continuo derecha -> izquierda)
    ===================================================================== */
+.dolar-bar {
+  border-bottom: 1px solid rgba(15, 23, 42, 0.09);
+  background-color: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(8px);
+}
+
+html.dark .dolar-bar {
+  border-bottom-color: rgba(148, 163, 184, 0.14);
+  background-color: #0e131b;
+}
+
 .dolar-live-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 9999px;
   background-color: #10b981;
   box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
@@ -131,101 +126,77 @@ html.dark .group:hover .brand-logo-frame {
 
 @keyframes dolar-pulse {
   0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
-  70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+  70% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); }
   100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
 }
 
-.dolar-viewport {
+.dolar-ticker-viewport {
   position: relative;
-  height: 196px;
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 11%, #000 89%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 11%, #000 89%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 3%, #000 97%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 3%, #000 97%, transparent 100%);
 }
 
-.dolar-track {
+.dolar-ticker-track {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  width: max-content;
   will-change: transform;
-  animation: dolar-scroll-up 24s linear infinite;
+  animation: dolar-marquee-left 36s linear infinite;
 }
 
-.dolar-viewport:hover .dolar-track,
-.dolar-viewport:focus-within .dolar-track {
+.dolar-ticker-viewport:hover .dolar-ticker-track,
+.dolar-ticker-viewport:focus-within .dolar-ticker-track {
   animation-play-state: paused;
 }
 
-@keyframes dolar-scroll-up {
+@keyframes dolar-marquee-left {
   from {
-    transform: translateY(0);
+    transform: translateX(0);
   }
   to {
-    transform: translateY(-50%);
+    transform: translateX(-50%);
   }
 }
 
-/* Estado expandido (todos fijos y sin duplicados) */
-.dolar-viewport.is-expanded {
-  height: auto;
-  max-height: none;
-  overflow: visible;
-  -webkit-mask-image: none;
-  mask-image: none;
-}
-
-.dolar-viewport.is-expanded .dolar-track {
-  animation: none;
-  transform: none;
-}
-
-.dolar-viewport.is-expanded .dolar-copy-dup {
-  display: none;
-}
-
-.dolar-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr) minmax(0, 0.9fr);
+.dolar-ticker-group {
+  display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.55rem 0.95rem;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-  transition: background-color 0.15s ease;
+  gap: 1.5rem;
+  padding-right: 1.5rem;
 }
 
-.dolar-row:hover {
-  background-color: rgba(148, 163, 184, 0.08);
+.dolar-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+  font-size: 0.72rem;
+  line-height: 1;
 }
 
-html.dark .dolar-row {
-  border-bottom-color: rgba(148, 163, 184, 0.11);
+.dolar-chip-sep {
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background-color: rgba(148, 163, 184, 0.45);
+  margin-left: 0.4rem;
 }
 
-html.dark .dolar-row:hover {
-  background-color: rgba(148, 163, 184, 0.07);
-}
-
-.dolar-list-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr) minmax(0, 0.9fr);
-  gap: 0.5rem;
-  padding: 0.4rem 0.95rem;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
-}
-
-/* Respeto por usuarios con reducción de movimiento */
 @media (prefers-reduced-motion: reduce) {
-  .dolar-viewport {
-    height: auto;
-    overflow: visible;
+  .dolar-ticker-viewport {
+    overflow-x: auto;
     -webkit-mask-image: none;
     mask-image: none;
   }
 
-  .dolar-track {
+  .dolar-ticker-track {
     animation: none;
   }
 
-  .dolar-copy-dup {
+  .dolar-ticker-dup {
     display: none;
   }
 
@@ -234,7 +205,9 @@ html.dark .dolar-row:hover {
   }
 }
 
-/* Etiquetas humanas automáticas ("Mejor tasa", "Sin mantenimiento", "Más económico", etc.) */
+/* =====================================================================
+   Etiquetas humanas automáticas ("Mejor tasa", "Sin mantenimiento", etc.)
+   ===================================================================== */
 .bc-badge {
   display: inline-flex;
   align-items: center;
@@ -285,7 +258,6 @@ html.dark .bc-badge--slate {
   border-color: rgba(148, 163, 184, 0.22);
 }
 
-/* Valores positivos y tasas destacadas */
 .bc-val-positive {
   color: #047857;
 }
@@ -302,7 +274,61 @@ html.dark .bc-val-steel {
   color: #93c5fd;
 }
 
-/* Avatar de banco (logo desde assets/bancos/ o monograma de iniciales como respaldo) */
+/* =====================================================================
+   Botón compacto "+ Comparar" / "✓ En comparador"
+   ===================================================================== */
+.btn-compare {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28rem;
+  padding: 0.34rem 0.68rem;
+  border-radius: 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  border: 1px solid rgba(100, 116, 139, 0.32);
+  background-color: transparent;
+  color: #334155;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+  cursor: pointer;
+}
+
+.btn-compare:hover {
+  background-color: rgba(15, 23, 42, 0.06);
+  border-color: rgba(15, 23, 42, 0.45);
+  color: #0f172a;
+}
+
+html.dark .btn-compare {
+  border-color: rgba(148, 163, 184, 0.26);
+  background-color: rgba(255, 255, 255, 0.02);
+  color: #cbd5e1;
+}
+
+html.dark .btn-compare:hover {
+  background-color: rgba(96, 165, 250, 0.12);
+  border-color: rgba(96, 165, 250, 0.45);
+  color: #f1f5f9;
+}
+
+.btn-compare.is-selected {
+  background-color: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #047857;
+}
+
+html.dark .btn-compare.is-selected {
+  background-color: rgba(52, 211, 153, 0.14);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+}
+
+/* =====================================================================
+   Logos reales de bancos (contenedor cuadrado redondeado fondo blanco suave)
+   + monogramas con color institucional como respaldo
+   ===================================================================== */
 .bank-avatar {
   position: relative;
   display: inline-flex;
@@ -310,42 +336,37 @@ html.dark .bc-val-steel {
   justify-content: center;
   overflow: hidden;
   flex-shrink: 0;
-  border-radius: 0.55rem;
+  border-radius: 0.6rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  background-color: #e2e8f0;
-  color: #1e293b;
-  border: 1px solid rgba(100, 116, 139, 0.22);
-}
-
-html.dark .bank-avatar {
-  background-color: #1c2432;
-  color: #e2e8f0;
-  border-color: rgba(148, 163, 184, 0.2);
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
 }
 
 .bank-avatar--sm {
-  width: 1.9rem;
-  height: 1.9rem;
-  font-size: 0.64rem;
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.66rem;
 }
 
 .bank-avatar--md {
-  width: 2.15rem;
-  height: 2.15rem;
-  font-size: 0.72rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 0.74rem;
 }
 
 .bank-avatar--lg {
-  width: 3.5rem;
-  height: 3.5rem;
+  width: 3.75rem;
+  height: 3.75rem;
   border-radius: 1rem;
-  font-size: 1.15rem;
+  font-size: 1.2rem;
 }
 
+/* Cuando carga el logo oficial, usa fondo blanco suave para nitidez en modo oscuro */
 .bank-avatar.has-logo {
-  background-color: #f8fafc;
-  border-color: rgba(148, 163, 184, 0.35);
+  background-color: #f8fafc !important;
+  border-color: rgba(226, 232, 240, 0.5);
 }
 
 .bank-avatar-img {
@@ -354,9 +375,13 @@ html.dark .bank-avatar {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  padding: 2px;
+  padding: 4px;
   opacity: 0;
   transition: opacity 0.18s ease;
+}
+
+.bank-avatar--lg .bank-avatar-img {
+  padding: 8px;
 }
 
 .bank-avatar.has-logo .bank-avatar-img {
@@ -367,9 +392,15 @@ html.dark .bank-avatar {
   opacity: 0;
 }
 
-.bank-avatar--lg .bank-avatar-img {
-  padding: 5px;
-}
+/* Paleta institucional sobria para monogramas sin logo */
+.mono-0 { background: linear-gradient(135deg, #1e3a5f, #274c77); }
+.mono-1 { background: linear-gradient(135deg, #1f4e4a, #2c6e68); }
+.mono-2 { background: linear-gradient(135deg, #334155, #475569); }
+.mono-3 { background: linear-gradient(135deg, #3b3556, #524a75); }
+.mono-4 { background: linear-gradient(135deg, #4a3728, #6b4f3a); }
+.mono-5 { background: linear-gradient(135deg, #4f2a35, #703c4c); }
+.mono-6 { background: linear-gradient(135deg, #214034, #2f5c4a); }
+.mono-7 { background: linear-gradient(135deg, #2c354c, #404e70); }
 
 /* Pestañas siempre visibles en múltiples filas sin recorte horizontal */
 #tabs {
@@ -379,7 +410,7 @@ html.dark .bank-avatar {
   overflow: visible;
 }
 
-/* Scrollbars sutiles acordes a la paleta grafito/pizarra */
+/* Scrollbars sutiles */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -398,7 +429,7 @@ html.dark .bank-avatar {
   background-color: rgba(148, 163, 184, 0.5);
 }
 
-/* Transición suave de notificaciones toast */
+/* Toast */
 .bc-toast {
   transition: opacity 0.2s ease, transform 0.2s ease;
 }
@@ -409,7 +440,7 @@ html.dark .bank-avatar {
   pointer-events: none;
 }
 
-/* Enfoque accesible consistente */
+/* Enfoque accesible */
 button:focus-visible,
 input:focus-visible,
 select:focus-visible {

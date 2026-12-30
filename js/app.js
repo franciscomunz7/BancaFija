@@ -43,7 +43,7 @@
     }
   };
 
-  // Oculta códigos técnicos internos y campos burocráticos poco útiles para comparar rápido
+  // Oculta códigos técnicos internos y campos burocráticos poco útiles
   const HIDDEN_KEYS_REGEX = /^(codigo|cod_|id$|id_|codigoentidad|codigoproducto|masinformacion$|nombrecorto$)/i;
   const BUREAUCRATIC_KEYS_REGEX = /^(antiguedadLaboralMinimaMeses|edadMaximaSolicitada|relacionCuotaIngreso|relacionMontoTasacion|cargoMaximoCancelacionAnticipada)$/i;
 
@@ -79,7 +79,6 @@
     __pf_est: "Ganancia est."
   };
 
-  // Columnas principales priorizadas por categoría (menos ruido, decisión más rápida)
   const SECTION_PRIORITY_COLS = {
     cajas_ahorro: [
       "descripcionEntidad",
@@ -140,65 +139,174 @@
     ]
   };
 
-  // Aliases ordenados para encontrar logos en assets/bancos/ por nombre comercial
-  const BANK_LOGO_ALIASES = [
-    { re: /industrial and commercial bank of china|\bicbc\b/i, slug: "icbc" },
-    { re: /banco de galicia|\bgalicia\b/i, slug: "galicia" },
-    { re: /banco de la nacion|\bnacion argentina\b/i, slug: "nacion" },
-    { re: /banco de la provincia de buenos aires|\bbapro\b/i, slug: "provincia" },
-    { re: /banco de la ciudad de buenos aires|\bbanco ciudad\b/i, slug: "ciudad" },
-    { re: /santander consumer/i, slug: "santander-consumer" },
-    { re: /\bsantander\b/i, slug: "santander" },
-    { re: /\bbbva\b/i, slug: "bbva" },
-    { re: /macro solutions/i, slug: "macro-solutions" },
-    { re: /banco macro|\bmacro\b/i, slug: "macro" },
-    { re: /hipotecario/i, slug: "hipotecario" },
-    { re: /credicoop/i, slug: "credicoop" },
-    { re: /supervielle/i, slug: "supervielle" },
-    { re: /patagonia/i, slug: "patagonia" },
-    { re: /comafi/i, slug: "comafi" },
-    { re: /brubank/i, slug: "brubank" },
-    { re: /\buala\b/i, slug: "uala" },
-    { re: /naranja digital|tarjeta naranja|naranja x/i, slug: "naranjax" },
-    { re: /banco industrial|\bbind\b/i, slug: "bind" },
-    { re: /banco bica|\bbica\b/i, slug: "bica" },
-    { re: /banco columbia/i, slug: "columbia" },
-    { re: /banco de cordoba|bancor/i, slug: "bancor" },
-    { re: /banco de santa fe/i, slug: "santa-fe" },
-    { re: /banco de san juan/i, slug: "san-juan" },
-    { re: /banco de entre rios/i, slug: "entre-rios" },
-    { re: /banco de santa cruz/i, slug: "santa-cruz" },
-    { re: /banco de corrientes/i, slug: "corrientes" },
-    { re: /banco del chubut/i, slug: "chubut" },
-    { re: /banco de la pampa/i, slug: "la-pampa" },
-    { re: /banco provincia del neuquen|\bbpn\b/i, slug: "bpn" },
-    { re: /banco roela/i, slug: "roela" },
-    { re: /banco piano/i, slug: "piano" },
-    { re: /banco mariva/i, slug: "mariva" },
-    { re: /banco meridian/i, slug: "meridian" },
-    { re: /banco julio/i, slug: "julio" },
-    { re: /banco saenz/i, slug: "saenz" },
-    { re: /banco cmf/i, slug: "cmf" },
-    { re: /banco dino/i, slug: "dino" },
-    { re: /banco coinag/i, slug: "coinag" },
-    { re: /banco del sol/i, slug: "del-sol" },
-    { re: /banco voii/i, slug: "voii" },
-    { re: /rebabank|\breba\b/i, slug: "reba" },
-    { re: /wilobank/i, slug: "wilobank" },
-    { re: /mercado pago/i, slug: "mercadopago" },
-    { re: /hsbc/i, slug: "hsbc" },
-    { re: /citibank/i, slug: "citi" },
-    { re: /american express/i, slug: "amex" }
+  // Opcional: si agregás SVGs/PNGs propios en assets/bancos/, registralos acá
+  // (ej: galicia: "assets/bancos/galicia.svg") para usarlos antes que el favicon.
+  const LOCAL_BANK_LOGOS = {};
+
+  // Diccionario de dominios verificados (200 OK en Google Favicons) para bancos y billeteras de Argentina
+  // Las coincidencias más específicas van primero para evitar falsos positivos.
+  const BANK_LOGO_DOMAINS = [
+    { re: /industrial and commercial bank of china|\bicbc\b/i, key: "icbc", domain: "icbc.com" },
+    { re: /banco de galicia|\bgalicia\b/i, key: "galicia", domain: "galicia.ar" },
+    { re: /banco de la nacion|\bnacion argentina\b/i, key: "nacion", domain: "bna.com.ar" },
+    { re: /banco de la provincia de buenos aires|\bbapro\b/i, key: "provincia", domain: "bancoprovincia.com.ar" },
+    { re: /banco de la ciudad de buenos aires|\bbanco ciudad\b/i, key: "ciudad", domain: "bancociudad.com.ar" },
+    { re: /\bsantander\b/i, key: "santander", domain: "santander.com.ar" },
+    { re: /\bbbva\b/i, key: "bbva", domain: "bbva.com.ar" },
+    { re: /\bmacro\b/i, key: "macro", domain: "macro.com.ar" },
+    { re: /\bhsbc\b/i, key: "hsbc", domain: "hsbc.com" },
+    { re: /\bpatagonia\b/i, key: "patagonia", domain: "www.bancopatagonia.com.ar" },
+    { re: /\bsupervielle\b/i, key: "supervielle", domain: "www.supervielle.com.ar" },
+    { re: /\bcredicoop\b/i, key: "credicoop", domain: "credicoop.coop" },
+    { re: /\bhipotecario\b/i, key: "hipotecario", domain: "hipotecario.com.ar" },
+    { re: /\bcomafi\b/i, key: "comafi", domain: "www.comafi.com.ar" },
+    { re: /\bitau\b/i, key: "itau", domain: "itau.com.br" },
+    { re: /banco piano/i, key: "piano", domain: "www.bancopiano.com.ar" },
+    { re: /banco roela/i, key: "roela", domain: "bancoroela.com.ar" },
+    { re: /banco voii/i, key: "voii", domain: "voii.com.ar" },
+    { re: /\bbrubank\b/i, key: "brubank", domain: "brubank.com" },
+    { re: /\buala\b/i, key: "uala", domain: "uala.com.ar" },
+    { re: /naranja digital|tarjeta naranja|naranja x/i, key: "naranjax", domain: "naranjax.com" },
+    { re: /\breba\b|rebabank/i, key: "reba", domain: "www.reba.com.ar" },
+    { re: /mercado\s?pago|mercadolibre/i, key: "mercadopago", domain: "mercadopago.com.ar" },
+    { re: /\bwilobank\b/i, key: "wilobank", domain: "wilobank.com" },
+    { re: /banco bica|\bbica\b/i, key: "bica", domain: "bancobica.com.ar" },
+    { re: /provincia de cordoba|bancor/i, key: "bancor", domain: "bancor.com.ar" },
+    { re: /provincia del neuquen|\bbpn\b/i, key: "bpn", domain: "bpn.com.ar" },
+    { re: /banco de la pampa/i, key: "la-pampa", domain: "bancodelapampa.com.ar" },
+    { re: /banco de santa fe/i, key: "santa-fe", domain: "bancosantafe.com.ar" },
+    { re: /banco de entre rios/i, key: "entre-rios", domain: "bancoentrerios.com.ar" },
+    { re: /banco de san juan/i, key: "san-juan", domain: "bancosanjuan.com" },
+    { re: /banco de santa cruz/i, key: "santa-cruz", domain: "bancosantacruz.com" },
+    { re: /banco de corrientes/i, key: "corrientes", domain: "bancodecorrientes.com.ar" },
+    { re: /banco del chubut/i, key: "chubut", domain: "bancochubut.com.ar" },
+    { re: /banco rioja/i, key: "rioja", domain: "bancorioja.com.ar" },
+    { re: /tierra del fuego/i, key: "btf", domain: "btf.com.ar" },
+    { re: /banco del sol/i, key: "del-sol", domain: "bancodelsol.com" },
+    { re: /banco coinag/i, key: "coinag", domain: "bancocoinag.com" },
+    { re: /banco mariva/i, key: "mariva", domain: "mariva.com.ar" },
+    { re: /banco meridian/i, key: "meridian", domain: "bancomeridian.com.ar" },
+    { re: /banco saenz/i, key: "saenz", domain: "bancosaenz.com.ar" },
+    { re: /banco dino/i, key: "dino", domain: "bancodino.com.ar" },
+    { re: /banco de comercio/i, key: "comercio", domain: "bancodecomercio.com.ar" },
+    { re: /carrefour/i, key: "carrefour", domain: "carrefour.com.ar" },
+    { re: /american express/i, key: "amex", domain: "americanexpress.com" },
+    { re: /citibank/i, key: "citi", domain: "citibank.com" }
   ];
 
-  const BANK_LOGO_DIR = "assets/bancos";
-  const BANK_LOGO_EXTENSIONS = ["png", "webp", "svg"];
+  // Reglas ordenadas para separar nombres de productos pegados en mayúsculas desde el BCRA
+  const JAMMED_PRODUCT_TOKENS = [
+    ["PLAZOFIJO", "Plazo Fijo "],
+    ["AJUSTABLEPOR", "Ajustable por "],
+    ["PRECANCELABLE", "Precancelable "],
+    ["INSTRANSFERIBLE", "Intransferible "],
+    ["INTRANSFERIBLE", "Intransferible "],
+    ["TRANSFERIBLE", "Transferible "],
+    ["INTRANSF", "Intransferible "],
+    ["TRADICIONAL", "Tradicional "],
+    ["ELECTRONICO", "Electrónico "],
+    ["PRESTAMOPERSONAL", "Préstamo Personal "],
+    ["PRESTAMOSHIPOTECARIOS", "Préstamos Hipotecarios "],
+    ["PRESTAMOHIPOTECARIO", "Préstamo Hipotecario "],
+    ["PRESTAMOPRENDARIO", "Préstamo Prendario "],
+    ["PRESTAMOS", "Préstamos "],
+    ["PRESTAMO", "Préstamo "],
+    ["HIPOTECARIOS", "Hipotecarios "],
+    ["HIPOTECARIO", "Hipotecario "],
+    ["PRENDARIOS", "Prendarios "],
+    ["PRENDARIO", "Prendario "],
+    ["CAJADEAHORRO", "Caja de Ahorro "],
+    ["TARJETADECREDITO", "Tarjeta de Crédito "],
+    ["TARJETA", "Tarjeta "],
+    ["MASTERCARD", "Mastercard "],
+    ["INTERNACIONAL", "Internacional "],
+    ["REQUIRENTE", "Requirente "],
+    ["PERSONAHUMANA", "Persona Humana "],
+    ["PHUMANA", "Persona Humana "],
+    ["PJURIDICAS", "Personas Jurídicas "],
+    ["PHY", "PH y "],
+    ["EFECTIVO", "Efectivo "],
+    ["DOLARES", "Dólares "],
+    ["DOLAR", "Dólar "],
+    ["PESOS", "Pesos "],
+    ["MAXIMO", "Máximo "],
+    ["MINIMO", "Mínimo "],
+    ["EMINENT", "Eminent "],
+    ["PLATINUM", "Platinum "],
+    ["SIGNATURE", "Signature "],
+    ["BLACK", "Black "],
+    ["GOLD", "Gold "],
+    ["CLASSICO", "Clásico "],
+    ["CLASICO", "Clásico "],
+    ["DIGITAL", "Digital "],
+    ["SPECIAL", "Special "],
+    ["ESPECIAL", "Especial "],
+    ["COMERCIO", "Comercio "],
+    ["ACREDCTAVTO", "Acred. Cta. Vto. "],
+    ["HASTA", "hasta "],
+    ["WEB", "Web "],
+    ["UVA", "UVA "],
+    ["BMV", "BMV "]
+  ];
 
-  const logoResolutionCache = new Map();
+  const ACRONYMS_UPPER = new Set([
+    "UVA", "UVAS", "PYME", "CABA", "USD", "U$S", "BNA", "BBVA", "ICBC", "HSBC",
+    "PF", "BMV", "TNA", "TEA", "CFT", "PH", "PJ", "RI", "CA", "CC", "II", "III",
+    "IV", "KM", "BPN", "BCRA", "ANSES", "AFIP", "VIP", "QR"
+  ]);
+
+  const LOWER_WORDS = new Set([
+    "de", "del", "la", "las", "el", "los", "en", "por", "para", "con", "sin",
+    "y", "o", "a", "al", "e", "u"
+  ]);
+
+  const WORD_FIXES = {
+    prestamo: "Préstamo",
+    prestamos: "Préstamos",
+    credito: "Crédito",
+    creditos: "Créditos",
+    adquisicion: "Adquisición",
+    construccion: "Construcción",
+    refaccion: "Refacción",
+    acreditacion: "Acreditación",
+    amortizacion: "Amortización",
+    garantia: "Garantía",
+    unica: "única",
+    dolares: "Dólares",
+    dolar: "Dólar",
+    maximo: "Máximo",
+    minimo: "Mínimo",
+    electronico: "Electrónico",
+    clasico: "Clásico",
+    linea: "Línea",
+    pension: "Pensión",
+    jubilacion: "Jubilación",
+    jubilados: "Jubilados",
+    termino: "Término",
+    nomina: "Nómina",
+    vehiculo: "Vehículo",
+    automotor: "Automotor",
+    automotores: "Automotores",
+    campana: "Campaña",
+    inscripcion: "Inscripción",
+    relacion: "Relación",
+    comision: "Comisión",
+    renovacion: "Renovación",
+    administracion: "Administración",
+    financiacion: "Financiación",
+    vivinda: "Vivienda",
+    intranferibles: "Intransferibles",
+    instransferible: "Intransferible",
+    "0km": "0 km"
+  };
+
+  const failedLogoUrls = new Set();
   const rowIdMap = new WeakMap();
   let nextRowSeq = 1;
 
   let dataGlobal = null;
+  let dolarItemsGlobal = [];
+  let dolarLatestText = "";
   let seccionActiva = "plazos_fijos";
   let vistaActiva = "table";
   let sortCol = null;
@@ -209,7 +317,6 @@
   let toastTimer = null;
   let pfMonto = 100000;
   let pfDias = 30;
-  let dolarExpanded = false;
 
   function escapeHtml(value) {
     return String(value)
@@ -225,6 +332,60 @@
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .trim();
+  }
+
+  function formatProductName(raw) {
+    if (raw === null || raw === undefined) return "";
+    let s = String(raw).trim();
+    if (!s) return "";
+
+    // Quita prefijos técnicos del BCRA (ej. "000D", "0D", "D80 ")
+    s = s.replace(/^0+D\s*/i, "").replace(/^D\d{2}\s+/i, "");
+
+    // Si hay palabras largas pegadas en mayúsculas, aplica separación legible
+    const hasLongJammed = /[A-ZÁÉÍÓÚÑ]{11,}/.test(s);
+    if (hasLongJammed) {
+      let upper = s.toUpperCase();
+      // Evita duplicar si ya está separado
+      for (const [token, replacement] of JAMMED_PRODUCT_TOKENS) {
+        if (upper.includes(token)) {
+          upper = upper.split(token).join(` ${replacement}`);
+        }
+      }
+      // Separa letras pegadas a números (ej. HASTA10000000 -> HASTA 10000000)
+      upper = upper.replace(/([A-ZÁÉÍÓÚÑ])(\d{2,})/g, "$1 $2");
+      s = upper;
+    }
+
+    s = s.replace(/\s+/g, " ").trim();
+
+    // Formatea a Title Case respetando acrónimos, conectores y tildes
+    const words = s.split(" ").filter(Boolean);
+    return words
+      .map((word, idx) => {
+        const clean = word.replace(/[.,;:]+$/g, "");
+        const trail = word.slice(clean.length);
+        const upper = clean.toUpperCase();
+        const lower = clean.toLowerCase();
+
+        if (ACRONYMS_UPPER.has(upper)) {
+          return upper + trail;
+        }
+        if (Object.prototype.hasOwnProperty.call(WORD_FIXES, lower)) {
+          const fixed = WORD_FIXES[lower];
+          if (idx === 0) return fixed.charAt(0).toUpperCase() + fixed.slice(1) + trail;
+          return fixed + trail;
+        }
+        if (idx > 0 && LOWER_WORDS.has(lower)) {
+          return lower + trail;
+        }
+        // Si es código numérico o contiene "/" mantené formato limpio
+        if (/^\d/.test(clean) || /^c\/|^s\//i.test(clean)) {
+          return lower + trail;
+        }
+        return lower.charAt(0).toUpperCase() + lower.slice(1) + trail;
+      })
+      .join(" ");
   }
 
   function fmtKey(k) {
@@ -319,6 +480,10 @@
   function fmtVal(v, key) {
     if (v === null || v === undefined || v === "") return "—";
 
+    if (key === "nombreCompleto") {
+      return escapeHtml(formatProductName(v));
+    }
+
     if (key === "territorioValidez" && /^\d+$/.test(String(v).trim())) {
       return "—";
     }
@@ -383,7 +548,7 @@
 
   function getProductTitle(row) {
     if (row.nombreCompleto && String(row.nombreCompleto).trim()) {
-      return String(row.nombreCompleto).trim();
+      return formatProductName(row.nombreCompleto);
     }
     if (row.segmento && String(row.segmento).trim()) {
       return String(row.segmento).trim();
@@ -395,7 +560,7 @@
     return (
       normalizeText(name)
         .replace(
-          /\b(banco|de|la|el|los|las|del|y|sa|sau|sociedad|anonima|cooperativo|limitado|argentina)\b/gi,
+          /\b(banco|de|la|el|los|las|del|y|sa|sau|sociedad|anonima|cooperativo|limitado|limitada|ltda|argentina|asociacion|mutual)\b/gi,
           " "
         )
         .trim()
@@ -408,130 +573,76 @@
     );
   }
 
-  function slugifyBankName(name) {
-    return normalizeText(name)
-      .toLowerCase()
-      .replace(/\b(s\.?\s?a\.?\s?u?\.?|sociedad anonima|cooperativo limitado|limitada|ltda\.?)\b/g, " ")
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .replace(/-{2,}/g, "-");
+  function getMonogramTone(bankName) {
+    const s = normalizeText(bankName).toLowerCase();
+    let hash = 0;
+    for (let i = 0; i < s.length; i++) {
+      hash = (hash * 31 + s.charCodeAt(i)) >>> 0;
+    }
+    return `mono-${hash % 8}`;
   }
 
-  function getBankLogoCandidates(bankName) {
+  function getBankLogoUrl(bankName) {
     const normalized = normalizeText(bankName).toLowerCase();
-    const slugs = [];
-
-    for (const alias of BANK_LOGO_ALIASES) {
-      if (alias.re.test(normalized)) {
-        if (!slugs.includes(alias.slug)) slugs.push(alias.slug);
-        break;
-      }
-    }
-
-    const fullSlug = slugifyBankName(bankName);
-    if (fullSlug && !slugs.includes(fullSlug)) {
-      slugs.push(fullSlug);
-    }
-
-    const candidates = [];
-    for (const slug of slugs) {
-      for (const ext of BANK_LOGO_EXTENSIONS) {
-        candidates.push(`${BANK_LOGO_DIR}/${slug}.${ext}`);
-      }
-    }
-    return candidates;
-  }
-
-  function applyResolvedLogo(avatarEl, logoUrl, bankName) {
-    if (!avatarEl) return;
-    if (!logoUrl) {
-      avatarEl.classList.remove("has-logo");
-      const oldImg = avatarEl.querySelector(".bank-avatar-img");
-      if (oldImg) oldImg.remove();
-      return;
-    }
-
-    let img = avatarEl.querySelector(".bank-avatar-img");
-    if (!img) {
-      img = document.createElement("img");
-      img.className = "bank-avatar-img";
-      img.alt = `Logo de ${bankName}`;
-      img.loading = "lazy";
-      img.decoding = "async";
-      avatarEl.appendChild(img);
-    }
-    if (img.getAttribute("src") !== logoUrl) {
-      img.setAttribute("src", logoUrl);
-    }
-    avatarEl.classList.add("has-logo");
-  }
-
-  function resolveBankLogo(bankName, onDone) {
-    const key = normalizeText(bankName).toLowerCase();
-    if (!key) {
-      onDone(null);
-      return;
-    }
-
-    const cached = logoResolutionCache.get(key);
-    if (cached === null || typeof cached === "string") {
-      onDone(cached);
-      return;
-    }
-    if (cached && cached.pending) {
-      cached.waiters.push(onDone);
-      return;
-    }
-
-    const entry = { pending: true, waiters: [onDone] };
-    logoResolutionCache.set(key, entry);
-
-    const candidates = getBankLogoCandidates(bankName);
-    if (!candidates.length) {
-      logoResolutionCache.set(key, null);
-      entry.waiters.forEach((fn) => fn(null));
-      return;
-    }
-
-    const finish = (url) => {
-      logoResolutionCache.set(key, url);
-      entry.waiters.forEach((fn) => fn(url));
-    };
-
-    let i = 0;
-    const tryNext = () => {
-      if (i >= candidates.length) {
-        finish(null);
-        return;
-      }
-      const candidateUrl = candidates[i++];
-      const probe = new Image();
-      probe.addEventListener("load", () => finish(candidateUrl), { once: true });
-      probe.addEventListener("error", tryNext, { once: true });
-      probe.src = candidateUrl;
-    };
-    tryNext();
-  }
-
-  function hydrateBankAvatars(rootEl) {
-    if (!rootEl) return;
-    const avatars = rootEl.querySelectorAll("[data-bank-logo]");
-    avatars.forEach((avatarEl) => {
-      const bankName = avatarEl.getAttribute("data-bank-logo") || "";
-      resolveBankLogo(bankName, (url) => {
-        if (url && avatarEl.isConnected) {
-          applyResolvedLogo(avatarEl, url, bankName);
+    for (const entry of BANK_LOGO_DOMAINS) {
+      if (entry.re.test(normalized)) {
+        if (Object.prototype.hasOwnProperty.call(LOCAL_BANK_LOGOS, entry.key)) {
+          return LOCAL_BANK_LOGOS[entry.key];
         }
-      });
-    });
+        return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(entry.domain)}&sz=64`;
+      }
+    }
+    return null;
   }
 
   function renderBankAvatarHtml(bankName, size = "sm") {
     const sizeCls =
       size === "lg" ? "bank-avatar--lg" : size === "md" ? "bank-avatar--md" : "bank-avatar--sm";
-    return `<span class="bank-avatar ${sizeCls}" data-bank-logo="${escapeHtml(bankName)}" aria-hidden="true">
+    const toneCls = getMonogramTone(bankName);
+    return `<span class="bank-avatar ${sizeCls} ${toneCls}" data-bank-logo="${escapeHtml(bankName)}" aria-hidden="true">
       <span class="bank-avatar-initials">${escapeHtml(getInitials(bankName))}</span>
     </span>`;
+  }
+
+  function hydrateBankAvatars(rootEl) {
+    if (!rootEl) return;
+    rootEl.querySelectorAll("[data-bank-logo]").forEach((avatarEl) => {
+      const bankName = avatarEl.getAttribute("data-bank-logo") || "";
+      const url = getBankLogoUrl(bankName);
+      if (!url || failedLogoUrls.has(url)) return;
+
+      let img = avatarEl.querySelector(".bank-avatar-img");
+      if (!img) {
+        img = document.createElement("img");
+        img.className = "bank-avatar-img";
+        img.alt = `Logo de ${bankName}`;
+        img.loading = "lazy";
+        img.decoding = "async";
+        img.addEventListener(
+          "load",
+          () => {
+            // Descarta favicons diminutos/vacíos y mantiene el monograma institucional
+            if (img.naturalWidth > 0 && avatarEl.isConnected) {
+              avatarEl.classList.add("has-logo");
+            }
+          },
+          { once: true }
+        );
+        img.addEventListener(
+          "error",
+          () => {
+            failedLogoUrls.add(url);
+            avatarEl.classList.remove("has-logo");
+            img.remove();
+          },
+          { once: true }
+        );
+        avatarEl.appendChild(img);
+      }
+      if (img.getAttribute("src") !== url) {
+        img.setAttribute("src", url);
+      }
+    });
   }
 
   function getVisibleKeys(obj, includeBureaucratic = false) {
@@ -545,9 +656,7 @@
   function getCols(lista, sectionId = seccionActiva) {
     if (!lista.length) return [];
     const available = new Set(getVisibleKeys(lista[0], false));
-    if (sectionId === "plazos_fijos") {
-      available.add("__pf_est");
-    }
+    if (sectionId === "plazos_fijos") available.add("__pf_est");
 
     const preferred = SECTION_PRIORITY_COLS[sectionId] || [];
     const chosen = preferred.filter((k) => available.has(k));
@@ -588,7 +697,7 @@
   }
 
   // =========================================================================
-  // Etiquetas automáticas por categoría ("Mejor tasa", "Sin mantenimiento", etc.)
+  // Etiquetas humanas automáticas por categoría
   // =========================================================================
   function computeBadgeStats(registros, sectionId = seccionActiva) {
     const stats = {
@@ -732,40 +841,78 @@
   }
 
   // =========================================================================
-  // Panel vertical animado "Dólar Hoy" (https://dolarapi.com/v1/dolares)
+  // Barra horizontal fina "Dólar Hoy" + Modal "Ver detalle"
   // =========================================================================
-  function renderDolarRowsHtml(items) {
+  function renderDolarTickerHtml(items) {
     return items
       .map((item) => {
-        const meta = item.meta;
         const compra = fmtDolarPrice(item.raw.compra);
         const venta = fmtDolarPrice(item.raw.venta);
-        const updated = fmtDolarTimestamp(item.raw.fechaActualizacion);
         return `
-          <div class="dolar-row">
-            <div class="min-w-0">
-              <div class="text-xs font-bold leading-tight truncate">${escapeHtml(meta.label)}</div>
-              <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5 tabular-nums">
-                ${escapeHtml(meta.sub)}${updated ? ` · ${escapeHtml(updated)}` : ""}
-              </div>
-            </div>
-            <div class="text-right text-xs font-semibold tabular-nums text-slate-700 dark:text-slate-300">${escapeHtml(compra)}</div>
-            <div class="text-right text-xs font-bold tabular-nums bc-val-positive">${escapeHtml(venta)}</div>
-          </div>
+          <span class="dolar-chip">
+            <strong class="font-bold text-slate-800 dark:text-slate-100">${escapeHtml(item.meta.label)}</strong>
+            <span class="tabular-nums text-slate-500 dark:text-slate-400">
+              C <span class="text-slate-700 dark:text-slate-200 font-medium">${escapeHtml(compra)}</span>
+              <span class="opacity-50 mx-0.5">/</span>
+              V <span class="bc-val-positive font-semibold">${escapeHtml(venta)}</span>
+            </span>
+            <span class="dolar-chip-sep" aria-hidden="true"></span>
+          </span>
         `;
       })
       .join("");
   }
 
+  function abrirModalDolar() {
+    const body = document.getElementById("dolar-modal-body");
+    const upd = document.getElementById("dolar-modal-updated");
+    if (!dolarItemsGlobal.length) {
+      upd.textContent = "Fuente: dolarapi.com";
+      body.innerHTML =
+        '<div class="py-6 text-center text-sm text-slate-500 dark:text-slate-400">Cotización temporalmente no disponible</div>';
+    } else {
+      upd.textContent = dolarLatestText
+        ? `Actualizado: ${dolarLatestText} · Fuente: dolarapi.com`
+        : "Fuente: dolarapi.com";
+      body.innerHTML = `
+        <table class="min-w-full text-sm">
+          <thead class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+            <tr>
+              <th class="py-2 px-2 text-left">Tipo</th>
+              <th class="py-2 px-2 text-right">Compra</th>
+              <th class="py-2 px-2 text-right">Venta</th>
+              <th class="py-2 px-2 text-right whitespace-nowrap">Actualización</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
+            ${dolarItemsGlobal
+              .map(
+                (item) => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/35 transition">
+                  <td class="py-2.5 px-2">
+                    <div class="font-bold text-slate-800 dark:text-slate-100">${escapeHtml(item.meta.label)}</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(item.meta.sub)}</div>
+                  </td>
+                  <td class="py-2.5 px-2 text-right font-semibold tabular-nums text-slate-700 dark:text-slate-300">${escapeHtml(fmtDolarPrice(item.raw.compra))}</td>
+                  <td class="py-2.5 px-2 text-right font-bold tabular-nums bc-val-positive">${escapeHtml(fmtDolarPrice(item.raw.venta))}</td>
+                  <td class="py-2.5 px-2 text-right text-xs tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap">${escapeHtml(fmtDolarTimestamp(item.raw.fechaActualizacion) || "—")}</td>
+                </tr>
+              `
+              )
+              .join("")}
+          </tbody>
+        </table>
+      `;
+    }
+    document.getElementById("modal-dolar").classList.remove("hidden");
+  }
+
   async function cargarDolarHoy() {
     const dot = document.getElementById("dolar-dot");
-    const updatedEl = document.getElementById("dolar-updated");
-    const head = document.getElementById("dolar-head");
-    const viewport = document.getElementById("dolar-viewport");
-    const track = document.getElementById("dolar-track");
-    const status = document.getElementById("dolar-status");
-    const toggleBtn = document.getElementById("btn-dolar-toggle");
-    const hint = document.getElementById("dolar-hint");
+    const viewport = document.getElementById("dolar-ticker-viewport");
+    const track = document.getElementById("dolar-ticker-track");
+    const errEl = document.getElementById("dolar-bar-error");
+    const detailBtn = document.getElementById("btn-dolar-detalle");
 
     try {
       const res = await fetch(DOLAR_API_URL, { cache: "no-store" });
@@ -785,50 +932,42 @@
       const ordered = DOLAR_ORDER.map((meta) => ({
         meta,
         raw: byCasa.get(meta.casa)
-      })).filter((x) => x.raw && (Number.isFinite(Number(x.raw.compra)) || Number.isFinite(Number(x.raw.venta))));
+      })).filter(
+        (x) =>
+          x.raw &&
+          (Number.isFinite(Number(x.raw.compra)) || Number.isFinite(Number(x.raw.venta)))
+      );
 
       if (!ordered.length) throw new Error("Sin cotizaciones válidas");
 
-      const rowsHtml = renderDolarRowsHtml(ordered);
-      // Duplicamos el listado para lograr un desplazamiento vertical infinito continuo
-      track.innerHTML =
-        `<div class="dolar-copy">${rowsHtml}</div>` +
-        `<div class="dolar-copy dolar-copy-dup" aria-hidden="true">${rowsHtml}</div>`;
-
+      dolarItemsGlobal = ordered;
       const latestIso = ordered
         .map((x) => x.raw.fechaActualizacion)
         .filter(Boolean)
         .sort()
         .pop();
-      const latestFmt = fmtDolarTimestamp(latestIso);
+      dolarLatestText = fmtDolarTimestamp(latestIso);
 
-      updatedEl.textContent = latestFmt ? `Act. ${latestFmt}` : "Cotizaciones actualizadas";
+      const groupHtml = renderDolarTickerHtml(ordered);
+      // Duplicamos el grupo para crear bucle infinito suave de derecha a izquierda
+      track.innerHTML =
+        `<div class="dolar-ticker-group">${groupHtml}</div>` +
+        `<div class="dolar-ticker-group dolar-ticker-dup" aria-hidden="true">${groupHtml}</div>`;
+
       dot.classList.remove("is-offline");
-      head.classList.remove("hidden");
       viewport.classList.remove("hidden");
-      status.classList.add("hidden");
-      toggleBtn.disabled = false;
-      hint.textContent = dolarExpanded
-        ? `Mostrando las ${ordered.length} cotizaciones fijas`
-        : "Pasá el mouse para pausar";
-
-      // También sincroniza el badge del encabezado con el Dólar Oficial (venta)
-      const oficial = byCasa.get("oficial");
-      if (oficial && Number.isFinite(Number(oficial.venta))) {
-        const bUsd = document.getElementById("badge-usd");
-        bUsd.textContent = `USD Oficial: ${fmtDolarPrice(oficial.venta)}`;
-        bUsd.classList.remove("hidden");
-      }
+      errEl.classList.add("hidden");
+      detailBtn.disabled = false;
+      detailBtn.classList.remove("opacity-50", "cursor-not-allowed");
     } catch {
+      dolarItemsGlobal = [];
+      dolarLatestText = "";
       dot.classList.add("is-offline");
-      updatedEl.textContent = "Sin conexión en vivo";
-      head.classList.add("hidden");
       viewport.classList.add("hidden");
-      status.textContent = "Cotización temporalmente no disponible";
-      status.classList.remove("hidden");
-      toggleBtn.disabled = true;
-      toggleBtn.classList.add("opacity-50", "cursor-not-allowed");
-      hint.textContent = "Reintentá más tarde";
+      errEl.textContent = "Cotización temporalmente no disponible";
+      errEl.classList.remove("hidden");
+      detailBtn.disabled = true;
+      detailBtn.classList.add("opacity-50", "cursor-not-allowed");
     }
   }
 
@@ -869,11 +1008,10 @@
 
     ganEl.textContent = `+${fmtArs(res.ganancia, 0)}`;
     totEl.textContent = fmtArs(res.total, 0);
-    const bankName = getEntityTitle(stats.bestTeaRow);
     metaEl.textContent = `TEA ${stats.maxTea.toLocaleString("es-AR", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
-    })}% · ${bankName}`;
+    })}% · ${getEntityTitle(stats.bestTeaRow)}`;
   }
 
   function filtrarYOrdenar() {
@@ -886,7 +1024,10 @@
       if (!q && prov === "TODAS") return true;
       const visibleText = normalizeText(
         getVisibleKeys(item, true)
-          .map((k) => item[k] ?? "")
+          .map((k) => {
+            const val = item[k] ?? "";
+            return k === "nombreCompleto" ? `${val} ${formatProductName(val)}` : val;
+          })
           .join(" ")
       ).toLowerCase();
       if (q && !visibleText.includes(q)) return false;
@@ -910,15 +1051,17 @@
 
   function renderCellContent(row, c) {
     if (c === "__pf_est") {
-      const tea = parseNum(row.tasaEfectivaAnualMinima);
-      const res = calcPlazoFijoYield(pfMonto, pfDias, tea);
+      const res = calcPlazoFijoYield(
+        pfMonto,
+        pfDias,
+        parseNum(row.tasaEfectivaAnualMinima)
+      );
       if (!res) return "—";
       return `<span class="bc-val-positive font-semibold">+${fmtArs(res.ganancia, 0)}</span>`;
     }
 
     const formatted = fmtVal(row[c], c);
 
-    // Resalta tasas positivas en plazos fijos y costos $0
     if (seccionActiva === "plazos_fijos" && c === "tasaEfectivaAnualMinima") {
       const tea = parseNum(row[c]);
       if (tea !== null && tea > 0) {
@@ -935,6 +1078,15 @@
     }
 
     return formatted;
+  }
+
+  function renderCompareButtonHtml(idx, checked, entity) {
+    const label = checked ? "✓ En comparador" : "+ Comparar";
+    const aria = checked
+      ? `Quitar ${entity} del comparador`
+      : `Agregar ${entity} al comparador`;
+    return `<button type="button" data-compare-idx="${idx}" aria-pressed="${checked}" aria-label="${escapeHtml(aria)}"
+      class="btn-compare ${checked ? "is-selected" : ""}">${label}</button>`;
   }
 
   function renderBankSections(nombreBanco, filterQuery = "") {
@@ -954,7 +1106,10 @@
         coincidencias = coincidencias.filter((item) =>
           normalizeText(
             getVisibleKeys(item, true)
-              .map((k) => item[k] ?? "")
+              .map((k) => {
+                const val = item[k] ?? "";
+                return k === "nombreCompleto" ? `${val} ${formatProductName(val)}` : val;
+              })
               .join(" ")
           )
             .toLowerCase()
@@ -995,7 +1150,7 @@
                         })()
                       : fmtVal(row[c], c);
                   return `<td class="px-4 py-2.5 text-slate-700 dark:text-slate-300 ${
-                    isNumericKey(c) ? "tabular-nums whitespace-nowrap font-medium" : ""
+                    isNumericKey(c) ? "tabular-nums whitespace-nowrap font-medium text-right" : ""
                   }">${valHtml}${badgeHtml}</td>`;
                 })
                 .join("")}
@@ -1019,7 +1174,10 @@
             <table class="min-w-full text-sm text-left">
               <thead class="bg-slate-50 dark:bg-[#0e131b] text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
                 <tr>${cols
-                  .map((c) => `<th class="px-4 py-2.5 whitespace-nowrap">${escapeHtml(fmtKey(c))}</th>`)
+                  .map(
+                    (c) =>
+                      `<th class="px-4 py-2.5 whitespace-nowrap ${isNumericKey(c) ? "text-right" : ""}">${escapeHtml(fmtKey(c))}</th>`
+                  )
                   .join("")}</tr>
               </thead>
               <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">${rowsHtml}</tbody>
@@ -1049,7 +1207,7 @@
     document.getElementById("floating-compare").classList.add("hidden");
 
     const avatarHost = document.getElementById("bank-avatar");
-    avatarHost.className = "bank-avatar bank-avatar--lg";
+    avatarHost.className = `bank-avatar bank-avatar--lg ${getMonogramTone(nombreBanco)}`;
     avatarHost.setAttribute("data-bank-logo", nombreBanco);
     avatarHost.innerHTML = `<span class="bank-avatar-initials">${escapeHtml(getInitials(nombreBanco))}</span>`;
     hydrateBankAvatars(avatarHost.parentElement);
@@ -1139,7 +1297,9 @@
         tone: "steel"
       });
     } else if (seccionActiva === "paquetes") {
-      const zeroCount = registros.filter((r) => parseNum(r.comisionMaximaMantenimiento) === 0).length;
+      const zeroCount = registros.filter(
+        (r) => parseNum(r.comisionMaximaMantenimiento) === 0
+      ).length;
       cards.push({
         label: "Sin mantenimiento",
         value: zeroCount.toLocaleString("es-AR"),
@@ -1193,12 +1353,7 @@
           tone: "positive"
         });
       } else {
-        cards.push({
-          label: "Fuente",
-          value: "BCRA",
-          sub: "API oficial",
-          tone: ""
-        });
+        cards.push({ label: "Fuente", value: "BCRA", sub: "API oficial", tone: "" });
       }
 
       const pesosMinTea = stats.loanMinTeaByCurr.get("pesos");
@@ -1342,7 +1497,6 @@
 
       thead.innerHTML = `
         <tr>
-          <th class="px-3 py-3 w-12 text-center" title="Seleccionar hasta 3 para comparar">VS</th>
           ${cols
             .map((c) => {
               const arrow = sortCol === c ? (sortDir === "asc" ? " ▲" : " ▼") : "";
@@ -1350,6 +1504,7 @@
               return `<th data-sort="${escapeHtml(c)}" class="px-4 py-3 ${align} whitespace-nowrap cursor-pointer hover:text-slate-900 dark:hover:text-white select-none transition">${escapeHtml(fmtKey(c))}${arrow}</th>`;
             })
             .join("")}
+          <th class="px-4 py-3 text-right whitespace-nowrap w-36">Comparar</th>
         </tr>
       `;
       thead.querySelectorAll("th[data-sort]").forEach((th) => {
@@ -1373,19 +1528,14 @@
           return `
             <tr class="${
               checked
-                ? "bg-blue-500/10 dark:bg-blue-400/10"
+                ? "bg-emerald-500/[0.06] dark:bg-emerald-400/[0.06]"
                 : "hover:bg-slate-50 dark:hover:bg-slate-800/35"
             } transition">
-              <td class="px-3 py-2.5 text-center">
-                <input type="checkbox" data-idx="${idx}" ${checked ? "checked" : ""}
-                  aria-label="Seleccionar ${escapeHtml(entity)} para comparar"
-                  class="w-4 h-4 accent-slate-700 dark:accent-blue-400 cursor-pointer rounded" />
-              </td>
               ${cols
                 .map((c, ci) => {
                   if (ci === 0) {
                     return `<td class="px-4 py-2.5 font-semibold">
-                      <button type="button" data-bank="${escapeHtml(entity)}" class="flex items-start gap-2.5 text-left hover:underline group">
+                      <button type="button" data-bank="${escapeHtml(entity)}" class="flex items-start gap-2.5 text-left hover:underline">
                         <span class="mt-0.5">${renderBankAvatarHtml(entity, "sm")}</span>
                         <span class="min-w-0">
                           <span class="block leading-snug">${fmtVal(row[c], c)}</span>
@@ -1394,18 +1544,23 @@
                       </button>
                     </td>`;
                   }
-                  const align = isNumericKey(c) ? "text-right tabular-nums whitespace-nowrap font-medium" : "";
+                  const align = isNumericKey(c)
+                    ? "text-right tabular-nums whitespace-nowrap font-medium"
+                    : "";
                   return `<td class="px-4 py-2.5 text-slate-600 dark:text-slate-300 ${align}">${renderCellContent(row, c)}</td>`;
                 })
                 .join("")}
+              <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                ${renderCompareButtonHtml(idx, checked, entity)}
+              </td>
             </tr>
           `;
         })
         .join("");
 
-      tbody.querySelectorAll('input[type="checkbox"]').forEach((chk) => {
-        chk.addEventListener("change", (e) =>
-          toggleSeleccion(Number(e.target.dataset.idx), visibles, e.target)
+      tbody.querySelectorAll("button[data-compare-idx]").forEach((btn) => {
+        btn.addEventListener("click", () =>
+          toggleSeleccion(Number(btn.dataset.compareIdx), visibles)
         );
       });
       tbody.querySelectorAll("button[data-bank]").forEach((btn) => {
@@ -1422,23 +1577,17 @@
           return `
             <article class="rounded-2xl border ${
               checked
-                ? "border-blue-500 dark:border-blue-400 ring-1 ring-blue-500/60 dark:ring-blue-400/60"
+                ? "border-emerald-500/70 dark:border-emerald-400/60 ring-1 ring-emerald-500/40 dark:ring-emerald-400/40"
                 : "border-slate-200 dark:border-slate-800/90"
             } bg-slate-50/70 dark:bg-[#0e131b] p-4 flex flex-col gap-3 transition">
-              <div class="flex items-start justify-between gap-2">
-                <button type="button" data-bank="${escapeHtml(entity)}" class="flex items-center gap-2.5 text-left hover:underline min-w-0">
+              <div class="flex items-start gap-2.5">
+                <button type="button" data-bank="${escapeHtml(entity)}" class="flex items-center gap-2.5 text-left hover:underline min-w-0 flex-1">
                   ${renderBankAvatarHtml(entity, "md")}
                   <span class="font-bold text-sm leading-snug truncate">${escapeHtml(entity)}</span>
                 </button>
-                <label class="inline-flex items-center gap-1 text-[11px] font-semibold cursor-pointer shrink-0 select-none">
-                  <input type="checkbox" data-idx="${idx}" ${checked ? "checked" : ""}
-                    aria-label="Seleccionar ${escapeHtml(entity)} para comparar"
-                    class="w-4 h-4 accent-slate-700 dark:accent-blue-400" />
-                  VS
-                </label>
               </div>
               ${badges.length ? `<div class="flex flex-wrap gap-1">${renderBadgesHtml(badges)}</div>` : ""}
-              <div class="space-y-1.5">
+              <div class="space-y-1.5 flex-1">
                 ${cols
                   .slice(1)
                   .map(
@@ -1451,14 +1600,17 @@
                   )
                   .join("")}
               </div>
+              <div class="pt-1 flex justify-end border-t border-slate-200/60 dark:border-slate-800/70">
+                ${renderCompareButtonHtml(idx, checked, entity)}
+              </div>
             </article>
           `;
         })
         .join("");
 
-      wrapCards.querySelectorAll('input[type="checkbox"]').forEach((chk) => {
-        chk.addEventListener("change", (e) =>
-          toggleSeleccion(Number(e.target.dataset.idx), visibles, e.target)
+      wrapCards.querySelectorAll("button[data-compare-idx]").forEach((btn) => {
+        btn.addEventListener("click", () =>
+          toggleSeleccion(Number(btn.dataset.compareIdx), visibles)
         );
       });
       wrapCards.querySelectorAll("button[data-bank]").forEach((btn) => {
@@ -1468,19 +1620,17 @@
     }
   }
 
-  function toggleSeleccion(idx, visibles, checkboxEl) {
+  function toggleSeleccion(idx, visibles) {
     const row = visibles[idx];
     if (!row) return;
     const rid = getRowId(row, seccionActiva);
-    if (checkboxEl.checked) {
+    const exists = seleccionados.some((s) => s.id === rid);
+    if (!exists) {
       if (seleccionados.length >= 3) {
-        checkboxEl.checked = false;
         showToast("Podés comparar hasta 3 opciones al mismo tiempo.");
         return;
       }
-      if (!seleccionados.some((s) => s.id === rid)) {
-        seleccionados.push({ id: rid, sectionId: seccionActiva, data: row });
-      }
+      seleccionados.push({ id: rid, sectionId: seccionActiva, data: row });
     } else {
       seleccionados = seleccionados.filter((s) => s.id !== rid);
     }
@@ -1609,6 +1759,7 @@
   }
 
   function cerrarModales() {
+    document.getElementById("modal-dolar").classList.add("hidden");
     document.getElementById("modal-comparar").classList.add("hidden");
     document.getElementById("modal-legal").classList.add("hidden");
   }
@@ -1648,19 +1799,14 @@
     document.getElementById("btn-home").addEventListener("click", volverAlComparador);
     document.getElementById("btn-back-explorer").addEventListener("click", volverAlComparador);
 
-    // Toggle expandir / animar Dólar Hoy
-    const dolarToggle = document.getElementById("btn-dolar-toggle");
-    dolarToggle.addEventListener("click", () => {
-      if (dolarToggle.disabled) return;
-      dolarExpanded = !dolarExpanded;
-      const viewport = document.getElementById("dolar-viewport");
-      const hint = document.getElementById("dolar-hint");
-      viewport.classList.toggle("is-expanded", dolarExpanded);
-      dolarToggle.textContent = dolarExpanded ? "Animar" : "Ver todos";
-      dolarToggle.setAttribute("aria-expanded", String(dolarExpanded));
-      hint.textContent = dolarExpanded
-        ? "Mostrando las cotizaciones fijas"
-        : "Pasá el mouse para pausar";
+    // Modal detalle Dólar Hoy
+    const modalDolar = document.getElementById("modal-dolar");
+    document.getElementById("btn-dolar-detalle").addEventListener("click", abrirModalDolar);
+    document.getElementById("close-dolar").addEventListener("click", () => {
+      modalDolar.classList.add("hidden");
+    });
+    modalDolar.addEventListener("click", (e) => {
+      if (e.target === modalDolar) modalDolar.classList.add("hidden");
     });
 
     // Mini calculadora de Plazo Fijo
@@ -1770,18 +1916,6 @@
       document.getElementById("badge-fecha").textContent = `Actualizado: ${fecha}`;
       if (dataGlobal?.meta?.fuente) {
         document.getElementById("footer-fuente").textContent = dataGlobal.meta.fuente;
-      }
-
-      const usd = dataGlobal?.cotizaciones_usd;
-      const bUsd = document.getElementById("badge-usd");
-      if (
-        bUsd.classList.contains("hidden") &&
-        Array.isArray(usd) &&
-        usd.length > 0 &&
-        usd[0].tipoCotizacion
-      ) {
-        bUsd.textContent = `USD BCRA: ${fmtDolarPrice(usd[0].tipoCotizacion)}`;
-        bUsd.classList.remove("hidden");
       }
 
       const selectProv = document.getElementById("filtro-provincia");
