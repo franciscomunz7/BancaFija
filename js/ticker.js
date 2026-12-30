@@ -66,6 +66,158 @@
       .join("");
   }
 
+  function setupTickerInteraction(viewport, track) {
+    if (!viewport || !track || viewport.dataset.tickerBound === "1") return;
+    viewport.dataset.tickerBound = "1";
+
+    const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let isHovered = false;
+    let isTouching = false;
+    let isDragging = false;
+    let hasDragged = false;
+    let dragStartX = 0;
+    let dragStartScroll = 0;
+    let touchResumeTimer = null;
+    let scrollPos = viewport.scrollLeft || 0;
+    let lastTs = 0;
+    const SPEED_PX_PER_SEC = 38;
+
+    const getHalfWidth = () => {
+      const firstGroup = track.firstElementChild;
+      if (firstGroup) {
+        const w = firstGroup.getBoundingClientRect().width;
+        if (w > 0) return w;
+      }
+      return track.scrollWidth / 2;
+    };
+
+    const normalizeScroll = (val) => {
+      const half = getHalfWidth();
+      if (half <= 0) return Math.max(0, val);
+      let v = val % half;
+      if (v < 0) v += half;
+      return v;
+    };
+
+    viewport.addEventListener("mouseenter", () => {
+      isHovered = true;
+    });
+
+    viewport.addEventListener("mouseleave", () => {
+      isHovered = false;
+      scrollPos = viewport.scrollLeft;
+    });
+
+    viewport.addEventListener("focusin", () => {
+      isHovered = true;
+    });
+
+    viewport.addEventListener("focusout", () => {
+      isHovered = false;
+      scrollPos = viewport.scrollLeft;
+    });
+
+    viewport.addEventListener(
+      "touchstart",
+      () => {
+        isTouching = true;
+        if (touchResumeTimer) clearTimeout(touchResumeTimer);
+      },
+      { passive: true }
+    );
+
+    const endTouch = () => {
+      if (touchResumeTimer) clearTimeout(touchResumeTimer);
+      touchResumeTimer = setTimeout(() => {
+        scrollPos = viewport.scrollLeft;
+        isTouching = false;
+      }, 1200);
+    };
+
+    viewport.addEventListener("touchend", endTouch, { passive: true });
+    viewport.addEventListener("touchcancel", endTouch, { passive: true });
+
+    viewport.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      isDragging = true;
+      hasDragged = false;
+      dragStartX = e.clientX;
+      dragStartScroll = viewport.scrollLeft;
+      viewport.classList.add("is-dragging");
+      e.preventDefault();
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - dragStartX;
+      if (Math.abs(dx) > 4) hasDragged = true;
+      const half = getHalfWidth();
+      let next = dragStartScroll - dx;
+      if (half > 0) {
+        while (next < 0) {
+          next += half;
+          dragStartScroll += half;
+        }
+        while (next >= half) {
+          next -= half;
+          dragStartScroll -= half;
+        }
+      } else if (next < 0) {
+        next = 0;
+      }
+      viewport.scrollLeft = next;
+      scrollPos = next;
+    });
+
+    const stopDrag = () => {
+      if (!isDragging) return;
+      isDragging = false;
+      viewport.classList.remove("is-dragging");
+      scrollPos = viewport.scrollLeft;
+      if (hasDragged) {
+        setTimeout(() => {
+          hasDragged = false;
+        }, 50);
+      }
+    };
+
+    window.addEventListener("mouseup", stopDrag);
+    window.addEventListener("blur", stopDrag);
+
+    viewport.addEventListener(
+      "click",
+      (e) => {
+        if (hasDragged) {
+          e.preventDefault();
+          e.stopPropagation();
+          hasDragged = false;
+        }
+      },
+      true
+    );
+
+    const step = (ts) => {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min((ts - lastTs) / 1000, 0.1);
+      lastTs = ts;
+
+      if (!reduceMotion && !isHovered && !isTouching && !isDragging) {
+        const half = getHalfWidth();
+        if (half > 0) {
+          scrollPos += SPEED_PX_PER_SEC * dt;
+          if (scrollPos >= half) scrollPos -= half;
+          viewport.scrollLeft = scrollPos;
+        }
+      } else if (!isDragging) {
+        scrollPos = normalizeScroll(viewport.scrollLeft);
+      }
+
+      requestAnimationFrame(step);
+    };
+
+    requestAnimationFrame(step);
+  }
+
   async function initTicker() {
     const dot = document.querySelector(".dolar-pulse-dot");
     const viewport = document.getElementById("dolar-ticker-viewport");
@@ -79,19 +231,25 @@
       if (!items.length) throw new Error("Sin cotizaciones");
 
       const groupHtml = renderTickerGroup(items);
-      track.innerHTML = `<div class="dolar-ticker-group">${groupHtml}</div>`;
+      track.innerHTML =
+        `<div class="dolar-ticker-group">${groupHtml}</div>` +
+        `<div class="dolar-ticker-group dolar-ticker-dup" aria-hidden="true">${groupHtml}</div>`;
 
       if (dot) dot.classList.remove("is-offline");
       if (errEl) errEl.hidden = true;
       viewport.hidden = false;
 
+      setupTickerInteraction(viewport, track);
+
       BF.dolarItems = items;
+      window.dispatchEvent(new CustomEvent("bf:dolar-loaded", { detail: items }));
       return items;
     } catch {
       if (dot) dot.classList.add("is-offline");
       if (errEl) errEl.hidden = false;
       viewport.hidden = true;
       BF.dolarItems = [];
+      window.dispatchEvent(new CustomEvent("bf:dolar-loaded", { detail: [] }));
       return [];
     }
   }

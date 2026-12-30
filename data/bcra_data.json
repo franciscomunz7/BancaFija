@@ -131,19 +131,25 @@
     },
     "tamar_tna": {
       "id_variable": 44,
-      "valor": 25.1875,
-      "fecha": "2026-12-28",
+      "valor": 25.5,
+      "fecha": "2026-12-29",
       "descripcion": "Tasa de interes TAMAR de bancos privados"
     },
     "tamar_tea": {
       "id_variable": 45,
-      "valor": 28.29,
-      "fecha": "2026-12-28",
+      "valor": 28.68,
+      "fecha": "2026-12-29",
       "descripcion": "Tasa de interés TAMAR de bancos privados"
     },
     "riesgo_pais": {
       "valor": 803,
       "fecha": "2026-12-29"
+    },
+    "reservas_bcra": {
+      "id_variable": 1,
+      "valor": 52765.0,
+      "fecha": "2026-12-28",
+      "descripcion": "Reservas internacionales"
     }
   },
   "datos": {

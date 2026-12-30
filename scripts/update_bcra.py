@@ -86,6 +86,7 @@ MACRO_VARS_V4 = {
     "rem_12m": 29,
     "tamar_tna": 44,
     "tamar_tea": 45,
+    "reservas_bcra": 1,
 }
 
 

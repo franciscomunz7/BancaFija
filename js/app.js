@@ -2790,7 +2790,7 @@
     const macro = dataGlobal?.indicadores_macro;
     if (!bar || !inner || !macro || typeof macro !== "object") return;
 
-    const { parseNum, fmtDolarPrice, escapeHtml } = BF.utils;
+    const { parseNum, fmtDolarPrice, escapeHtml, getEntityTitle, teaToTna } = BF.utils;
     const fmtFullDate = (iso) => {
       const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
       return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
@@ -2806,22 +2806,7 @@
 
     const chips = [];
 
-    const uvaVal = parseNum(macro.uva?.valor);
-    if (uvaVal !== null) {
-      chips.push(
-        `<span class="macro-chip"><span class="macro-chip-k">UVA${tipBtn("UVA", "Unidad de Valor Adquisitivo.", macro.uva?.fecha)}</span><span class="macro-chip-v tabular-nums">${fmtDolarPrice(uvaVal)}</span></span>`
-      );
-    }
-
-    const tamarTna = parseNum(macro.tamar_tna?.valor);
-    const tamarTea = parseNum(macro.tamar_tea?.valor);
-    if (tamarTna !== null) {
-      const teaPart = tamarTea !== null ? ` / ${fmtPct(tamarTea)} TEA` : "";
-      chips.push(
-        `<span class="macro-chip"><span class="macro-chip-k">TAMAR${tipBtn("TAMAR", "Tasa de plazos fijos mayoristas (+$1.000M) publicada por el BCRA.", macro.tamar_tna?.fecha)}</span><span class="macro-chip-v tabular-nums">${fmtPct(tamarTna)} TNA${teaPart}</span></span>`
-      );
-    }
-
+    // 1. IPC (mensual e interanual)
     const ipcM = parseNum(macro.ipc_mensual?.valor);
     const ipcIa = parseNum(macro.ipc_interanual?.valor);
     if (ipcM !== null || ipcIa !== null) {
@@ -2833,13 +2818,7 @@
       );
     }
 
-    const rem = parseNum(macro.rem_12m?.valor);
-    if (rem !== null) {
-      chips.push(
-        `<span class="macro-chip"><span class="macro-chip-k">REM 12m${tipBtn("REM", "Mediana de inflación esperada para los próximos 12 meses (Relevamiento de Expectativas de Mercado, BCRA).", macro.rem_12m?.fecha)}</span><span class="macro-chip-v tabular-nums">${fmtPct(rem)}</span></span>`
-      );
-    }
-
+    // 2. Riesgo País
     const rp = parseNum(macro.riesgo_pais?.valor);
     if (rp !== null) {
       chips.push(
@@ -2847,11 +2826,77 @@
       );
     }
 
+    // 3. UVA
+    const uvaVal = parseNum(macro.uva?.valor);
+    if (uvaVal !== null) {
+      chips.push(
+        `<span class="macro-chip"><span class="macro-chip-k">UVA${tipBtn("UVA", "Unidad de Valor Adquisitivo.", macro.uva?.fecha)}</span><span class="macro-chip-v tabular-nums">${fmtDolarPrice(uvaVal)}</span></span>`
+      );
+    }
+
+    // 4. Reservas BCRA (en millones USD)
+    const resVal = parseNum(macro.reservas_bcra?.valor);
+    if (resVal !== null) {
+      const resStr = `USD ${Math.round(resVal).toLocaleString("es-AR")} M`;
+      chips.push(
+        `<span class="macro-chip"><span class="macro-chip-k">Reservas BCRA${tipBtn("RESERVAS_BCRA", "Reservas internacionales brutas del BCRA (en millones de USD).", macro.reservas_bcra?.fecha)}</span><span class="macro-chip-v tabular-nums">${resStr}</span></span>`
+      );
+    }
+
+    // 5. Brecha MEP / Oficial (en vivo desde DolarApi)
+    const dolarList = Array.isArray(BF.dolarItems) ? BF.dolarItems : [];
+    const ofVenta = Number(dolarList.find((i) => i.casa === "oficial")?.raw?.venta || 0);
+    const mepVenta = Number(dolarList.find((i) => i.casa === "bolsa")?.raw?.venta || 0);
+    if (ofVenta > 0 && mepVenta > 0) {
+      const brecha = ((mepVenta - ofVenta) / ofVenta) * 100;
+      const sign = brecha >= 0 ? "+" : "";
+      chips.push(
+        `<span class="macro-chip"><span class="macro-chip-k">Brecha MEP${tipBtn("BRECHA_MEP", "Diferencia porcentual en vivo entre Dólar MEP y Dólar Oficial (DolarApi).")}</span><span class="macro-chip-v tabular-nums">${sign}${brecha.toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</span></span>`
+      );
+    }
+
+    // 6. Mejor PF (TNA) desde bcra_data.json con link rápido a la tabla de tasas
+    const pfRows = Array.isArray(dataGlobal?.datos?.plazos_fijos) ? dataGlobal.datos.plazos_fijos : [];
+    let bestTea = -1;
+    let bestRow = null;
+    pfRows.forEach((r) => {
+      const tea = parseNum(r?.tasaEfectivaAnualMinima);
+      if (tea !== null && tea > bestTea) {
+        bestTea = tea;
+        bestRow = r;
+      }
+    });
+    if (bestRow && bestTea > 0) {
+      const bestTna = teaToTna(bestTea);
+      const bankName = getEntityTitle(bestRow) || "Entidad";
+      const tipText = `Mejor Tasa Nominal Anual de Plazo Fijo informada en el BCRA (${bankName}).`;
+      const isComparador = document.body?.dataset?.page === "comparador";
+      const href = isComparador ? "#results-container" : "index.html#results-container";
+      chips.push(
+        `<span class="macro-chip"><span class="macro-chip-k">Mejor PF${tipBtn("MEJOR_PF", tipText)}</span><a href="${href}" id="macro-best-pf-link" class="macro-chip-v macro-chip-link tabular-nums" title="Ver tabla de Plazos Fijos">${fmtPct(bestTna)} TNA</a></span>`
+      );
+    }
+
     if (chips.length) {
       inner.innerHTML = chips.join("");
       bar.hidden = false;
+
+      const pfLink = document.getElementById("macro-best-pf-link");
+      if (pfLink && document.body?.dataset?.page === "comparador") {
+        pfLink.addEventListener("click", (e) => {
+          e.preventDefault();
+          const pfTab = document.querySelector('#category-tabs [data-section="plazos_fijos"]');
+          if (pfTab) pfTab.click();
+          const target = document.getElementById("results-container");
+          target?.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      }
     }
   }
+
+  window.addEventListener("bf:dolar-loaded", () => {
+    if (dataGlobal) renderMacroBar();
+  });
 
   async function loadBcraData() {
     const badgeFecha = document.getElementById("badge-fecha");
