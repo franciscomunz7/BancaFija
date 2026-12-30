@@ -512,9 +512,22 @@
     return `${m[3]}/${m[2]}/${m[1]}`;
   }
 
+  function formatCanalLabel(v) {
+    const raw = cleanDisplayText(v);
+    if (!raw) return "—";
+    const norm = normalizeText(raw).toLowerCase();
+    if (/^ventanilla\s+(de|en)\s+sucursal$/.test(norm)) return "Ventanilla";
+    if (/^todos\s+los\s+canales$/.test(norm)) return "Todos";
+    if (/^linea\s+telefonica$/.test(norm)) return "Telefonía";
+    if (/^home\s*banking$/.test(norm)) return "Home banking";
+    if (/^electronico$/.test(norm)) return "Electrónico";
+    return raw;
+  }
+
   function fmtVal(v, key) {
     if (v === null || v === undefined || v === "") return "—";
     if (key === "nombreCompleto") return escapeHtml(formatProductName(v));
+    if (key === "canalConstitucion") return escapeHtml(formatCanalLabel(v));
     if (key === "territorioValidez" && /^\d+$/.test(String(v).trim())) return "—";
 
     if (key === "procesoSimplificadoDebidaDiligencia") {
@@ -596,6 +609,12 @@
     return /\b(banco|bank|brubank|bibank|credicoop|nacion|provincia|ciudad|galicia|santander|bbva|macro|patagonia|supervielle|hipotecario|comafi|icbc|hsbc)\b/i.test(
       n
     );
+  }
+
+  function isGeneralBankEntity(name) {
+    if (!isBankEntity(name)) return false;
+    const n = normalizeText(name).toLowerCase();
+    return !/\b(mutual|mututal|docentes|asociacion|cooperativa|cooperativo)\b/i.test(n);
   }
 
   function getInitials(name) {
@@ -745,12 +764,14 @@
     isCurrencyKey,
     fmtDate,
     fmtVal,
+    formatCanalLabel,
     teaToTna,
     calcPlazoFijoYield,
     getEntityTitle,
     getEntitySlug,
     getProductTitle,
     isBankEntity,
+    isGeneralBankEntity,
     getInitials,
     getBankEntry,
     getBankLogoUrl,

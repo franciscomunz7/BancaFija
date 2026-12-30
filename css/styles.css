@@ -562,11 +562,17 @@ html:not(.theme-light) .icon-moon { display: none; }
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
 .bf-btn:hover {
-  background-color: var(--surface-hover);
+  background-color: rgba(203, 213, 225, 0.16);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+html.theme-light .bf-btn:hover {
+  background-color: rgba(15, 23, 42, 0.08);
   border-color: var(--border-strong);
 }
 
@@ -585,12 +591,19 @@ html:not(.theme-light) .icon-moon { display: none; }
 .bf-btn-primary:hover {
   background-color: var(--accent-hover);
   border-color: var(--accent-hover);
+  color: var(--accent-fg);
 }
 
 .bf-btn.is-selected {
   background-color: var(--accent);
   color: var(--accent-fg);
   border-color: var(--accent);
+}
+
+.bf-btn.is-selected:hover {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--accent-fg);
 }
 
 /* ==========================================================================
@@ -615,12 +628,17 @@ html:not(.theme-light) .icon-moon { display: none; }
   font-size: 0.8rem;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
 .bf-tab:hover {
+  background-color: rgba(203, 213, 225, 0.12);
   color: var(--text-primary);
   border-color: var(--border-strong);
+}
+
+html.theme-light .bf-tab:hover {
+  background-color: rgba(15, 23, 42, 0.06);
 }
 
 .bf-tab.is-active {
@@ -628,6 +646,12 @@ html:not(.theme-light) .icon-moon { display: none; }
   border-color: var(--accent);
   color: var(--accent-fg);
   font-weight: 600;
+}
+
+.bf-tab.is-active:hover {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--accent-fg);
 }
 
 .bf-tab-count {
@@ -906,11 +930,16 @@ html:not(.theme-light) .icon-moon { display: none; }
   font-size: 0.76rem;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.18s ease, color 0.18s ease;
 }
 
 .bf-view-btn:hover {
   color: var(--text-primary);
+  background-color: rgba(203, 213, 225, 0.08);
+}
+
+html.theme-light .bf-view-btn:hover {
+  background-color: rgba(15, 23, 42, 0.05);
 }
 
 .bf-view-btn.is-active {
@@ -950,7 +979,8 @@ html:not(.theme-light) .icon-moon { display: none; }
 
 .bf-table th {
   text-align: left;
-  padding: 0.68rem 0.6rem;
+  vertical-align: middle;
+  padding: 0.72rem 0.65rem;
   font-size: 0.67rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -967,10 +997,12 @@ html:not(.theme-light) .icon-moon { display: none; }
 
 .bf-table th[data-sort] {
   cursor: pointer;
+  transition: color 0.18s ease, background-color 0.18s ease;
 }
 
 .bf-table th[data-sort]:hover {
   color: var(--text-primary);
+  background-color: rgba(203, 213, 225, 0.06);
 }
 
 .bf-table th.is-num,
@@ -978,10 +1010,15 @@ html:not(.theme-light) .icon-moon { display: none; }
   text-align: right;
 }
 
+.bf-table th.is-center,
+.bf-table td.is-center {
+  text-align: center;
+}
+
 .bf-table td {
-  padding: 0.72rem 0.6rem;
+  padding: 0.72rem 0.65rem;
   border-bottom: 1px solid var(--border);
-  vertical-align: top;
+  vertical-align: middle;
   color: var(--text-primary);
   white-space: normal;
   word-break: break-word;

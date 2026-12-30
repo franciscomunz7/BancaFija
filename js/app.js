@@ -414,6 +414,11 @@
       if (rule.col) {
         const effectiveCol = rule.col === "__pf_est" ? "tasaEfectivaAnualMinima" : rule.col;
         filtered.sort((a, b) => {
+          if (seccionActiva === "plazos_fijos" && sortMode === "best") {
+            const ga = BF.utils.isGeneralBankEntity(getEntityTitle(a)) ? 1 : 0;
+            const gb = BF.utils.isGeneralBankEntity(getEntityTitle(b)) ? 1 : 0;
+            if (ga !== gb) return gb - ga;
+          }
           const na = parseNum(a[effectiveCol]);
           const nb = parseNum(b[effectiveCol]);
           if (na !== null && nb !== null) {
@@ -448,7 +453,7 @@
   function renderKPIs(registros, stats) {
     const host = document.getElementById("kpis");
     if (!host) return;
-    const { getEntityTitle, parseNum, fmtArs } = BF.utils;
+    const { getEntityTitle, parseNum, fmtArs, isGeneralBankEntity } = BF.utils;
 
     const entidades = new Set(registros.map((r) => getEntityTitle(r))).size;
     const cards = [
@@ -457,10 +462,15 @@
     ];
 
     if (seccionActiva === "plazos_fijos") {
+      const bankTeas = registros
+        .filter((r) => isGeneralBankEntity(getEntityTitle(r)))
+        .map((r) => parseNum(r.tasaEfectivaAnualMinima))
+        .filter((n) => n !== null);
+      const topBankTea = bankTeas.length ? Math.max(...bankTeas) : stats.maxTea;
       cards.push({
-        label: "Mejor TEA",
-        value: stats.maxTea !== null ? `${stats.maxTea.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%` : "—",
-        sub: "Tope del mercado"
+        label: "Mejor TEA (bancos)",
+        value: topBankTea !== null ? `${topBankTea.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%` : "—",
+        sub: "Bancos de acceso general"
       });
       cards.push({
         label: "TEA mediana",
@@ -601,6 +611,12 @@
       const activeCol = sortMode === "best" ? getBestSortRule(seccionActiva).col : sortCol;
       const activeDir = sortMode === "best" ? getBestSortRule(seccionActiva).dir : sortDir;
 
+      const getColAlignCls = (c) => {
+        if (BF.utils.isNumericKey(c)) return "is-num";
+        if (c === "canalConstitucion") return "is-center";
+        return "";
+      };
+
       const thead = `<tr>
         ${cols
           .map((c) => {
@@ -609,11 +625,11 @@
                 ? " ▲"
                 : " ▼"
               : "";
-            const numCls = BF.utils.isNumericKey(c) ? "is-num" : "";
-            return `<th class="${numCls}" data-sort="${c}">${withAcronymInfo(BF.utils.escapeHtml(BF.utils.fmtKey(c, pfDias)))}${arrow}</th>`;
+            const alignCls = getColAlignCls(c);
+            return `<th class="${alignCls}" data-sort="${c}">${withAcronymInfo(BF.utils.escapeHtml(BF.utils.fmtKey(c, pfDias)))}${arrow}</th>`;
           })
           .join("")}
-        <th class="is-num">Comparar</th>
+        <th class="is-center">Comparar</th>
       </tr>`;
 
       const tbody = visibles
@@ -625,7 +641,11 @@
 
           const cells = cols
             .map((c) => {
-              const numCls = BF.utils.isNumericKey(c) ? "is-num tabular-nums" : "";
+              const alignCls = BF.utils.isNumericKey(c)
+                ? "is-num tabular-nums"
+                : c === "canalConstitucion"
+                  ? "is-center"
+                  : "";
               let content = renderCellContent(row, c);
               if (c === "nombreCompleto" || (c === "descripcionEntidad" && !cols.includes("nombreCompleto"))) {
                 content += renderBadgesHtml(badges);
@@ -634,13 +654,13 @@
                   if (realBadge) content += `<div class="bf-badge-row">${realBadge}</div>`;
                 }
               }
-              return `<td class="${numCls}">${content}</td>`;
+              return `<td class="${alignCls}">${content}</td>`;
             })
             .join("");
 
           return `<tr>
             ${cells}
-            <td class="is-num">
+            <td class="is-center">
               <button type="button" class="bf-btn bf-btn-sm ${checked ? "is-selected" : ""}" data-compare-idx="${idx}">
                 ${checked ? "✓ En comparador" : "+ Comparar"}
               </button>
@@ -649,27 +669,27 @@
         })
         .join("");
 
-      const actionWidth = 10;
+      const actionWidth = 11;
       const getColWidth = (c, idx) => {
         if (seccionActiva === "paquetes") {
           const map = {
             descripcionEntidad: 20,
             nombreCompleto: 18,
-            productosIntegrantes: 30,
+            productosIntegrantes: 29,
             comisionMaximaMantenimiento: 11,
             segmento: 11
           };
           return `${map[c] || 11}%`;
         }
         if (seccionActiva === "cajas_ahorro") {
-          if (c === "descripcionEntidad") return "46%";
-          return `${Math.floor((90 - 46) / Math.max(1, cols.length - 1))}%`;
+          if (c === "descripcionEntidad") return "45%";
+          return `${Math.floor((89 - 45) / Math.max(1, cols.length - 1))}%`;
         }
         if (cols.length === 5) {
-          const w5 = [22, 22, 13, 13, 20];
+          const w5 = [22, 22, 13, 13, 19];
           return `${w5[idx] || 15}%`;
         }
-        const w6 = [20, 20, 12, 12, 13, 13];
+        const w6 = [22, 22, 11, 11, 13, 10];
         return `${w6[idx] || 12}%`;
       };
 
@@ -1202,7 +1222,7 @@
     function renderCalc() {
       let pool = allPf;
       if (pfBank === "__best_bank__") {
-        pool = allPf.filter((r) => isBankEntity(getEntityTitle(r)));
+        pool = allPf.filter((r) => BF.utils.isGeneralBankEntity(getEntityTitle(r)));
       } else if (pfBank !== "__best_all__") {
         pool = allPf.filter((r) => getEntityTitle(r) === pfBank);
       }
@@ -2855,11 +2875,13 @@
       );
     }
 
-    // 6. Mejor PF (TNA) desde bcra_data.json con link rápido a la tabla de tasas
-    const pfRows = Array.isArray(dataGlobal?.datos?.plazos_fijos) ? dataGlobal.datos.plazos_fijos : [];
+    // 6. Mejor PF (TNA) desde bcra_data.json (solo bancos comerciales/digitales de acceso general)
+    const pfRowsAll = Array.isArray(dataGlobal?.datos?.plazos_fijos) ? dataGlobal.datos.plazos_fijos : [];
+    const pfRows = pfRowsAll.filter((r) => BF.utils.isGeneralBankEntity(getEntityTitle(r)));
+    const pfPool = pfRows.length ? pfRows : pfRowsAll;
     let bestTea = -1;
     let bestRow = null;
-    pfRows.forEach((r) => {
+    pfPool.forEach((r) => {
       const tea = parseNum(r?.tasaEfectivaAnualMinima);
       if (tea !== null && tea > bestTea) {
         bestTea = tea;
@@ -2869,7 +2891,7 @@
     if (bestRow && bestTea > 0) {
       const bestTna = teaToTna(bestTea);
       const bankName = getEntityTitle(bestRow) || "Entidad";
-      const tipText = `Mejor Tasa Nominal Anual de Plazo Fijo informada en el BCRA (${bankName}).`;
+      const tipText = `Mejor Tasa Nominal Anual de Plazo Fijo en bancos de acceso general (${bankName}).`;
       const isComparador = document.body?.dataset?.page === "comparador";
       const href = isComparador ? "#results-container" : "index.html#results-container";
       chips.push(
