@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="BancaFija — Cotizaciones del dólar en Argentina en tiempo real: Oficial, Blue, MEP, CCL, Tarjeta, Mayorista y Cripto con brecha y conversor." />
-  <title>BancaFija — Dólar Hoy en Argentina</title>
+  <meta name="description" content="BancaFija — Casa de cambio digital: conversor global de monedas en tiempo real, dólar Oficial, Blue, MEP, CCL, Tarjeta, Cripto y brecha cambiaria en Argentina." />
+  <title>BancaFija — Monedas y conversor global</title>
   <meta name="theme-color" content="#0B0D10" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="BancaFija — Dólar Hoy en Argentina" />
-  <meta property="og:description" content="Cotizaciones del dólar en Argentina en tiempo real: Oficial, Blue, MEP, CCL, Tarjeta, Mayorista y Cripto con brecha y conversor." />
+  <meta property="og:title" content="BancaFija — Monedas y conversor global" />
+  <meta property="og:description" content="Convertí entre pesos argentinos, dólares (Oficial, Blue, MEP, CCL, Tarjeta, Cripto) y monedas del mundo en tiempo real." />
   <meta property="og:image" content="https://bancafija.vercel.app/assets/og-image.png" />
   <meta property="og:url" content="https://bancafija.vercel.app/dolar.html" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="BancaFija — Dólar Hoy en Argentina" />
-  <meta name="twitter:description" content="Cotizaciones del dólar en Argentina en tiempo real: Oficial, Blue, MEP, CCL, Tarjeta, Mayorista y Cripto con brecha y conversor." />
+  <meta name="twitter:title" content="BancaFija — Monedas y conversor global" />
+  <meta name="twitter:description" content="Convertí entre pesos argentinos, dólares (Oficial, Blue, MEP, CCL, Tarjeta, Cripto) y monedas del mundo en tiempo real." />
   <meta name="twitter:image" content="https://bancafija.vercel.app/assets/og-image.png" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
@@ -35,7 +35,7 @@
 
       <nav class="bf-nav" aria-label="Navegación principal">
         <a href="index.html" class="bf-nav-link">Comparador</a>
-        <a href="dolar.html" class="bf-nav-link is-active" aria-current="page">Dólar Hoy</a>
+        <a href="dolar.html" class="bf-nav-link is-active" aria-current="page">Monedas</a>
         <a href="bancos.html" class="bf-nav-link">Bancos</a>
         <a href="calculadora.html" class="bf-nav-link">Calculadora</a>
       </nav>
@@ -58,7 +58,7 @@
         <span class="dolar-bar-title">Dólar Hoy</span>
       </div>
 
-      <div id="dolar-ticker-viewport" class="dolar-ticker-viewport" title="Pasá el mouse por encima para pausar">
+      <div id="dolar-ticker-viewport" class="dolar-ticker-viewport">
         <div id="dolar-ticker-track" class="dolar-ticker-track">
           <span class="dolar-ticker-item"><span class="dolar-ticker-vals">Cargando cotizaciones...</span></span>
         </div>
@@ -84,39 +84,76 @@
       <section class="bf-hero">
         <div class="bf-pill">
           <span class="bf-pill-dot" aria-hidden="true"></span>
-          <span>Mercado cambiario · Referencia en tiempo real</span>
+          <span>Casa de cambio digital · Argentina y el mundo</span>
         </div>
-        <h1 class="bf-hero-title">Cotizaciones del dólar hoy</h1>
+        <h1 class="bf-hero-title">Monedas y conversor global</h1>
         <p class="bf-hero-desc">
-          Tablero completo con precios de compra, venta, brecha frente al dólar Oficial y conversor rápido ARS ⇄ USD.
+          Convertí entre pesos argentinos, dólares (Oficial, Blue, MEP, CCL, Tarjeta, Cripto) y más de 150 monedas del mundo en tiempo real.
         </p>
         <div class="bf-stamp-wrap">
           <span id="dolar-updated-stamp" class="bf-updated-stamp tabular-nums">Cotizaciones actualizadas: —</span>
         </div>
       </section>
 
-      <!-- Conversor rápido ARS <-> USD -->
-      <section class="bf-card bf-converter" aria-label="Conversor ARS a USD">
-        <label class="bf-field">
-          <span class="bf-label" id="conv-from-label">Monto en ARS ($)</span>
-          <input id="conv-amount" type="number" min="0" step="1000" value="100000" class="bf-input tabular-nums" />
-        </label>
-
-        <button id="conv-swap" type="button" class="bf-btn" title="Invertir dirección ARS / USD" aria-label="Invertir dirección de conversión">
-          ⇄ Invertir
-        </button>
-
-        <label class="bf-field">
-          <span class="bf-label">Tipo de dólar (ref. venta)</span>
-          <select id="conv-type" class="bf-select tabular-nums"></select>
-        </label>
-
-        <div class="bf-field">
-          <span class="bf-label" id="conv-to-label">Equivalente en USD</span>
-          <div class="bf-calc-result-box">
-            <span style="color:var(--text-secondary);font-size:0.75rem;">Resultado</span>
-            <strong id="conv-result" class="tabular-nums">—</strong>
+      <!-- Conversor Universal de Monedas -->
+      <section class="bf-card bf-fx-card" aria-label="Conversor universal de monedas">
+        <div class="bf-fx-head">
+          <div>
+            <h2 class="bf-calc-title">Conversor de monedas</h2>
+            <p class="bf-calc-sub">Elegí origen, destino y monto. Para ARS ⇄ USD o ARS ⇄ EUR podés seleccionar el tipo de cambio argentino.</p>
           </div>
+        </div>
+
+        <div class="bf-fx-grid">
+          <label class="bf-field">
+            <span class="bf-label">Monto</span>
+            <input id="conv-amount" type="number" min="0" step="any" value="1000" inputmode="decimal" class="bf-input tabular-nums" placeholder="Ej. 1000" />
+          </label>
+
+          <label class="bf-field">
+            <span class="bf-label">De</span>
+            <select id="conv-from" class="bf-select"></select>
+          </label>
+
+          <div class="bf-fx-swap-wrap">
+            <button id="conv-swap" type="button" class="bf-btn bf-fx-swap-btn" title="Invertir monedas" aria-label="Invertir moneda origen y destino">
+              ⇄
+            </button>
+          </div>
+
+          <label class="bf-field">
+            <span class="bf-label">A</span>
+            <select id="conv-to" class="bf-select"></select>
+          </label>
+
+          <label id="conv-rate-wrap" class="bf-field">
+            <span class="bf-label">Tipo de cambio</span>
+            <select id="conv-type" class="bf-select tabular-nums"></select>
+          </label>
+        </div>
+
+        <div id="conv-error" class="bf-fx-error" hidden></div>
+
+        <div class="bf-fx-output">
+          <div class="bf-fx-result-main">
+            <span class="bf-fx-result-label" id="conv-to-label">Resultado estimado</span>
+            <strong id="conv-result" class="bf-fx-result-val tabular-nums">—</strong>
+            <div id="conv-buy-sell" class="bf-fx-buysell tabular-nums" hidden></div>
+          </div>
+
+          <div class="bf-fx-meta">
+            <div id="conv-unit-rate" class="bf-fx-unit tabular-nums">—</div>
+            <div id="conv-source-note" class="bf-fx-source">—</div>
+          </div>
+        </div>
+
+        <div class="bf-fx-quick" aria-label="Pares más buscados">
+          <span class="bf-fx-quick-label">Accesos rápidos:</span>
+          <button type="button" class="bf-btn bf-btn-sm bf-fx-quick-btn" data-fx-pair="USD:ARS">USD → ARS</button>
+          <button type="button" class="bf-btn bf-btn-sm bf-fx-quick-btn" data-fx-pair="ARS:USD">ARS → USD</button>
+          <button type="button" class="bf-btn bf-btn-sm bf-fx-quick-btn" data-fx-pair="EUR:ARS">EUR → ARS</button>
+          <button type="button" class="bf-btn bf-btn-sm bf-fx-quick-btn" data-fx-pair="EUR:USD">EUR → USD</button>
+          <button type="button" class="bf-btn bf-btn-sm bf-fx-quick-btn" data-fx-pair="BRL:ARS">BRL → ARS</button>
         </div>
       </section>
 

@@ -2176,3 +2176,157 @@ html.theme-light .bf-entity-type--wallet {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Conversor Universal de Monedas (dolar.html)
+   ========================================================================== */
+.bf-fx-card {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.bf-fx-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.bf-fx-grid {
+  display: grid;
+  grid-template-columns: minmax(130px, 1.1fr) minmax(155px, 1.2fr) auto minmax(155px, 1.2fr) minmax(165px, 1.2fr);
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.bf-fx-swap-wrap {
+  display: flex;
+  align-items: flex-end;
+}
+
+.bf-fx-swap-btn {
+  height: 38px;
+  min-width: 42px;
+  padding-inline: 0.75rem;
+  font-size: 1rem;
+}
+
+.bf-fx-error {
+  padding: 0.55rem 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.1);
+  color: #FBBF24;
+  font-size: 0.8rem;
+}
+
+html.theme-light .bf-fx-error {
+  color: #B45309;
+}
+
+.bf-fx-output {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.bf-fx-result-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.bf-fx-result-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.bf-fx-result-val {
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.bf-fx-buysell {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-top: 0.15rem;
+}
+
+.bf-fx-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+  text-align: right;
+}
+
+.bf-fx-unit {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.bf-fx-source {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.bf-fx-quick {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.bf-fx-quick-label {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-right: 0.2rem;
+}
+
+.bf-fx-quick-btn.is-active {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+@media (max-width: 960px) {
+  .bf-fx-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .bf-fx-swap-wrap {
+    grid-column: 1 / -1;
+  }
+
+  .bf-fx-swap-btn {
+    width: 100%;
+  }
+
+  .bf-fx-meta {
+    align-items: flex-start;
+    text-align: left;
+  }
+}
+
+@media (max-width: 520px) {
+  .bf-fx-grid {
+    grid-template-columns: 1fr;
+  }
+}

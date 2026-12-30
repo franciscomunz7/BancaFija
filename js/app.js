@@ -1811,33 +1811,130 @@
   }
 
   // =========================================================================
-  // Página 4: Dólar Hoy (dolar.html)
+  // Página 4: Monedas y Conversor Global (dolar.html)
   // =========================================================================
+  async function fetchFrankfurterData() {
+    const {
+      FRANKFURTER_RATES_URL,
+      FRANKFURTER_CURRENCIES_URL,
+      FX_CACHE_KEY,
+      FX_CACHE_TTL_MS
+    } = BF.CONFIG;
+
+    let staleCache = null;
+    try {
+      const raw = localStorage.getItem(FX_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.rates && typeof parsed.rates === "object") {
+          staleCache = parsed;
+          if (Date.now() - parsed.ts < FX_CACHE_TTL_MS) {
+            return parsed;
+          }
+        }
+      }
+    } catch {
+      // Ignora errores de localStorage
+    }
+
+    try {
+      const [resRates, resCurrs] = await Promise.all([
+        fetch(FRANKFURTER_RATES_URL, { cache: "no-store" }),
+        fetch(FRANKFURTER_CURRENCIES_URL, { cache: "no-store" })
+      ]);
+      if (!resRates.ok) throw new Error(`HTTP ${resRates.status}`);
+      const ratesArr = await resRates.json();
+      const currsArr = resCurrs.ok ? await resCurrs.json() : [];
+
+      const rates = { USD: 1 };
+      let latestDate = "";
+      if (Array.isArray(ratesArr)) {
+        ratesArr.forEach((item) => {
+          const q = String(item?.quote || "").toUpperCase();
+          const r = Number(item?.rate);
+          if (q && Number.isFinite(r) && r > 0) {
+            rates[q] = r;
+            if (item.date && item.date > latestDate) latestDate = item.date;
+          }
+        });
+      }
+
+      const names = {};
+      const fiatCodes = new Set(["USD"]);
+      if (Array.isArray(currsArr)) {
+        currsArr.forEach((c) => {
+          const code = String(c?.iso_code || "").toUpperCase();
+          if (!code) return;
+          if (c.type && c.type !== "currency") return;
+          fiatCodes.add(code);
+          if (c.name) names[code] = c.name;
+        });
+      } else {
+        Object.keys(rates).forEach((k) => fiatCodes.add(k));
+      }
+
+      const payload = {
+        ts: Date.now(),
+        date: latestDate,
+        rates,
+        names,
+        fiatCodes: [...fiatCodes].filter((code) => rates[code] > 0)
+      };
+
+      try {
+        localStorage.setItem(FX_CACHE_KEY, JSON.stringify(payload));
+      } catch {
+        // Ignora cuota de almacenamiento
+      }
+
+      return payload;
+    } catch {
+      if (staleCache) return staleCache;
+      return {
+        ts: 0,
+        date: "",
+        rates: { USD: 1 },
+        names: { USD: "Dólar estadounidense" },
+        fiatCodes: ["USD"]
+      };
+    }
+  }
+
   async function initDolarPage() {
     const grid = document.getElementById("dolar-grid");
     const convAmount = document.getElementById("conv-amount");
+    const convFrom = document.getElementById("conv-from");
+    const convTo = document.getElementById("conv-to");
     const convSwap = document.getElementById("conv-swap");
     const convType = document.getElementById("conv-type");
+    const convRateWrap = document.getElementById("conv-rate-wrap");
     const convResult = document.getElementById("conv-result");
-    const fromLabel = document.getElementById("conv-from-label");
+    const convBuySell = document.getElementById("conv-buy-sell");
+    const convUnitRate = document.getElementById("conv-unit-rate");
+    const convSourceNote = document.getElementById("conv-source-note");
+    const convError = document.getElementById("conv-error");
     const toLabel = document.getElementById("conv-to-label");
 
     let items = [];
-    try {
-      items = await BF.loadDolarData();
-    } catch {
-      items = [];
-    }
+    let cotizacionesExtra = [];
+    let fxData = null;
 
-    if (!items.length) {
-      if (grid) {
-        grid.innerHTML = `<div class="bf-card bf-empty" style="grid-column:1/-1;">No pudimos obtener las cotizaciones en este momento. Intentá nuevamente en unos instantes.</div>`;
-      }
-      return;
+    const [dolarRes, cotRes, fxRes] = await Promise.allSettled([
+      BF.loadDolarData(),
+      fetch(BF.CONFIG.DOLAR_COTIZACIONES_URL, { cache: "no-store" }).then((r) => (r.ok ? r.json() : [])),
+      fetchFrankfurterData()
+    ]);
+
+    items = dolarRes.status === "fulfilled" && Array.isArray(dolarRes.value) ? dolarRes.value : [];
+    cotizacionesExtra = cotRes.status === "fulfilled" && Array.isArray(cotRes.value) ? cotRes.value : [];
+    fxData = fxRes.status === "fulfilled" ? fxRes.value : { rates: { USD: 1 }, names: {}, fiatCodes: ["USD"], date: "" };
+
+    if (!items.length && grid) {
+      grid.innerHTML = `<div class="bf-card bf-empty" style="grid-column:1/-1;">No pudimos obtener las cotizaciones de DolarApi en este momento. Intentá nuevamente en unos instantes.</div>`;
     }
 
     const dolarStampEl = document.getElementById("dolar-updated-stamp");
-    if (dolarStampEl) {
+    if (dolarStampEl && items.length) {
       const latestIso = items
         .map((i) => i.raw?.fechaActualizacion)
         .filter(Boolean)
@@ -1856,7 +1953,7 @@
     const analysisStats = document.getElementById("dolar-analysis-stats");
     const tarjetaCallout = document.getElementById("dolar-tarjeta-callout");
 
-    if (analysisPanel && analysisStats && tarjetaCallout) {
+    if (analysisPanel && analysisStats && tarjetaCallout && items.length) {
       const brechaMep =
         oficialVenta > 0 && mepVenta > 0 ? ((mepVenta - oficialVenta) / oficialVenta) * 100 : null;
       const brechaBlue =
@@ -1900,52 +1997,351 @@
       analysisPanel.hidden = false;
     }
 
-    let arsToUsd = true;
+    // Conversor Universal de Monedas
+    const PRIORITY_NAMES = {
+      ARS: "Peso argentino",
+      USD: "Dólar estadounidense",
+      EUR: "Euro",
+      BRL: "Real brasileño",
+      UYU: "Peso uruguayo",
+      CLP: "Peso chileno",
+      PYG: "Guaraní paraguayo",
+      GBP: "Libra esterlina",
+      JPY: "Yen japonés",
+      CAD: "Dólar canadiense",
+      CHF: "Franco suizo",
+      MXN: "Peso mexicano",
+      CNY: "Yuan chino"
+    };
 
-    if (convType) {
-      convType.innerHTML = items
-        .map(
-          (item) =>
-            `<option value="${item.casa}" ${item.casa === "bolsa" ? "selected" : ""}>${BF.utils.escapeHtml(item.label)} (${BF.utils.fmtDolarPrice(item.raw.venta)})</option>`
-        )
-        .join("");
-    }
+    const priorityList = BF.CONFIG.FX_PRIORITY_CURRENCIES || Object.keys(PRIORITY_NAMES);
+    const availableSet = new Set([...(fxData.fiatCodes || []), "ARS", "USD"]);
+    const priorityCodes = priorityList.filter((c) => availableSet.has(c));
+    const otherCodes = [...availableSet]
+      .filter((c) => !priorityCodes.includes(c))
+      .sort((a, b) => a.localeCompare(b, "en"));
 
-    function updateConverter() {
-      if (!convAmount || !convType || !convResult) return;
-      const amount = Number(convAmount.value);
-      const selected = items.find((i) => i.casa === convType.value) || items[0];
-      const rate = Number(selected?.raw?.venta || 0);
+    const buildCurrencyOptions = (selectedCode) => {
+      const { escapeHtml } = BF.utils;
+      const opt = (code) => {
+        const labelName = PRIORITY_NAMES[code] || fxData.names?.[code] || code;
+        return `<option value="${code}" ${code === selectedCode ? "selected" : ""}>${code} — ${escapeHtml(labelName)}</option>`;
+      };
+      return `
+        <optgroup label="Más usadas">${priorityCodes.map(opt).join("")}</optgroup>
+        ${otherCodes.length ? `<optgroup label="Otras monedas del mundo">${otherCodes.map(opt).join("")}</optgroup>` : ""}
+      `;
+    };
 
-      if (fromLabel) fromLabel.textContent = arsToUsd ? "Monto en ARS ($)" : "Monto en USD (US$)";
-      if (toLabel) toLabel.textContent = arsToUsd ? "Equivalente en USD" : "Equivalente en ARS";
+    if (convFrom) convFrom.innerHTML = buildCurrencyOptions("USD");
+    if (convTo) convTo.innerHTML = buildCurrencyOptions("ARS");
 
-      if (!Number.isFinite(amount) || amount < 0 || !rate) {
-        convResult.textContent = "—";
+    const DOLAR_CONVERTER_CASAS = ["oficial", "blue", "bolsa", "contadoconliqui", "tarjeta", "cripto"];
+    const dolarConvItems = items.filter((i) => DOLAR_CONVERTER_CASAS.includes(i.casa));
+    const eurDolarApi = cotizacionesExtra.find(
+      (c) => String(c?.moneda || "").toUpperCase() === "EUR" && String(c?.casa || "").toLowerCase() === "oficial"
+    );
+
+    function syncRateSelector() {
+      if (!convType || !convRateWrap || !convFrom || !convTo) return;
+      const from = convFrom.value;
+      const to = convTo.value;
+      const isArsUsd = (from === "ARS" && to === "USD") || (from === "USD" && to === "ARS");
+      const isArsEur = (from === "ARS" && to === "EUR") || (from === "EUR" && to === "ARS");
+
+      if (!isArsUsd && !isArsEur) {
+        convRateWrap.hidden = true;
         return;
       }
 
-      if (arsToUsd) {
-        const usd = amount / rate;
-        convResult.textContent = `US$ ${usd.toLocaleString("es-AR", {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2
-        })}`;
+      convRateWrap.hidden = false;
+      const prev = convType.value || "bolsa";
+
+      if (isArsUsd) {
+        convType.innerHTML = dolarConvItems
+          .map(
+            (item) =>
+              `<option value="${item.casa}">${BF.utils.escapeHtml(item.label)} (${BF.utils.fmtDolarPrice(item.raw.venta)})</option>`
+          )
+          .join("");
+        convType.value = dolarConvItems.some((i) => i.casa === prev) ? prev : dolarConvItems[0]?.casa || "bolsa";
       } else {
-        const ars = amount * rate;
-        convResult.textContent = BF.utils.fmtArs(ars, 2);
+        const opts = [];
+        if (eurDolarApi && Number(eurDolarApi.venta) > 0) {
+          opts.push(
+            `<option value="eur_oficial">Oficial DolarApi (${BF.utils.fmtDolarPrice(eurDolarApi.venta)})</option>`
+          );
+        }
+        dolarConvItems.forEach((item) => {
+          if (item.casa !== "oficial" || !eurDolarApi) {
+            opts.push(
+              `<option value="eur_${item.casa}">${BF.utils.escapeHtml(item.label)} (cruce vía USD)</option>`
+            );
+          }
+        });
+        opts.push(`<option value="frankfurter">Referencia internacional (Frankfurter)</option>`);
+        convType.innerHTML = opts.join("");
+        const preferred = eurDolarApi ? "eur_oficial" : "eur_bolsa";
+        convType.value = [...convType.options].some((o) => o.value === prev) ? prev : preferred;
       }
     }
 
-    convAmount?.addEventListener("input", updateConverter);
-    convType?.addEventListener("change", updateConverter);
-    convSwap?.addEventListener("click", () => {
-      arsToUsd = !arsToUsd;
-      updateConverter();
-    });
+    function fmtFxAmount(val, code) {
+      if (!Number.isFinite(val)) return "—";
+      const abs = Math.abs(val);
+      const maxDec = abs > 0 && abs < 0.1 ? 4 : 2;
+      const numStr = val.toLocaleString("es-AR", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: maxDec
+      });
+      return `${code} ${numStr}`;
+    }
+
+    function fmtRateNum(val) {
+      if (!Number.isFinite(val) || val <= 0) return "—";
+      const maxDec = val < 0.1 ? 4 : val < 10 ? 3 : 2;
+      return val.toLocaleString("es-AR", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: maxDec
+      });
+    }
+
+    function fmtIsoDateEs(iso) {
+      const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+      return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
+    }
+
+    function updateQuickChips() {
+      const from = convFrom?.value || "";
+      const to = convTo?.value || "";
+      const currentPair = `${from}:${to}`;
+      document.querySelectorAll("[data-fx-pair]").forEach((btn) => {
+        btn.classList.toggle("is-active", btn.getAttribute("data-fx-pair") === currentPair);
+      });
+    }
+
+    function updateConverter() {
+      if (!convAmount || !convFrom || !convTo || !convResult) return;
+
+      const from = convFrom.value;
+      const to = convTo.value;
+      const rawStr = String(convAmount.value || "").trim();
+      const amount = Number(rawStr);
+
+      updateQuickChips();
+
+      if (rawStr === "" || !Number.isFinite(amount) || amount < 0) {
+        if (convError) {
+          convError.textContent = "Ingresá un monto numérico válido mayor o igual a 0.";
+          convError.hidden = false;
+        }
+        convResult.textContent = "—";
+        if (convBuySell) convBuySell.hidden = true;
+        if (convUnitRate) convUnitRate.textContent = "—";
+        if (convSourceNote) convSourceNote.textContent = "";
+        return;
+      }
+
+      if (convError) convError.hidden = true;
+      if (toLabel) toLabel.textContent = `Equivalente en ${to}`;
+
+      if (from === to) {
+        convResult.textContent = fmtFxAmount(amount, to);
+        if (convBuySell) convBuySell.hidden = true;
+        if (convUnitRate) convUnitRate.textContent = `1 ${from} = 1,00 ${to}`;
+        if (convSourceNote) convSourceNote.textContent = "Misma moneda seleccionada";
+        return;
+      }
+
+      const isArsUsd = (from === "ARS" && to === "USD") || (from === "USD" && to === "ARS");
+      const isArsEur = (from === "ARS" && to === "EUR") || (from === "EUR" && to === "ARS");
+      const frankDate = fmtIsoDateEs(fxData.date);
+      const frankNote = `Tasa de referencia internacional: Frankfurter (bancos centrales)${frankDate ? ` · ${frankDate}` : ""}`;
+
+      // 1) ARS <-> USD por DolarApi
+      if (isArsUsd && dolarConvItems.length) {
+        const selected = dolarConvItems.find((i) => i.casa === convType?.value) || dolarConvItems[0];
+        const compra = Number(selected?.raw?.compra || 0);
+        const venta = Number(selected?.raw?.venta || 0);
+
+        if (venta <= 0) {
+          convResult.textContent = "Sin dato";
+          if (convBuySell) convBuySell.hidden = true;
+          return;
+        }
+
+        if (from === "USD" && to === "ARS") {
+          const outVenta = amount * venta;
+          const outCompra = compra > 0 ? amount * compra : null;
+          convResult.textContent = BF.utils.fmtArs(outVenta, 2);
+          if (convBuySell) {
+            convBuySell.innerHTML = outCompra !== null
+              ? `Ref. Compra: <strong>${BF.utils.fmtArs(outCompra, 2)}</strong> · Ref. Venta: <strong>${BF.utils.fmtArs(outVenta, 2)}</strong>`
+              : `Ref. Venta: <strong>${BF.utils.fmtArs(outVenta, 2)}</strong>`;
+            convBuySell.hidden = false;
+          }
+          if (convUnitRate) {
+            convUnitRate.textContent = compra > 0
+              ? `1 USD = Compra ${BF.utils.fmtArs(compra, 2)} / Venta ${BF.utils.fmtArs(venta, 2)}`
+              : `1 USD = ${BF.utils.fmtArs(venta, 2)} (Venta)`;
+          }
+        } else {
+          const outVenta = amount / venta;
+          const outCompra = compra > 0 ? amount / compra : null;
+          convResult.textContent = fmtFxAmount(outVenta, "USD");
+          if (convBuySell) {
+            convBuySell.innerHTML = outCompra !== null
+              ? `A tipo Venta: <strong>${fmtFxAmount(outVenta, "USD")}</strong> · A tipo Compra: <strong>${fmtFxAmount(outCompra, "USD")}</strong>`
+              : `A tipo Venta: <strong>${fmtFxAmount(outVenta, "USD")}</strong>`;
+            convBuySell.hidden = false;
+          }
+          if (convUnitRate) {
+            convUnitRate.textContent = compra > 0
+              ? `1 USD = Compra ${BF.utils.fmtArs(compra, 2)} / Venta ${BF.utils.fmtArs(venta, 2)}`
+              : `1 USD = ${BF.utils.fmtArs(venta, 2)}`;
+          }
+        }
+
+        const ts = BF.utils.fmtDolarTimestamp(selected?.raw?.fechaActualizacion);
+        if (convSourceNote) {
+          convSourceNote.textContent = `Cotización compra/venta: DolarApi (${selected.label})${ts ? ` · ${ts}` : ""}`;
+        }
+        return;
+      }
+
+      // 2) ARS <-> EUR por DolarApi Oficial o cruce vía USD
+      if (isArsEur && convType?.value !== "frankfurter") {
+        const mode = convType?.value || "";
+        if (mode === "eur_oficial" && eurDolarApi && Number(eurDolarApi.venta) > 0) {
+          const compra = Number(eurDolarApi.compra || 0);
+          const venta = Number(eurDolarApi.venta || 0);
+          if (from === "EUR") {
+            const outVenta = amount * venta;
+            const outCompra = compra > 0 ? amount * compra : null;
+            convResult.textContent = BF.utils.fmtArs(outVenta, 2);
+            if (convBuySell) {
+              convBuySell.innerHTML = outCompra !== null
+                ? `Ref. Compra: <strong>${BF.utils.fmtArs(outCompra, 2)}</strong> · Ref. Venta: <strong>${BF.utils.fmtArs(outVenta, 2)}</strong>`
+                : "";
+              convBuySell.hidden = outCompra === null;
+            }
+          } else {
+            const outVenta = amount / venta;
+            const outCompra = compra > 0 ? amount / compra : null;
+            convResult.textContent = fmtFxAmount(outVenta, "EUR");
+            if (convBuySell) {
+              convBuySell.innerHTML = outCompra !== null
+                ? `A tipo Venta: <strong>${fmtFxAmount(outVenta, "EUR")}</strong> · A tipo Compra: <strong>${fmtFxAmount(outCompra, "EUR")}</strong>`
+                : "";
+              convBuySell.hidden = outCompra === null;
+            }
+          }
+          if (convUnitRate) {
+            convUnitRate.textContent = compra > 0
+              ? `1 EUR = Compra ${BF.utils.fmtArs(compra, 2)} / Venta ${BF.utils.fmtArs(venta, 2)}`
+              : `1 EUR = ${BF.utils.fmtArs(venta, 2)}`;
+          }
+          if (convSourceNote) convSourceNote.textContent = "Cotización compra/venta: DolarApi (Euro Oficial)";
+          return;
+        }
+
+        const casaKey = mode.replace(/^eur_/, "");
+        const usdItem = dolarConvItems.find((i) => i.casa === casaKey) || dolarConvItems[0];
+        const eurPerUsd = Number(fxData.rates?.EUR || 0);
+        const usdPerEur = eurPerUsd > 0 ? 1 / eurPerUsd : 0;
+        const usdCompra = Number(usdItem?.raw?.compra || 0);
+        const usdVenta = Number(usdItem?.raw?.venta || 0);
+
+        if (usdPerEur > 0 && usdVenta > 0) {
+          const eurVentaArs = usdVenta * usdPerEur;
+          const eurCompraArs = usdCompra > 0 ? usdCompra * usdPerEur : 0;
+
+          if (from === "EUR") {
+            const outVenta = amount * eurVentaArs;
+            const outCompra = eurCompraArs > 0 ? amount * eurCompraArs : null;
+            convResult.textContent = BF.utils.fmtArs(outVenta, 2);
+            if (convBuySell) {
+              convBuySell.innerHTML = outCompra !== null
+                ? `Ref. Compra: <strong>${BF.utils.fmtArs(outCompra, 2)}</strong> · Ref. Venta: <strong>${BF.utils.fmtArs(outVenta, 2)}</strong>`
+                : "";
+              convBuySell.hidden = outCompra === null;
+            }
+          } else {
+            const outVenta = amount / eurVentaArs;
+            const outCompra = eurCompraArs > 0 ? amount / eurCompraArs : null;
+            convResult.textContent = fmtFxAmount(outVenta, "EUR");
+            if (convBuySell) {
+              convBuySell.innerHTML = outCompra !== null
+                ? `A tipo Venta: <strong>${fmtFxAmount(outVenta, "EUR")}</strong> · A tipo Compra: <strong>${fmtFxAmount(outCompra, "EUR")}</strong>`
+                : "";
+              convBuySell.hidden = outCompra === null;
+            }
+          }
+          if (convUnitRate) {
+            convUnitRate.textContent = `1 EUR = ${BF.utils.fmtArs(eurVentaArs, 2)} (vía ${usdItem.label})`;
+          }
+          if (convSourceNote) {
+            convSourceNote.textContent = `Cruce DolarApi (${usdItem.label}) + Frankfurter (EUR/USD)`;
+          }
+          return;
+        }
+      }
+
+      // 3) Pares globales vía Frankfurter (base USD)
+      const rFrom = Number(fxData.rates?.[from] || 0);
+      const rTo = Number(fxData.rates?.[to] || 0);
+      if (rFrom > 0 && rTo > 0) {
+        const unitRate = rTo / rFrom;
+        const invRate = rFrom / rTo;
+        const converted = amount * unitRate;
+        convResult.textContent = to === "ARS" ? BF.utils.fmtArs(converted, 2) : fmtFxAmount(converted, to);
+        if (convBuySell) convBuySell.hidden = true;
+        if (convUnitRate) {
+          convUnitRate.textContent = `1 ${from} = ${fmtRateNum(unitRate)} ${to} · 1 ${to} = ${fmtRateNum(invRate)} ${from}`;
+        }
+        if (convSourceNote) convSourceNote.textContent = frankNote;
+      } else {
+        convResult.textContent = "Sin dato";
+        if (convBuySell) convBuySell.hidden = true;
+        if (convUnitRate) convUnitRate.textContent = "Par temporalmente no disponible";
+        if (convSourceNote) convSourceNote.textContent = frankNote;
+      }
+    }
+
+    syncRateSelector();
     updateConverter();
 
-    if (grid) {
+    convAmount?.addEventListener("input", updateConverter);
+    convFrom?.addEventListener("change", () => {
+      syncRateSelector();
+      updateConverter();
+    });
+    convTo?.addEventListener("change", () => {
+      syncRateSelector();
+      updateConverter();
+    });
+    convType?.addEventListener("change", updateConverter);
+    convSwap?.addEventListener("click", () => {
+      if (!convFrom || !convTo) return;
+      const tmp = convFrom.value;
+      convFrom.value = convTo.value;
+      convTo.value = tmp;
+      syncRateSelector();
+      updateConverter();
+    });
+
+    document.querySelectorAll("[data-fx-pair]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pair = (btn.getAttribute("data-fx-pair") || "").split(":");
+        if (pair.length !== 2 || !convFrom || !convTo) return;
+        convFrom.value = pair[0];
+        convTo.value = pair[1];
+        syncRateSelector();
+        updateConverter();
+      });
+    });
+
+    if (grid && items.length) {
       grid.innerHTML = items
         .map((item) => {
           const compra = Number(item.raw.compra);
