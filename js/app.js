@@ -9,12 +9,14 @@
   let dataGlobal = null;
   let seccionActiva = "plazos_fijos";
   let vistaActiva = "table";
+  let sortMode = "best"; // "best" | "bank-asc" | "bank-desc" | "col"
   let sortCol = null;
   let sortDir = "desc";
   let limiteVisible = BF.CONFIG.PAGE_SIZE;
   let seleccionados = [];
   let pfMonto = 1000000;
   let pfDias = 30;
+  let pfBank = "";
   let lastFilteredRows = [];
 
   function getRowId(row, sectionId = seccionActiva) {
@@ -91,15 +93,20 @@
     return stats;
   }
 
-  function getRowBadges(row, stats, sectionId = seccionActiva) {
+  function getRowBadges(row, stats, sectionId = seccionActiva, isTopHighlighted = false) {
     const { parseNum } = BF.utils;
     const badges = [];
 
+    if (isTopHighlighted) {
+      badges.push({ text: "Mejor opción", tone: "strong" });
+    }
+
     if (sectionId === "plazos_fijos") {
       const tea = parseNum(row.tasaEfectivaAnualMinima);
-      if (tea !== null && stats.maxTea !== null && tea === stats.maxTea) {
+      if (!isTopHighlighted && tea !== null && stats.maxTea !== null && tea === stats.maxTea) {
         badges.push({ text: "Mejor tasa", tone: "strong" });
       } else if (
+        !isTopHighlighted &&
         tea !== null &&
         stats.p85Tea !== null &&
         stats.medianTea !== null &&
@@ -113,12 +120,12 @@
       }
     } else if (sectionId === "cajas_ahorro") {
       if (String(row.procesoSimplificadoDebidaDiligencia || "").trim().toUpperCase() === "SI") {
-        badges.push({ text: "Alta simple", tone: "strong" });
+        badges.push({ text: "Alta digital", tone: isTopHighlighted ? "muted" : "strong" });
       }
     } else if (sectionId === "paquetes") {
       const maint = parseNum(row.comisionMaximaMantenimiento);
       if (maint === 0) {
-        badges.push({ text: "Sin mantenimiento", tone: "strong" });
+        badges.push({ text: "Sin mantenimiento", tone: isTopHighlighted ? "muted" : "strong" });
       } else if (maint !== null && stats.minPosMaint !== null && maint === stats.minPosMaint) {
         badges.push({ text: "Más económico", tone: "muted" });
       }
@@ -126,12 +133,12 @@
       const admin = parseNum(row.comisionMaximaAdministracionMantenimiento);
       const renov = parseNum(row.comisionMaximaRenovacion);
       if (admin === 0) {
-        badges.push({ text: "Sin mantenimiento", tone: "strong" });
+        badges.push({ text: "Sin mantenimiento", tone: isTopHighlighted ? "muted" : "strong" });
       } else if (admin !== null && stats.minPosCardAdmin !== null && admin === stats.minPosCardAdmin) {
         badges.push({ text: "Más económica", tone: "muted" });
       }
       if (renov === 0) {
-        badges.push({ text: "Sin renovación", tone: "muted" });
+        badges.push({ text: "Sin renovación", tone: "default" });
       }
     } else if (
       sectionId === "prestamos_personales" ||
@@ -144,7 +151,7 @@
       const minCft = stats.loanMinCftByCurr.get(curr);
       const minTea = stats.loanMinTeaByCurr.get(curr);
 
-      if (cft !== null && minCft !== undefined && cft === minCft) {
+      if (!isTopHighlighted && cft !== null && minCft !== undefined && cft === minCft) {
         badges.push({ text: "Menor CFT", tone: "strong" });
       }
       if (tea !== null && minTea !== undefined && tea === minTea) {
@@ -173,7 +180,7 @@
 
   function bankLinkHtml(bankName, size = "sm") {
     const { escapeHtml, renderBankAvatarHtml } = BF.utils;
-    const href = `banco.html?banco=${encodeURIComponent(bankName)}`;
+    const href = `banco.html?entidad=${encodeURIComponent(bankName)}`;
     return `<div class="bf-entity-cell">
       <a href="${href}" aria-label="Ver ficha de ${escapeHtml(bankName)}">${renderBankAvatarHtml(bankName, size)}</a>
       <div>
@@ -185,6 +192,21 @@
   // =========================================================================
   // Página 1: Comparador (index.html)
   // =========================================================================
+  function populatePfBankSelector() {
+    const pfBankSel = document.getElementById("pf-bank");
+    if (!pfBankSel || !dataGlobal) return;
+    const lista = dataGlobal?.datos?.plazos_fijos || [];
+    const banks = [...new Set(lista.map((r) => BF.utils.getEntityTitle(r)).filter(Boolean))].sort((a, b) =>
+      a.localeCompare(b, "es")
+    );
+    pfBankSel.innerHTML = `<option value="">Mejor tasa disponible</option>${banks
+      .map((b) => `<option value="${BF.utils.escapeHtml(b)}">${BF.utils.escapeHtml(b)}</option>`)
+      .join("")}`;
+    if (pfBank && banks.includes(pfBank)) {
+      pfBankSel.value = pfBank;
+    }
+  }
+
   function populateFiltersForSection() {
     const { normalizeText, getEntityTitle } = BF.utils;
     const bankSel = document.getElementById("filter-bank");
@@ -231,6 +253,14 @@
     if ([...extraSel.options].some((o) => o.value === prevExtra)) {
       extraSel.value = prevExtra;
     }
+  }
+
+  function getBestSortRule(sectionId) {
+    if (sectionId === "plazos_fijos") return { col: "tasaEfectivaAnualMinima", dir: "desc" };
+    if (sectionId === "paquetes") return { col: "comisionMaximaMantenimiento", dir: "asc" };
+    if (sectionId === "tarjetas_credito") return { col: "comisionMaximaAdministracionMantenimiento", dir: "asc" };
+    if (sectionId === "cajas_ahorro") return { col: "procesoSimplificadoDebidaDiligencia", dir: "desc" };
+    return { col: "costoFinancieroEfectivoTotalMaximo", dir: "asc" };
   }
 
   function filtrarYOrdenar() {
@@ -281,20 +311,27 @@
       return true;
     });
 
-    if (sortCol) {
-      const effectiveCol = sortCol === "__pf_est" ? "tasaEfectivaAnualMinima" : sortCol;
-      filtered.sort((a, b) => {
-        const na = parseNum(a[effectiveCol]);
-        const nb = parseNum(b[effectiveCol]);
-        if (na !== null && nb !== null) {
-          return sortDir === "asc" ? na - nb : nb - na;
-        }
-        if (na !== null) return -1;
-        if (nb !== null) return 1;
-        const sa = String(a[effectiveCol] ?? "").toLowerCase();
-        const sb = String(b[effectiveCol] ?? "").toLowerCase();
-        return sortDir === "asc" ? sa.localeCompare(sb, "es") : sb.localeCompare(sa, "es");
-      });
+    if (sortMode === "bank-asc") {
+      filtered.sort((a, b) => getEntityTitle(a).localeCompare(getEntityTitle(b), "es"));
+    } else if (sortMode === "bank-desc") {
+      filtered.sort((a, b) => getEntityTitle(b).localeCompare(getEntityTitle(a), "es"));
+    } else {
+      const rule = sortMode === "best" ? getBestSortRule(seccionActiva) : { col: sortCol, dir: sortDir };
+      if (rule.col) {
+        const effectiveCol = rule.col === "__pf_est" ? "tasaEfectivaAnualMinima" : rule.col;
+        filtered.sort((a, b) => {
+          const na = parseNum(a[effectiveCol]);
+          const nb = parseNum(b[effectiveCol]);
+          if (na !== null && nb !== null) {
+            return rule.dir === "asc" ? na - nb : nb - na;
+          }
+          if (na !== null) return -1;
+          if (nb !== null) return 1;
+          const sa = String(a[effectiveCol] ?? "").toLowerCase();
+          const sb = String(b[effectiveCol] ?? "").toLowerCase();
+          return rule.dir === "asc" ? sa.localeCompare(sb, "es") : sb.localeCompare(sa, "es");
+        });
+      }
     }
 
     return filtered;
@@ -314,17 +351,55 @@
     }).join("");
   }
 
-  function syncPlazoFijoCalc(stats) {
+  function syncPlazoFijoCalc() {
     const calcBox = document.getElementById("pf-calc");
+    const resBankEl = document.getElementById("pf-res-bank");
+    const resRateEl = document.getElementById("pf-res-rate");
     const gainEl = document.getElementById("pf-best-gain");
+    const totalEl = document.getElementById("pf-res-total");
     if (!calcBox) return;
 
     const visible = seccionActiva === "plazos_fijos";
     calcBox.hidden = !visible;
-    if (!visible || !gainEl) return;
+    if (!visible || !dataGlobal) return;
 
-    const res = BF.utils.calcPlazoFijoYield(pfMonto, pfDias, stats.maxTea);
-    gainEl.textContent = res ? `+${BF.utils.fmtArs(res.ganancia, 0)}` : "—";
+    const allPf = dataGlobal?.datos?.plazos_fijos || [];
+    const { parseNum, getEntityTitle, calcPlazoFijoYield, teaToTna, fmtArs } = BF.utils;
+
+    const pool = pfBank
+      ? allPf.filter((r) => getEntityTitle(r) === pfBank)
+      : allPf;
+
+    let bestRow = null;
+    let bestTea = -1;
+    pool.forEach((r) => {
+      const tea = parseNum(r.tasaEfectivaAnualMinima);
+      if (tea !== null && tea > bestTea) {
+        bestTea = tea;
+        bestRow = r;
+      }
+    });
+
+    if (!bestRow || bestTea <= 0) {
+      if (resBankEl) resBankEl.textContent = pfBank || "Sin datos";
+      if (resRateEl) resRateEl.textContent = "—";
+      if (gainEl) gainEl.textContent = "—";
+      if (totalEl) totalEl.textContent = "—";
+      return;
+    }
+
+    const bankLabel = getEntityTitle(bestRow);
+    const tna = teaToTna(bestTea);
+    const res = calcPlazoFijoYield(pfMonto, pfDias, bestTea);
+
+    if (resBankEl) resBankEl.textContent = bankLabel;
+    if (resRateEl) {
+      const tnaTxt = tna !== null ? `${tna.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%` : "—";
+      const teaTxt = `${bestTea.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+      resRateEl.textContent = `${tnaTxt} (TEA ${teaTxt})`;
+    }
+    if (gainEl) gainEl.textContent = res ? `+${fmtArs(res.ganancia, 0)}` : "—";
+    if (totalEl) totalEl.textContent = res ? fmtArs(res.total, 0) : "—";
   }
 
   function renderKPIs(registros, stats) {
@@ -354,7 +429,7 @@
         (r) => String(r.procesoSimplificadoDebidaDiligencia || "").trim().toUpperCase() === "SI"
       ).length;
       cards.push({
-        label: "Con alta digital simple",
+        label: "Con alta digital",
         value: simpleCount.toLocaleString("es-AR"),
         sub: "Proceso simplificado"
       });
@@ -435,7 +510,7 @@
     lastFilteredRows = registros;
     const stats = computeBadgeStats(registros, seccionActiva);
 
-    syncPlazoFijoCalc(stats);
+    syncPlazoFijoCalc();
     renderKPIs(registros, stats);
 
     if (!registros.length) {
@@ -448,10 +523,17 @@
     const cols = BF.utils.getCols(registros, seccionActiva);
 
     if (vistaActiva === "table") {
+      const activeCol = sortMode === "best" ? getBestSortRule(seccionActiva).col : sortCol;
+      const activeDir = sortMode === "best" ? getBestSortRule(seccionActiva).dir : sortDir;
+
       const thead = `<tr>
         ${cols
           .map((c) => {
-            const arrow = sortCol === c ? (sortDir === "asc" ? " ▲" : " ▼") : "";
+            const arrow = sortMode !== "bank-asc" && sortMode !== "bank-desc" && activeCol === c
+              ? activeDir === "asc"
+                ? " ▲"
+                : " ▼"
+              : "";
             const numCls = BF.utils.isNumericKey(c) ? "is-num" : "";
             return `<th class="${numCls}" data-sort="${c}">${BF.utils.escapeHtml(BF.utils.fmtKey(c, pfDias))}${arrow}</th>`;
           })
@@ -463,7 +545,8 @@
         .map((row, idx) => {
           const rid = getRowId(row, seccionActiva);
           const checked = seleccionados.some((s) => s.id === rid);
-          const badges = getRowBadges(row, stats, seccionActiva);
+          const isTop = idx === 0 && sortMode === "best";
+          const badges = getRowBadges(row, stats, seccionActiva, isTop);
 
           const cells = cols
             .map((c) => {
@@ -501,7 +584,8 @@
           const product = BF.utils.getProductTitle(row) || "Producto financiero";
           const rid = getRowId(row, seccionActiva);
           const checked = seleccionados.some((s) => s.id === rid);
-          const badges = getRowBadges(row, stats, seccionActiva);
+          const isTop = idx === 0 && sortMode === "best";
+          const badges = getRowBadges(row, stats, seccionActiva, isTop);
 
           const metrics = metricCols
             .map(
@@ -520,7 +604,7 @@
             </div>
             <div class="bf-product-metrics">${metrics}</div>
             <div class="bf-product-foot">
-              <a href="banco.html?banco=${encodeURIComponent(entity)}" class="bf-btn bf-btn-sm">Ver banco</a>
+              <a href="banco.html?entidad=${encodeURIComponent(entity)}" class="bf-btn bf-btn-sm">Ver banco</a>
               <button type="button" class="bf-btn bf-btn-sm ${checked ? "is-selected" : ""}" data-compare-idx="${idx}">
                 ${checked ? "✓ En comparador" : "+ Comparar"}
               </button>
@@ -609,6 +693,50 @@
     modal.hidden = false;
   }
 
+  async function copyCompareSummary() {
+    const btn = document.getElementById("btn-compare-copy");
+    if (!seleccionados.length) return;
+
+    const lines = ["BancaFija — Resumen comparativo", ""];
+    seleccionados.forEach((item, idx) => {
+      lines.push(`${idx + 1}. ${item.entity}${item.product ? ` — ${item.product}` : ""}`);
+      BF.utils
+        .getVisibleKeys(item.data, false)
+        .filter((k) => k !== "descripcionEntidad" && k !== "nombreCompleto")
+        .slice(0, 6)
+        .forEach((k) => {
+          const rawVal = item.data[k];
+          if (rawVal !== null && rawVal !== undefined && rawVal !== "") {
+            const plain = String(BF.utils.fmtVal(rawVal, k)).replace(/<[^>]+>/g, "");
+            lines.push(`   • ${BF.utils.fmtKey(k, pfDias)}: ${plain}`);
+          }
+        });
+      lines.push("");
+    });
+
+    const text = lines.join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+
+    if (btn) {
+      const prev = btn.textContent;
+      btn.textContent = "✓ Copiado";
+      setTimeout(() => {
+        btn.textContent = prev;
+      }, 1800);
+    }
+  }
+
   function toggleCompare(idx) {
     const row = lastFilteredRows[idx];
     if (!row) return;
@@ -660,13 +788,26 @@
     };
     syncViewButtons();
 
+    const syncQuickAmountPills = () => {
+      document.querySelectorAll("[data-pf-amount]").forEach((btn) => {
+        btn.classList.toggle("is-active", Number(btn.dataset.pfAmount) === pfMonto);
+      });
+    };
+
+    const syncQuickDayPills = () => {
+      document.querySelectorAll("[data-pf-days]").forEach((btn) => {
+        btn.classList.toggle("is-active", Number(btn.dataset.pfDays) === pfDias);
+      });
+    };
+
     document.getElementById("tabs")?.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-section]");
       if (!btn) return;
       seccionActiva = btn.dataset.section;
       limiteVisible = BF.CONFIG.PAGE_SIZE;
-      sortCol = seccionActiva === "plazos_fijos" ? "tasaEfectivaAnualMinima" : null;
-      sortDir = "desc";
+      sortMode = "best";
+      const sortSel = document.getElementById("filter-sort");
+      if (sortSel) sortSel.value = "best";
       renderTabs();
       populateFiltersForSection();
       renderResults();
@@ -687,13 +828,22 @@
       renderResults();
     });
 
+    document.getElementById("filter-sort")?.addEventListener("change", (e) => {
+      sortMode = e.target.value || "best";
+      limiteVisible = BF.CONFIG.PAGE_SIZE;
+      renderResults();
+    });
+
     document.getElementById("btn-clear-filters")?.addEventListener("click", () => {
       const s = document.getElementById("filter-search");
       const b = document.getElementById("filter-bank");
       const x = document.getElementById("filter-extra");
+      const o = document.getElementById("filter-sort");
       if (s) s.value = "";
       if (b) b.value = "";
       if (x) x.value = "";
+      if (o) o.value = "best";
+      sortMode = "best";
       limiteVisible = BF.CONFIG.PAGE_SIZE;
       renderResults();
     });
@@ -712,10 +862,16 @@
       renderResults();
     });
 
+    document.getElementById("pf-bank")?.addEventListener("change", (e) => {
+      pfBank = e.target.value || "";
+      syncPlazoFijoCalc();
+    });
+
     document.getElementById("pf-amount")?.addEventListener("input", (e) => {
       const n = Number(e.target.value);
       if (Number.isFinite(n) && n > 0) {
         pfMonto = n;
+        syncQuickAmountPills();
         renderResults();
       }
     });
@@ -724,6 +880,28 @@
       const n = Number(e.target.value);
       if (Number.isFinite(n) && n > 0) {
         pfDias = n;
+        syncQuickDayPills();
+        renderResults();
+      }
+    });
+
+    document.getElementById("pf-calc")?.addEventListener("click", (e) => {
+      const amtBtn = e.target.closest("[data-pf-amount]");
+      if (amtBtn) {
+        pfMonto = Number(amtBtn.dataset.pfAmount);
+        const inp = document.getElementById("pf-amount");
+        if (inp) inp.value = String(pfMonto);
+        syncQuickAmountPills();
+        renderResults();
+        return;
+      }
+
+      const dayBtn = e.target.closest("[data-pf-days]");
+      if (dayBtn) {
+        pfDias = Number(dayBtn.dataset.pfDays);
+        const sel = document.getElementById("pf-days");
+        if (sel) sel.value = String(pfDias);
+        syncQuickDayPills();
         renderResults();
       }
     });
@@ -732,9 +910,10 @@
       const th = e.target.closest("th[data-sort]");
       if (th) {
         const col = th.dataset.sort;
-        if (sortCol === col) {
+        if (sortMode === "col" && sortCol === col) {
           sortDir = sortDir === "asc" ? "desc" : "asc";
         } else {
+          sortMode = "col";
           sortCol = col;
           sortDir = BF.utils.isNumericKey(col) ? "desc" : "asc";
         }
@@ -770,6 +949,7 @@
     });
 
     document.getElementById("btn-compare-open")?.addEventListener("click", openCompareModal);
+    document.getElementById("btn-compare-copy")?.addEventListener("click", copyCompareSummary);
 
     const modal = document.getElementById("compare-modal");
     document.getElementById("btn-compare-close")?.addEventListener("click", () => {
@@ -789,8 +969,7 @@
       }
     });
 
-    sortCol = "tasaEfectivaAnualMinima";
-    sortDir = "desc";
+    populatePfBankSelector();
     renderTabs();
     populateFiltersForSection();
     renderResults();
@@ -921,7 +1100,7 @@
     if (!hero || !sectionsEl || !dataGlobal) return;
 
     const params = new URLSearchParams(window.location.search);
-    const requestedBank = params.get("banco") || "";
+    const requestedBank = params.get("entidad") || params.get("banco") || "";
     const { normalizeText, getEntityTitle, escapeHtml, renderBankAvatarHtml, getCols, fmtKey, fmtVal, isNumericKey } =
       BF.utils;
 
@@ -1003,18 +1182,18 @@
   // =========================================================================
   async function loadBcraData() {
     const badgeFecha = document.getElementById("badge-fecha");
+    const footerFecha = document.getElementById("footer-fecha");
     try {
       const res = await fetch(BF.CONFIG.DATA_URL, { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       dataGlobal = await res.json();
-      if (badgeFecha) {
-        badgeFecha.textContent = `BCRA · ${dataGlobal?.meta?.actualizado_fecha || "s/d"}`;
-      }
+      const fecha = dataGlobal?.meta?.actualizado_fecha || "s/d";
+      if (badgeFecha) badgeFecha.textContent = `BCRA · ${fecha}`;
+      if (footerFecha) footerFecha.textContent = `BCRA · Actualizado: ${fecha}`;
       return true;
     } catch {
-      if (badgeFecha) {
-        badgeFecha.textContent = "Sin conexión BCRA";
-      }
+      if (badgeFecha) badgeFecha.textContent = "Sin conexión BCRA";
+      if (footerFecha) footerFecha.textContent = "BCRA · Actualizado: —";
       return false;
     }
   }
