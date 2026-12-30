@@ -699,6 +699,17 @@
       .slice(0, 6);
   }
 
+  function getEntitySlug(bankName) {
+    const entry = getBankEntry(bankName);
+    if (entry && entry.key) return entry.key;
+    return (
+      normalizeText(bankName)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || "entidad"
+    );
+  }
+
   BF.utils = {
     escapeHtml,
     normalizeText,
@@ -717,6 +728,7 @@
     teaToTna,
     calcPlazoFijoYield,
     getEntityTitle,
+    getEntitySlug,
     getProductTitle,
     isBankEntity,
     getInitials,

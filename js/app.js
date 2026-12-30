@@ -820,6 +820,88 @@
     }
   }
 
+  async function copyCompareLink(btnEl) {
+    if (!seleccionados.length) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("b1");
+    url.searchParams.delete("b2");
+    url.searchParams.delete("b3");
+    url.searchParams.delete("sec");
+
+    url.searchParams.set("sec", seleccionados[0]?.sectionId || seccionActiva);
+    seleccionados.slice(0, 3).forEach((item, i) => {
+      url.searchParams.set(`b${i + 1}`, BF.utils.getEntitySlug(item.entity));
+    });
+
+    const shareUrl = url.toString();
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = shareUrl;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+
+    if (btnEl) {
+      const prev = btnEl.textContent;
+      btnEl.textContent = "¡Link copiado!";
+      setTimeout(() => {
+        btnEl.textContent = prev;
+      }, 2000);
+    }
+  }
+
+  function restoreCompareFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    const secParam = params.get("sec");
+    if (secParam && BF.CONFIG.SECCIONES.some((s) => s.id === secParam)) {
+      seccionActiva = secParam;
+    }
+
+    const slugs = [params.get("b1"), params.get("b2"), params.get("b3")]
+      .map((s) => (s || "").trim().toLowerCase())
+      .filter(Boolean);
+    if (!slugs.length || !dataGlobal) return false;
+
+    const lista = dataGlobal?.datos?.[seccionActiva] || [];
+    const secObj = BF.CONFIG.SECCIONES.find((s) => s.id === seccionActiva);
+    const restored = [];
+
+    slugs.forEach((slug) => {
+      const match = lista.find((row) => {
+        const entity = BF.utils.getEntityTitle(row);
+        const rowSlug = BF.utils.getEntitySlug(entity);
+        if (rowSlug === slug) return true;
+        const normEntity = BF.utils.normalizeText(entity).toLowerCase();
+        return normEntity.includes(slug);
+      });
+      if (match) {
+        const rid = getRowId(match, seccionActiva);
+        if (!restored.some((r) => r.id === rid)) {
+          restored.push({
+            id: rid,
+            sectionId: seccionActiva,
+            sectionLabel: secObj ? secObj.label : seccionActiva,
+            entity: BF.utils.getEntityTitle(match),
+            product: BF.utils.getProductTitle(match),
+            data: match
+          });
+        }
+      }
+    });
+
+    if (restored.length) {
+      seleccionados = restored.slice(0, BF.CONFIG.MAX_COMPARE);
+      return true;
+    }
+    return false;
+  }
+
   function toggleCompare(idx) {
     const row = lastFilteredRows[idx];
     if (!row) return;
@@ -990,6 +1072,8 @@
 
     document.getElementById("btn-compare-open")?.addEventListener("click", openCompareModal);
     document.getElementById("btn-compare-copy")?.addEventListener("click", copyCompareSummary);
+    document.getElementById("btn-compare-link")?.addEventListener("click", (e) => copyCompareLink(e.currentTarget));
+    document.getElementById("btn-compare-modal-link")?.addEventListener("click", (e) => copyCompareLink(e.currentTarget));
 
     const modal = document.getElementById("compare-modal");
     document.getElementById("btn-compare-close")?.addEventListener("click", () => {
@@ -1009,9 +1093,14 @@
       }
     });
 
+    const hasRestored = restoreCompareFromUrl();
     renderTabs();
     populateFiltersForSection();
     renderResults();
+    if (hasRestored) {
+      updateCompareBar();
+      openCompareModal();
+    }
   }
 
   // =========================================================================
@@ -1206,6 +1295,87 @@
     });
 
     renderCalc();
+    initSavingsSimulator();
+  }
+
+  function initSavingsSimulator() {
+    const feeInput = document.getElementById("sav-current-fee");
+    const annualEl = document.getElementById("sav-annual-cost");
+    const resultsEl = document.getElementById("sav-results");
+    if (!feeInput || !annualEl || !resultsEl || !dataGlobal) return;
+
+    const { parseNum, getEntityTitle, getProductTitle, fmtArs, escapeHtml, renderBankAvatarHtml } = BF.utils;
+    const paquetes = dataGlobal?.datos?.paquetes || [];
+
+    const cheapestByBank = new Map();
+    paquetes.forEach((r) => {
+      const fee = parseNum(r.comisionMaximaMantenimiento);
+      if (fee === null || fee < 0) return;
+      const bank = getEntityTitle(r);
+      const prev = cheapestByBank.get(bank);
+      if (!prev || fee < prev.fee) {
+        cheapestByBank.set(bank, {
+          bank,
+          pkg: getProductTitle(r) || "Paquete estándar",
+          fee
+        });
+      }
+    });
+
+    const topCheapest = [...cheapestByBank.values()]
+      .sort((a, b) => a.fee - b.fee || a.bank.localeCompare(b.bank, "es"))
+      .slice(0, 3);
+
+    function renderSavings() {
+      let currentFee = Number(feeInput.value);
+      if (!Number.isFinite(currentFee) || currentFee < 0) {
+        currentFee = 0;
+      }
+
+      annualEl.textContent = fmtArs(currentFee * 12, 0);
+
+      if (!topCheapest.length) {
+        resultsEl.innerHTML = `<div class="bf-card bf-empty" style="grid-column:1/-1;">No hay datos suficientes de paquetes para calcular el ahorro.</div>`;
+        return;
+      }
+
+      if (currentFee <= topCheapest[0].fee) {
+        resultsEl.innerHTML = `<div class="bf-card bf-empty" style="grid-column:1/-1;padding:1.35rem;">¡Ya estás en el costo mínimo o muy por debajo del promedio!</div>`;
+        return;
+      }
+
+      resultsEl.innerHTML = topCheapest
+        .map((item) => {
+          const monthlySave = Math.max(0, currentFee - item.fee);
+          const annualSave = monthlySave * 12;
+          return `<article class="bf-savings-card">
+            <div class="bf-bank-card-head">
+              ${renderBankAvatarHtml(item.bank, "sm")}
+              <div style="min-width:0;">
+                <a href="banco.html?entidad=${encodeURIComponent(item.bank)}" class="bf-bank-link" style="font-size:0.84rem;">${escapeHtml(item.bank)}</a>
+                <p style="margin:0.15rem 0 0;font-size:0.74rem;color:var(--text-secondary);">${escapeHtml(item.pkg)}</p>
+              </div>
+            </div>
+            <div class="bf-savings-metrics">
+              <div>
+                <div class="bf-metric-k">Costo mensual</div>
+                <div class="bf-metric-v tabular-nums">${item.fee === 0 ? "$0 (Bonificado)" : fmtArs(item.fee, 0)}</div>
+              </div>
+              <div>
+                <div class="bf-metric-k">Ahorro estimado</div>
+                <div class="bf-metric-v tabular-nums" style="color:var(--text-primary);">+${fmtArs(monthlySave, 0)}/mes</div>
+                <div style="font-size:0.7rem;color:var(--text-secondary);" class="tabular-nums">+${fmtArs(annualSave, 0)}/año</div>
+              </div>
+            </div>
+          </article>`;
+        })
+        .join("");
+
+      BF.utils.hydrateBankAvatars(resultsEl);
+    }
+
+    feeInput.addEventListener("input", renderSavings);
+    renderSavings();
   }
 
   // =========================================================================
@@ -1321,6 +1491,17 @@
         grid.innerHTML = `<div class="bf-card bf-empty" style="grid-column:1/-1;">No pudimos obtener las cotizaciones en este momento. Intentá nuevamente en unos instantes.</div>`;
       }
       return;
+    }
+
+    const dolarStampEl = document.getElementById("dolar-updated-stamp");
+    if (dolarStampEl) {
+      const latestIso = items
+        .map((i) => i.raw?.fechaActualizacion)
+        .filter(Boolean)
+        .sort()
+        .pop();
+      const ts = latestIso ? BF.utils.fmtDolarTimestamp(latestIso) : "";
+      dolarStampEl.textContent = ts ? `Cotizaciones actualizadas: ${ts}` : "Cotizaciones en tiempo real";
     }
 
     const oficialVenta = Number(items.find((i) => i.casa === "oficial")?.raw?.venta || 0);
@@ -1625,18 +1806,39 @@
     const badgeFecha = document.getElementById("badge-fecha");
     const footerFecha = document.getElementById("footer-fecha");
     const legalUpdated = document.getElementById("legal-updated");
+    const bcraStamp = document.getElementById("bcra-updated-stamp");
     try {
       const res = await fetch(BF.CONFIG.DATA_URL, { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       dataGlobal = await res.json();
-      const fecha = dataGlobal?.meta?.actualizado_fecha || "s/d";
-      if (badgeFecha) badgeFecha.textContent = fecha;
-      if (footerFecha) footerFecha.textContent = `BCRA · Actualizado: ${fecha}`;
-      if (legalUpdated) legalUpdated.textContent = fecha;
+      let fecha = dataGlobal?.meta?.actualizado_fecha || "";
+      if (!fecha) {
+        const lm = res.headers.get("Last-Modified");
+        if (lm) {
+          const d = new Date(lm);
+          if (!Number.isNaN(d.getTime())) {
+            fecha = new Intl.DateTimeFormat("es-AR", {
+              day: "2-digit",
+              month: "2-digit",
+              year: "numeric"
+            }).format(d);
+          }
+        }
+      }
+      const fechaLabel = fecha || "s/d";
+      if (badgeFecha) badgeFecha.textContent = fechaLabel;
+      if (footerFecha) footerFecha.textContent = `BCRA · Actualizado: ${fechaLabel}`;
+      if (legalUpdated) legalUpdated.textContent = fechaLabel;
+      if (bcraStamp) {
+        bcraStamp.textContent = fecha
+          ? `Datos BCRA actualizados: ${fecha}`
+          : "Datos oficiales BCRA (Régimen de Transparencia)";
+      }
       return true;
     } catch {
       if (badgeFecha) badgeFecha.textContent = "—";
       if (footerFecha) footerFecha.textContent = "BCRA · Actualizado: —";
+      if (bcraStamp) bcraStamp.textContent = "Datos BCRA no disponibles";
       return false;
     }
   }

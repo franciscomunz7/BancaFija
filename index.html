@@ -87,6 +87,9 @@
         <p class="bf-hero-desc">
           Consultá tasas, comisiones y condiciones vigentes en bancos y billeteras de Argentina. Elegí hasta 3 productos para compararlos lado a lado o entrá a cada entidad para ver toda su oferta.
         </p>
+        <div class="bf-stamp-wrap">
+          <span id="bcra-updated-stamp" class="bf-updated-stamp tabular-nums">Datos BCRA actualizados: —</span>
+        </div>
       </section>
 
       <!-- Pestañas de categorías -->
@@ -154,7 +157,8 @@
   <!-- Barra flotante del comparador -->
   <div id="compare-bar" class="bf-compare-bar" hidden role="region" aria-label="Comparador seleccionado">
     <div id="compare-chips" class="bf-compare-chips"></div>
-    <div style="display:flex;align-items:center;gap:0.5rem;flex-shrink:0;">
+    <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;flex-shrink:0;">
+      <button id="btn-compare-link" type="button" class="bf-btn bf-btn-sm">Copiar link de esta comparativa</button>
       <button id="btn-compare-clear" type="button" class="bf-btn bf-btn-sm">Vaciar</button>
       <button id="btn-compare-open" type="button" class="bf-btn bf-btn-primary bf-btn-sm">Comparar</button>
     </div>
@@ -165,7 +169,8 @@
     <div class="bf-modal">
       <div class="bf-modal-header">
         <h2 id="compare-modal-title" class="bf-modal-title">Comparación lado a lado</h2>
-        <div style="display:flex;align-items:center;gap:0.5rem;">
+        <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+          <button id="btn-compare-modal-link" type="button" class="bf-btn bf-btn-sm">Copiar link</button>
           <button id="btn-compare-copy" type="button" class="bf-btn bf-btn-sm">Copiar resumen</button>
           <button id="btn-compare-close" type="button" class="bf-btn bf-btn-sm" aria-label="Cerrar comparador">Cerrar (Esc)</button>
         </div>

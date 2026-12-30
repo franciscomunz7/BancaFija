@@ -85,6 +85,9 @@
         <p class="bf-hero-desc">
           Ingresá monto y plazo para ver cuánto ganás en cada banco con las tasas vigentes informadas al BCRA.
         </p>
+        <div class="bf-stamp-wrap">
+          <span id="bcra-updated-stamp" class="bf-updated-stamp tabular-nums">Datos BCRA actualizados: —</span>
+        </div>
       </section>
 
       <!-- Calculadora de Plazo Fijo -->
@@ -130,7 +133,7 @@
             <strong id="pf-res-bank" class="bf-calc-stat-v">—</strong>
           </div>
           <div class="bf-calc-stat">
-            <span class="bf-calc-stat-k">TNA<button type="button" class="bf-info-btn" data-tip="TNA" aria-label="Qué es TNA">i</button> vigente</span>
+            <span class="bf-calc-stat-k">TNA<span role="button" tabindex="0" class="bf-info-btn" data-tip="TNA" aria-label="Qué es TNA">i</span> vigente</span>
             <strong id="pf-res-rate" class="bf-calc-stat-v tabular-nums">—</strong>
           </div>
           <div class="bf-calc-stat">
@@ -142,6 +145,38 @@
             <strong id="pf-res-total" class="bf-calc-stat-v tabular-nums">—</strong>
           </div>
         </div>
+      </section>
+
+      <!-- Simulador: ¿Cuánto ahorro si cambio de banco? -->
+      <section id="savings-calc" class="bf-card bf-calc" aria-label="Simulador de ahorro en mantenimiento">
+        <div class="bf-calc-header">
+          <div>
+            <h2 class="bf-calc-title">¿Cuánto ahorro si cambio de banco?</h2>
+            <p class="bf-calc-sub">Ingresá cuánto pagás hoy de mantenimiento mensual para compararlo con las opciones más baratas del BCRA.</p>
+          </div>
+        </div>
+
+        <div class="bf-savings-top">
+          <label class="bf-field" style="max-width:300px;width:100%;">
+            <span class="bf-label">Mantenimiento mensual actual (ARS)</span>
+            <input id="sav-current-fee" type="number" min="0" step="500" value="15000" placeholder="Ej: 15000" class="bf-input tabular-nums" />
+          </label>
+
+          <div class="bf-savings-annual">
+            <span class="bf-calc-stat-k">Tu gasto anual actual</span>
+            <strong id="sav-annual-cost" class="bf-calc-stat-v tabular-nums">$180.000</strong>
+          </div>
+        </div>
+
+        <div id="sav-results" class="bf-savings-grid" aria-live="polite">
+          <div class="bf-skeleton" style="height:110px"></div>
+          <div class="bf-skeleton" style="height:110px"></div>
+          <div class="bf-skeleton" style="height:110px"></div>
+        </div>
+
+        <p class="bf-savings-note">
+          Cálculo orientativo basado en los tarifarios publicados en el JSON del BCRA. Los valores finales pueden variar según bonificaciones por acreditación de sueldo u otras condiciones comerciales.
+        </p>
       </section>
 
       <!-- Ranking rápido de bancos para el monto y plazo elegidos -->
