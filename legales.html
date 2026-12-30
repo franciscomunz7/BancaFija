@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="BancaFija — Términos de uso, fuentes oficiales del BCRA y DolarAPI, privacidad (Ley 25.326) y marco legal." />
+  <title>BancaFija — Legales</title>
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="legales">
+
+  <!-- Header -->
+  <header class="bf-header">
+    <div class="container bf-header-inner">
+      <a href="index.html" class="bf-brand" aria-label="BancaFija — Ir al comparador">
+        <img src="assets/logo.png" alt="BancaFija" class="bf-brand-logo" />
+      </a>
+
+      <nav class="bf-nav" aria-label="Navegación principal">
+        <a href="index.html" class="bf-nav-link">Comparador</a>
+        <a href="dolar.html" class="bf-nav-link">Dólar Hoy</a>
+        <a href="bancos.html" class="bf-nav-link">Bancos</a>
+        <a href="calculadora.html" class="bf-nav-link">Calculadora</a>
+      </nav>
+
+      <div class="bf-header-meta">
+        <span id="badge-fecha" class="bf-date-badge tabular-nums">Actualizando...</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Barra horizontal fina: Dólar Hoy -->
+  <div id="dolar-bar" class="dolar-bar" aria-label="Cotizaciones del dólar hoy">
+    <div class="container dolar-bar-inner">
+      <div class="dolar-bar-label">
+        <span class="dolar-pulse-dot" aria-hidden="true"></span>
+        <span class="dolar-bar-title">Dólar Hoy</span>
+      </div>
+
+      <div id="dolar-ticker-viewport" class="dolar-ticker-viewport" title="Pasá el mouse por encima para pausar">
+        <div id="dolar-ticker-track" class="dolar-ticker-track">
+          <span class="dolar-ticker-item"><span class="dolar-ticker-vals">Cargando cotizaciones...</span></span>
+        </div>
+      </div>
+
+      <span id="dolar-bar-error" class="dolar-ticker-vals" hidden style="flex:1;font-size:0.75rem;">
+        Cotización temporalmente no disponible
+      </span>
+
+      <a href="dolar.html" class="dolar-bar-link">Ver detalle</a>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <main class="bf-main">
+    <div class="container bf-stack">
+
+      <section class="bf-hero">
+        <div class="bf-pill">
+          <span class="bf-pill-dot" aria-hidden="true"></span>
+          <span>Información legal y transparencia</span>
+        </div>
+        <h1 class="bf-hero-title">Legales</h1>
+        <p class="bf-hero-desc">
+          Condiciones de uso, origen oficial de los datos, tratamiento de la privacidad y legislación aplicable en la República Argentina.
+        </p>
+      </section>
+
+      <section class="bf-prose-grid">
+        <article class="bf-card bf-prose-card">
+          <h2>1. Objeto y carácter informativo</h2>
+          <p>
+            BancaFija es una herramienta informativa y comparativa de acceso público y gratuito. No es una entidad financiera, no capta fondos del público, no otorga créditos, no intermedia operaciones comerciales ni brinda asesoramiento financiero, legal o tributario.
+          </p>
+        </article>
+
+        <article class="bf-card bf-prose-card">
+          <h2>2. Fuentes de datos y exactitud</h2>
+          <p>
+            La información sobre productos bancarios proviene del Régimen de Transparencia del <a href="https://www.bcra.gob.ar/" target="_blank" rel="noopener" class="bf-footer-ext">Banco Central de la República Argentina (BCRA)</a>, y las cotizaciones de referencia del dólar se obtienen de <a href="https://dolarapi.com/" target="_blank" rel="noopener" class="bf-footer-ext">DolarAPI</a> (<code>dolarapi.com</code>).
+          </p>
+          <p>
+            Los valores publicados tienen carácter orientativo y pueden variar respecto de las condiciones comerciales vigentes que ofrezca cada entidad al momento de contratar.
+          </p>
+        </article>
+
+        <article class="bf-card bf-prose-card">
+          <h2>3. Propiedad intelectual y marcas de terceros</h2>
+          <p>
+            Los nombres comerciales, denominaciones sociales, signos distintivos y logotipos de los bancos, billeteras y entidades financieras pertenecen exclusivamente a sus respectivos titulares y se exhiben únicamente con fines identificativos e informativos.
+          </p>
+        </article>
+
+        <article class="bf-card bf-prose-card">
+          <h2>4. Privacidad y uso de datos</h2>
+          <p>
+            BancaFija no vende datos personales ni elabora perfiles comerciales. Tu navegador guarda localmente únicamente tus preferencias de visualización (como la vista en tabla o tarjetas).
+          </p>
+          <p>
+            Los datos ingresados en el formulario de contacto se utilizan exclusivamente para responder la consulta realizada, conforme a lo establecido por la Ley N.º 25.326 de Protección de Datos Personales de la República Argentina.
+          </p>
+        </article>
+
+        <article class="bf-card bf-prose-card">
+          <h2>5. Limitación de responsabilidad y enlaces externos</h2>
+          <p>
+            El sitio incluye enlaces hacia páginas web de terceros (entidades financieras, BCRA y DolarAPI) sobre cuyo contenido, exactitud, disponibilidad o políticas de privacidad BancaFija no ejerce control ni asume responsabilidad alguna.
+          </p>
+        </article>
+
+        <article class="bf-card bf-prose-card">
+          <h2>6. Legislación aplicable y contacto</h2>
+          <p>
+            El uso de esta plataforma se rige por las leyes vigentes de la República Argentina. Para realizar reclamos, solicitar correcciones de datos o gestionar pedidos de baja, podés escribirnos mediante el <a href="contacto.html" class="bf-footer-ext">formulario de contacto</a>.
+          </p>
+          <p style="margin-bottom:0;">
+            <strong>7. Fecha de última actualización:</strong> <span id="legal-updated" class="tabular-nums">30/12/2026</span>.
+          </p>
+        </article>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bf-footer">
+    <div class="container bf-footer-wrap">
+      <div id="footer-fecha" class="bf-footer-date tabular-nums">BCRA · Actualizado: —</div>
+      <div class="bf-footer-line">
+        <span>Fuentes: <a href="https://www.bcra.gob.ar/" target="_blank" rel="noopener" class="bf-footer-ext">BCRA</a> · <a href="https://dolarapi.com/" target="_blank" rel="noopener" class="bf-footer-ext">DolarAPI</a></span>
+        <span class="bf-footer-sep" aria-hidden="true">|</span>
+        <a href="legales.html" class="bf-footer-ext">Legales</a>
+        <span class="bf-footer-sep" aria-hidden="true">|</span>
+        <a href="contacto.html" class="bf-footer-ext">Contacto</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/ticker.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

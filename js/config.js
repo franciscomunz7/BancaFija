@@ -78,7 +78,6 @@
         "nombreCompleto",
         "productosIntegrantes",
         "comisionMaximaMantenimiento",
-        "ingresoMinimoMensual",
         "segmento"
       ],
       plazos_fijos: [
@@ -319,6 +318,13 @@
     administracion: "Administración",
     financiacion: "Financiación",
     vivinda: "Vivienda",
+    cambatientes: "Combatientes",
+    identite: "Identité",
+    jerarquicos: "Jerárquicos",
+    basico: "Básico",
+    economico: "Económico",
+    publico: "Público",
+    deposito: "Depósito",
     intranferibles: "Intransferibles",
     instransferible: "Intransferible",
     "0km": "0 km"
@@ -342,9 +348,19 @@
       .trim();
   }
 
+  function cleanDisplayText(raw) {
+    if (raw === null || raw === undefined) return "";
+    return String(raw)
+      .replace(/\s+/g, " ")
+      .replace(/\s+([.,;:!?])/g, "$1")
+      .replace(/([.,;:])([^\s\d])/g, "$1 $2")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
+
   function formatProductName(raw) {
     if (raw === null || raw === undefined) return "";
-    let s = String(raw).trim();
+    let s = cleanDisplayText(raw);
     if (!s) return "";
 
     s = s.replace(/^0+D\s*/i, "").replace(/^D\d{2}\s+/i, "");
@@ -360,7 +376,7 @@
       s = upper;
     }
 
-    s = s.replace(/\s+/g, " ").trim();
+    s = cleanDisplayText(s);
 
     return s
       .split(" ")
@@ -503,7 +519,7 @@
     }
 
     if (typeof v === "object") return escapeHtml(JSON.stringify(v));
-    return escapeHtml(v);
+    return escapeHtml(cleanDisplayText(v));
   }
 
   function teaToTna(teaPct) {
@@ -654,10 +670,11 @@
     if (!lista || !lista.length) return [];
     const available = new Set(getVisibleKeys(lista[0], false));
     if (sectionId === "plazos_fijos") available.add("__pf_est");
+    if (sectionId === "paquetes") available.delete("territorioValidez");
 
     const preferred = BF.CONFIG.SECTION_PRIORITY_COLS[sectionId] || [];
     const chosen = preferred.filter((k) => available.has(k));
-    if (chosen.length >= 7) return chosen.slice(0, 7);
+    if (chosen.length) return chosen;
 
     const priority = (k) => {
       if (/^descripcionentidad$/i.test(k)) return 1;
@@ -668,16 +685,15 @@
       return 6;
     };
 
-    const rest = [...available]
-      .filter((k) => !chosen.includes(k))
-      .sort((a, b) => priority(a) - priority(b));
-
-    return [...chosen, ...rest].slice(0, 7);
+    return [...available]
+      .sort((a, b) => priority(a) - priority(b))
+      .slice(0, 6);
   }
 
   BF.utils = {
     escapeHtml,
     normalizeText,
+    cleanDisplayText,
     formatProductName,
     fmtKey,
     fmtArs,

@@ -92,8 +92,8 @@
 
     return `<div class="bf-pkg-chips">
       ${head.map(chipHtml).join("")}
-      <span class="bf-pkg-extra" hidden>${tail.map(chipHtml).join("")}</span>
-      <button type="button" class="bf-pkg-more" data-expand-pkg="true">+${tail.length} más</button>
+      <div class="bf-pkg-extra" hidden>${tail.map(chipHtml).join("")}</div>
+      <button type="button" class="bf-pkg-more" data-expand-pkg="true" data-more-count="${tail.length}">Ver más (+${tail.length})</button>
     </div>`;
   }
 
@@ -275,6 +275,13 @@
     const bankSel = document.getElementById("filter-bank");
     const extraSel = document.getElementById("filter-extra");
     if (!bankSel || !extraSel || !dataGlobal) return;
+
+    if (seccionActiva === "paquetes") {
+      extraSel.value = "";
+      extraSel.hidden = true;
+    } else {
+      extraSel.hidden = false;
+    }
 
     const lista = dataGlobal?.datos?.[seccionActiva] || [];
 
@@ -585,8 +592,22 @@
         })
         .join("");
 
+      const getColWidth = (c) => {
+        if (c === "descripcionEntidad") return seccionActiva === "cajas_ahorro" ? "44%" : "22%";
+        if (c === "nombreCompleto") return "21%";
+        if (c === "productosIntegrantes") return "28%";
+        if (BF.utils.isNumericKey(c)) return "11%";
+        return "13%";
+      };
+
+      const colgroup = `<colgroup>
+        ${cols.map((c) => `<col style="width:${getColWidth(c)};" />`).join("")}
+        <col style="width:120px;" />
+      </colgroup>`;
+
       container.innerHTML = `<div class="bf-table-wrap">
         <table class="bf-table">
+          ${colgroup}
           <thead>${thead}</thead>
           <tbody>${tbody}</tbody>
         </table>
@@ -880,8 +901,10 @@
         const wrap = expandBtn.closest(".bf-pkg-chips");
         const extra = wrap?.querySelector(".bf-pkg-extra");
         if (extra) {
-          extra.hidden = false;
-          expandBtn.remove();
+          const isHidden = extra.hidden;
+          extra.hidden = !isHidden;
+          const count = expandBtn.dataset.moreCount || "";
+          expandBtn.textContent = isHidden ? "Ver menos" : `Ver más (+${count})`;
         }
         return;
       }
@@ -1459,11 +1482,26 @@
         const wrap = expandBtn.closest(".bf-pkg-chips");
         const extra = wrap?.querySelector(".bf-pkg-extra");
         if (extra) {
-          extra.hidden = false;
-          expandBtn.remove();
+          const isHidden = extra.hidden;
+          extra.hidden = !isHidden;
+          const count = expandBtn.dataset.moreCount || "";
+          expandBtn.textContent = isHidden ? "Ver menos" : `Ver más (+${count})`;
         }
       }
     });
+  }
+
+  function initContactoPage() {
+    const nextInput = document.getElementById("contact-next");
+    const successBox = document.getElementById("contact-success");
+    if (nextInput) {
+      const baseUrl = window.location.href.split("?")[0];
+      nextInput.value = `${baseUrl}?enviado=1`;
+    }
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("enviado") === "1" && successBox) {
+      successBox.hidden = false;
+    }
   }
 
   // =========================================================================
@@ -1472,17 +1510,19 @@
   async function loadBcraData() {
     const badgeFecha = document.getElementById("badge-fecha");
     const footerFecha = document.getElementById("footer-fecha");
+    const legalUpdated = document.getElementById("legal-updated");
     try {
       const res = await fetch(BF.CONFIG.DATA_URL, { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       dataGlobal = await res.json();
       const fecha = dataGlobal?.meta?.actualizado_fecha || "s/d";
       if (badgeFecha) badgeFecha.textContent = `BCRA · ${fecha}`;
-      if (footerFecha) footerFecha.textContent = `Actualizado: ${fecha}`;
+      if (footerFecha) footerFecha.textContent = `BCRA · Actualizado: ${fecha}`;
+      if (legalUpdated) legalUpdated.textContent = fecha;
       return true;
     } catch {
       if (badgeFecha) badgeFecha.textContent = "Sin conexión BCRA";
-      if (footerFecha) footerFecha.textContent = "Actualizado: —";
+      if (footerFecha) footerFecha.textContent = "BCRA · Actualizado: —";
       return false;
     }
   }
@@ -1510,6 +1550,8 @@
       await initDolarPage();
     } else if (page === "banco") {
       if (ok) initBancoPage();
+    } else if (page === "contacto") {
+      initContactoPage();
     }
   }
 

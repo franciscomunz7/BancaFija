@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="BancaFija — Formulario de contacto para consultas, sugerencias, correcciones de datos o solicitudes." />
+  <title>BancaFija — Contacto</title>
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="contacto">
+
+  <!-- Header -->
+  <header class="bf-header">
+    <div class="container bf-header-inner">
+      <a href="index.html" class="bf-brand" aria-label="BancaFija — Ir al comparador">
+        <img src="assets/logo.png" alt="BancaFija" class="bf-brand-logo" />
+      </a>
+
+      <nav class="bf-nav" aria-label="Navegación principal">
+        <a href="index.html" class="bf-nav-link">Comparador</a>
+        <a href="dolar.html" class="bf-nav-link">Dólar Hoy</a>
+        <a href="bancos.html" class="bf-nav-link">Bancos</a>
+        <a href="calculadora.html" class="bf-nav-link">Calculadora</a>
+      </nav>
+
+      <div class="bf-header-meta">
+        <span id="badge-fecha" class="bf-date-badge tabular-nums">Actualizando...</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Barra horizontal fina: Dólar Hoy -->
+  <div id="dolar-bar" class="dolar-bar" aria-label="Cotizaciones del dólar hoy">
+    <div class="container dolar-bar-inner">
+      <div class="dolar-bar-label">
+        <span class="dolar-pulse-dot" aria-hidden="true"></span>
+        <span class="dolar-bar-title">Dólar Hoy</span>
+      </div>
+
+      <div id="dolar-ticker-viewport" class="dolar-ticker-viewport" title="Pasá el mouse por encima para pausar">
+        <div id="dolar-ticker-track" class="dolar-ticker-track">
+          <span class="dolar-ticker-item"><span class="dolar-ticker-vals">Cargando cotizaciones...</span></span>
+        </div>
+      </div>
+
+      <span id="dolar-bar-error" class="dolar-ticker-vals" hidden style="flex:1;font-size:0.75rem;">
+        Cotización temporalmente no disponible
+      </span>
+
+      <a href="dolar.html" class="dolar-bar-link">Ver detalle</a>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <main class="bf-main">
+    <div class="container bf-stack">
+
+      <section class="bf-hero">
+        <div class="bf-pill">
+          <span class="bf-pill-dot" aria-hidden="true"></span>
+          <span>Atención y soporte</span>
+        </div>
+        <h1 class="bf-hero-title">Contacto</h1>
+        <p class="bf-hero-desc">
+          Envianos tu consulta, sugerencia o pedido de corrección de datos. Te responderemos a la brevedad.
+        </p>
+      </section>
+
+      <section class="bf-card bf-contact-card">
+        <div id="contact-success" class="bf-alert-success" hidden role="status">
+          <strong>Consulta enviada correctamente.</strong> Gracias por comunicarte con nosotros; te responderemos a la dirección de email indicada.
+        </div>
+
+        <form id="contact-form" action="https://formsubmit.co/francomunz777@gmail.com" method="POST">
+          <input type="hidden" name="_subject" value="Nueva consulta desde BancaFija" />
+          <input type="hidden" name="_captcha" value="false" />
+          <input type="hidden" name="_template" value="table" />
+          <input type="hidden" name="_next" id="contact-next" value="" />
+          <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off" />
+
+          <div class="bf-form-grid">
+            <label class="bf-field">
+              <span class="bf-label">Nombre *</span>
+              <input type="text" name="nombre" class="bf-input" required placeholder="Tu nombre" autocomplete="given-name" />
+            </label>
+
+            <label class="bf-field">
+              <span class="bf-label">Apellido *</span>
+              <input type="text" name="apellido" class="bf-input" required placeholder="Tu apellido" autocomplete="family-name" />
+            </label>
+
+            <label class="bf-field bf-form-full">
+              <span class="bf-label">Dirección de email *</span>
+              <input type="email" name="email" class="bf-input" required placeholder="nombre@ejemplo.com" autocomplete="email" />
+            </label>
+
+            <label class="bf-field bf-form-full">
+              <span class="bf-label">Asunto *</span>
+              <input type="text" name="asunto" class="bf-input" required placeholder="Motivo de tu consulta" />
+            </label>
+
+            <label class="bf-field bf-form-full">
+              <span class="bf-label">Consulta o descripción *</span>
+              <textarea name="consulta" class="bf-textarea" rows="5" required placeholder="Escribí tu mensaje con el mayor detalle posible..."></textarea>
+            </label>
+
+            <div class="bf-form-full" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;margin-top:0.25rem;">
+              <span style="font-size:0.74rem;color:var(--text-muted);">Todos los campos marcados con * son obligatorios.</span>
+              <button type="submit" class="bf-btn bf-btn-primary">Enviar consulta</button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bf-footer">
+    <div class="container bf-footer-wrap">
+      <div id="footer-fecha" class="bf-footer-date tabular-nums">BCRA · Actualizado: —</div>
+      <div class="bf-footer-line">
+        <span>Fuentes: <a href="https://www.bcra.gob.ar/" target="_blank" rel="noopener" class="bf-footer-ext">BCRA</a> · <a href="https://dolarapi.com/" target="_blank" rel="noopener" class="bf-footer-ext">DolarAPI</a></span>
+        <span class="bf-footer-sep" aria-hidden="true">|</span>
+        <a href="legales.html" class="bf-footer-ext">Legales</a>
+        <span class="bf-footer-sep" aria-hidden="true">|</span>
+        <a href="contacto.html" class="bf-footer-ext">Contacto</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/ticker.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
