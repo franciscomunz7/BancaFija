@@ -1,72 +1,131 @@
+/* ==========================================================================
+   BancaFija — Paleta Monocroma Institucional
+   ========================================================================== */
+
 :root {
-  --bc-font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --bc-bg-light: #f1f5f9;
-  --bc-bg-dark: #0a0d12;
-  --bc-card-dark: #11161f;
-  --bc-card-dark-elev: #151b26;
-  --bc-border-dark: rgba(148, 163, 184, 0.16);
-  --bc-accent-steel: #60a5fa;
-  --bc-accent-emerald: #34d399;
-  --bc-glow-dark: radial-gradient(65% 42% at 50% 0%, rgba(71, 85, 105, 0.22), rgba(10, 13, 18, 0) 72%);
-  --bc-glow-light: radial-gradient(65% 42% at 50% 0%, rgba(148, 163, 184, 0.2), rgba(241, 245, 249, 0) 72%);
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Superficies monocromas oscuras */
+  --bg: #09090b;
+  --bg-elevated: #111114;
+  --surface: #141417;
+  --surface-hover: #1b1b20;
+  --surface-muted: #18181c;
+
+  /* Bordes */
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+
+  /* Tipografía */
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+
+  /* Acento monocromo */
+  --accent: #fafafa;
+  --accent-fg: #09090b;
+  --accent-soft: rgba(255, 255, 255, 0.08);
+
+  /* Estado */
+  --positive: #d4d4d8;
+  --live-dot: #22c55e;
+
+  /* Sombras & radios */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px -18px rgba(0, 0, 0, 0.85);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 html {
-  font-family: var(--bc-font-sans);
+  font-family: var(--font-sans);
   scroll-behavior: smooth;
+  color-scheme: dark;
 }
 
 body {
-  font-family: var(--bc-font-sans);
-  background-color: var(--bc-bg-light);
-  background-image: var(--bc-glow-light);
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  background-color: var(--bg);
+  background-image: radial-gradient(65% 40% at 50% 0%, rgba(255, 255, 255, 0.055), rgba(9, 9, 11, 0) 70%);
   background-repeat: no-repeat;
-  background-size: 100% 480px;
+  background-size: 100% 520px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-html.dark body {
-  background-color: var(--bc-bg-dark);
-  background-image: var(--bc-glow-dark);
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Superficie refinada grafito / gris pizarra para tarjetas */
-.bc-card {
-  background-color: #ffffff;
-  border: 1px solid rgba(15, 23, 42, 0.09);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
 }
 
-html.dark .bc-card {
-  background-color: var(--bc-card-dark);
-  border-color: var(--bc-border-dark);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.025) inset, 0 8px 24px -16px rgba(0, 0, 0, 0.65);
+/* ==========================================================================
+   Header
+   ========================================================================== */
+.bf-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background-color: rgba(9, 9, 11, 0.84);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
 }
 
-/* =====================================================================
-   Logo principal (assets/Logo.png) integrado sin caja blanca pegada
-   En modo oscuro se invierte la luminancia conservando el matiz frío
-   pizarra/hielo y manteniendo el fondo 100% transparente.
-   ===================================================================== */
-.brand-logo-wrap {
-  width: 68px;
-  height: 44px;
-  overflow: hidden;
+.bf-header-inner {
+  min-height: 64px;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-block: 0.5rem;
+}
+
+.bf-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
   flex-shrink: 0;
 }
 
-.brand-logo-img {
-  width: 96px;
-  height: 96px;
-  max-width: none;
+.bf-brand-logo {
+  width: 44px;
+  height: 30px;
   object-fit: contain;
   display: block;
   user-select: none;
@@ -74,60 +133,127 @@ html.dark .bc-card {
   transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
-html.dark .brand-logo-img {
-  filter: invert(0.92) hue-rotate(180deg) brightness(1.06) contrast(1.06);
-}
-
-.group:hover .brand-logo-img {
+.bf-brand:hover .bf-brand-logo {
   transform: scale(1.04);
 }
 
-@media (max-width: 480px) {
-  .brand-logo-wrap {
-    width: 58px;
-    height: 38px;
-  }
-
-  .brand-logo-img {
-    width: 82px;
-    height: 82px;
-  }
+.bf-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
 }
 
-/* =====================================================================
-   Barra horizontal fina "Dólar Hoy" (bucle continuo derecha -> izquierda)
-   ===================================================================== */
+.bf-brand-name {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.bf-brand-sub {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.bf-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  padding: 0.22rem;
+}
+
+.bf-nav-link {
+  padding: 0.38rem 0.85rem;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: background-color 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+
+.bf-nav-link:hover {
+  color: var(--text-primary);
+}
+
+.bf-nav-link.is-active {
+  background-color: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+
+.bf-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.bf-date-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.32rem 0.7rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Barra horizontal fina: Dólar Hoy
+   ========================================================================== */
 .dolar-bar {
-  border-bottom: 1px solid rgba(15, 23, 42, 0.09);
-  background-color: rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(8px);
+  background-color: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
 }
 
-html.dark .dolar-bar {
-  border-bottom-color: rgba(148, 163, 184, 0.14);
-  background-color: #0e131b;
+.dolar-bar-inner {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
 }
 
-.dolar-live-dot {
+.dolar-bar-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.dolar-pulse-dot {
   width: 6px;
   height: 6px;
   border-radius: 9999px;
-  background-color: #10b981;
-  box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+  background-color: var(--live-dot);
+  box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55);
   animation: dolar-pulse 2.2s ease-out infinite;
   flex-shrink: 0;
 }
 
-.dolar-live-dot.is-offline {
-  background-color: #94a3b8;
+.dolar-pulse-dot.is-offline {
+  background-color: var(--text-muted);
   box-shadow: none;
   animation: none;
 }
 
 @keyframes dolar-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
-  70% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); }
+  70% { box-shadow: 0 0 0 5px rgba(34, 197, 94, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}
+
+.dolar-bar-title {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-primary);
 }
 
 .dolar-ticker-viewport {
@@ -153,36 +279,50 @@ html.dark .dolar-bar {
 }
 
 @keyframes dolar-marquee-left {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
 }
 
 .dolar-ticker-group {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
-  padding-right: 1.5rem;
+  gap: 1.4rem;
+  padding-right: 1.4rem;
 }
 
-.dolar-chip {
+.dolar-ticker-item {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
   white-space: nowrap;
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   line-height: 1;
 }
 
-.dolar-chip-sep {
-  width: 3px;
-  height: 3px;
-  border-radius: 9999px;
-  background-color: rgba(148, 163, 184, 0.45);
-  margin-left: 0.4rem;
+.dolar-ticker-name {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.dolar-ticker-vals {
+  color: var(--text-secondary);
+}
+
+.dolar-bar-link {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  padding: 0.22rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.dolar-bar-link:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -191,144 +331,606 @@ html.dark .dolar-bar {
     -webkit-mask-image: none;
     mask-image: none;
   }
+  .dolar-ticker-track { animation: none; }
+  .dolar-ticker-dup { display: none; }
+  .dolar-pulse-dot { animation: none; }
+}
 
-  .dolar-ticker-track {
-    animation: none;
+/* ==========================================================================
+   Main & Hero
+   ========================================================================== */
+.bf-main {
+  flex: 1 0 auto;
+  padding-block: 2rem 4rem;
+}
+
+.bf-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.bf-hero {
+  text-align: center;
+  max-width: 720px;
+  margin-inline: auto;
+  padding-block: 0.75rem 0.5rem;
+}
+
+.bf-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.28rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  margin-bottom: 0.9rem;
+}
+
+.bf-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: var(--text-primary);
+}
+
+.bf-hero-title {
+  margin: 0 0 0.6rem;
+  font-size: clamp(1.65rem, 3.2vw, 2.35rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--text-primary);
+}
+
+.bf-hero-desc {
+  margin: 0;
+  font-size: 0.94rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* ==========================================================================
+   Cards, Inputs, Buttons
+   ========================================================================== */
+.bf-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.bf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.bf-label {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.bf-input,
+.bf-select {
+  height: 38px;
+  padding: 0 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  color: var(--text-primary);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.bf-input:hover,
+.bf-select:hover {
+  border-color: var(--border-strong);
+}
+
+.bf-input:focus,
+.bf-select:focus {
+  outline: none;
+  border-color: var(--text-primary);
+}
+
+.bf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  height: 38px;
+  padding: 0 0.9rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--surface-muted);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.bf-btn:hover {
+  background-color: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+.bf-btn-sm {
+  height: 32px;
+  padding: 0 0.72rem;
+  font-size: 0.74rem;
+}
+
+.bf-btn-primary {
+  background-color: var(--accent);
+  color: var(--accent-fg);
+  border-color: var(--accent);
+}
+
+.bf-btn-primary:hover {
+  background-color: #e4e4e7;
+  border-color: #e4e4e7;
+}
+
+.bf-btn.is-selected {
+  background-color: var(--accent);
+  color: var(--accent-fg);
+  border-color: var(--accent);
+}
+
+/* ==========================================================================
+   Tabs
+   ========================================================================== */
+.bf-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.bf-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.48rem 0.9rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.bf-tab:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.bf-tab.is-active {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+
+.bf-tab-count {
+  font-size: 0.68rem;
+  padding: 0.08rem 0.42rem;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
+}
+
+.bf-tab.is-active .bf-tab-count {
+  background-color: rgba(9, 9, 11, 0.14);
+  color: var(--accent-fg);
+}
+
+/* ==========================================================================
+   Calculadora Plazo Fijo & Conversor Dólar
+   ========================================================================== */
+.bf-calc {
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.bf-calc-title {
+  margin: 0 0 0.2rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.bf-calc-sub {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.bf-calc-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(140px, 1fr));
+  gap: 0.75rem;
+  flex: 1 1 460px;
+}
+
+.bf-calc-result-box {
+  height: 38px;
+  padding: 0 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.bf-converter {
+  padding: 1.15rem 1.25rem;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr 1fr;
+  align-items: end;
+  gap: 0.85rem;
+}
+
+@media (max-width: 840px) {
+  .bf-calc-controls {
+    grid-template-columns: 1fr;
   }
-
-  .dolar-ticker-dup {
-    display: none;
-  }
-
-  .dolar-live-dot {
-    animation: none;
+  .bf-converter {
+    grid-template-columns: 1fr;
   }
 }
 
-/* =====================================================================
-   Etiquetas humanas automáticas ("Mejor tasa", "Sin mantenimiento", etc.)
-   ===================================================================== */
-.bc-badge {
+/* ==========================================================================
+   KPIs
+   ========================================================================== */
+.bf-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+@media (max-width: 900px) {
+  .bf-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .bf-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.bf-kpi {
+  padding: 1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.bf-kpi-label {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.bf-kpi-value {
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.bf-kpi-sub {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   Toolbar de Filtros y Vista
+   ========================================================================== */
+.bf-toolbar {
+  padding: 0.85rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.bf-search-wrap {
+  position: relative;
+  flex: 1 1 240px;
+  min-width: 200px;
+}
+
+.bf-search-icon {
+  position: absolute;
+  left: 0.7rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  display: inline-flex;
+  pointer-events: none;
+}
+
+.bf-search-input {
+  width: 100%;
+  padding-left: 2.15rem;
+  padding-right: 2.15rem;
+}
+
+.bf-kbd {
+  position: absolute;
+  right: 0.6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0.1rem 0.4rem;
+  border-radius: 5px;
+  font-size: 0.68rem;
+  font-family: inherit;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  pointer-events: none;
+}
+
+.bf-filter-select {
+  flex: 0 1 210px;
+  min-width: 150px;
+}
+
+.bf-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-left: auto;
+}
+
+.bf-view-toggle {
+  display: inline-flex;
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+}
+
+.bf-view-btn {
+  height: 32px;
+  padding: 0 0.75rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.bf-view-btn:hover {
+  color: var(--text-primary);
+}
+
+.bf-view-btn.is-active {
+  background-color: var(--surface-hover);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   Tabla y Tarjetas de Resultados
+   ========================================================================== */
+.bf-table-wrap {
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+}
+
+.bf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.bf-table th {
+  text-align: left;
+  padding: 0.75rem 0.9rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  background-color: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.bf-table th[data-sort] {
+  cursor: pointer;
+}
+
+.bf-table th[data-sort]:hover {
+  color: var(--text-primary);
+}
+
+.bf-table th.is-num,
+.bf-table td.is-num {
+  text-align: right;
+}
+
+.bf-table td {
+  padding: 0.78rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+  color: var(--text-primary);
+}
+
+.bf-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.bf-table tbody tr:hover {
+  background-color: var(--surface-hover);
+}
+
+.bf-entity-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 180px;
+}
+
+.bf-bank-link {
+  font-weight: 600;
+  color: var(--text-primary);
+  transition: opacity 0.15s ease;
+}
+
+.bf-bank-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.bf-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.25rem;
+}
+
+.bf-badge {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
   padding: 0.12rem 0.48rem;
   border-radius: 9999px;
   font-size: 0.65rem;
   font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: 0.01em;
+  line-height: 1.3;
   white-space: nowrap;
-  border: 1px solid transparent;
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  color: var(--text-secondary);
 }
 
-.bc-badge--emerald {
-  background-color: rgba(16, 185, 129, 0.12);
-  color: #047857;
-  border-color: rgba(16, 185, 129, 0.28);
+.bf-badge--strong {
+  background-color: var(--accent);
+  color: var(--accent-fg);
+  border-color: var(--accent);
 }
 
-html.dark .bc-badge--emerald {
-  background-color: rgba(52, 211, 153, 0.12);
-  color: #6ee7b7;
-  border-color: rgba(52, 211, 153, 0.28);
+.bf-badge--muted {
+  background-color: var(--surface-muted);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
 }
 
-.bc-badge--steel {
-  background-color: rgba(59, 130, 246, 0.1);
-  color: #1d4ed8;
-  border-color: rgba(59, 130, 246, 0.25);
+/* Vista Tarjetas */
+.bf-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
 }
 
-html.dark .bc-badge--steel {
-  background-color: rgba(96, 165, 250, 0.12);
-  color: #93c5fd;
-  border-color: rgba(96, 165, 250, 0.26);
+@media (max-width: 980px) {
+  .bf-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-.bc-badge--slate {
-  background-color: rgba(100, 116, 139, 0.12);
-  color: #475569;
-  border-color: rgba(100, 116, 139, 0.24);
+@media (max-width: 620px) {
+  .bf-cards-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
-html.dark .bc-badge--slate {
-  background-color: rgba(148, 163, 184, 0.11);
-  color: #cbd5e1;
-  border-color: rgba(148, 163, 184, 0.22);
+.bf-product-card {
+  padding: 1.05rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  justify-content: space-between;
 }
 
-.bc-val-positive {
-  color: #047857;
+.bf-product-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem;
 }
 
-html.dark .bc-val-positive {
-  color: #6ee7b7;
+.bf-product-title {
+  margin: 0.35rem 0 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.35;
 }
 
-.bc-val-steel {
-  color: #1d4ed8;
+.bf-product-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border);
 }
 
-html.dark .bc-val-steel {
-  color: #93c5fd;
+.bf-metric-k {
+  font-size: 0.68rem;
+  color: var(--text-muted);
 }
 
-/* =====================================================================
-   Botón compacto "+ Comparar" / "✓ En comparador"
-   ===================================================================== */
-.btn-compare {
-  display: inline-flex;
+.bf-metric-v {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.bf-product-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+}
+
+.bf-empty {
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.bf-pagination {
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.28rem;
-  padding: 0.34rem 0.68rem;
-  border-radius: 0.6rem;
-  font-size: 0.72rem;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  border: 1px solid rgba(100, 116, 139, 0.32);
-  background-color: transparent;
-  color: #334155;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
-  cursor: pointer;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
 }
 
-.btn-compare:hover {
-  background-color: rgba(15, 23, 42, 0.06);
-  border-color: rgba(15, 23, 42, 0.45);
-  color: #0f172a;
-}
-
-html.dark .btn-compare {
-  border-color: rgba(148, 163, 184, 0.26);
-  background-color: rgba(255, 255, 255, 0.02);
-  color: #cbd5e1;
-}
-
-html.dark .btn-compare:hover {
-  background-color: rgba(96, 165, 250, 0.12);
-  border-color: rgba(96, 165, 250, 0.45);
-  color: #f1f5f9;
-}
-
-.btn-compare.is-selected {
-  background-color: rgba(16, 185, 129, 0.12);
-  border-color: rgba(16, 185, 129, 0.45);
-  color: #047857;
-}
-
-html.dark .btn-compare.is-selected {
-  background-color: rgba(52, 211, 153, 0.14);
-  border-color: rgba(52, 211, 153, 0.45);
-  color: #6ee7b7;
-}
-
-/* =====================================================================
-   Logos reales de bancos (contenedor cuadrado redondeado fondo blanco suave)
-   + monogramas con color institucional como respaldo
-   ===================================================================== */
+/* ==========================================================================
+   Avatares / Logos de bancos
+   ========================================================================== */
 .bank-avatar {
   position: relative;
   display: inline-flex;
@@ -336,37 +938,21 @@ html.dark .btn-compare.is-selected {
   justify-content: center;
   overflow: hidden;
   flex-shrink: 0;
-  border-radius: 0.6rem;
+  border-radius: 0.55rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: #f8fafc;
-  border: 1px solid rgba(148, 163, 184, 0.24);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+  color: var(--text-primary);
+  background: linear-gradient(135deg, #1f1f24, #2c2c33);
+  border: 1px solid var(--border-strong);
 }
 
-.bank-avatar--sm {
-  width: 2rem;
-  height: 2rem;
-  font-size: 0.66rem;
-}
+.bank-avatar--sm { width: 2rem; height: 2rem; font-size: 0.66rem; }
+.bank-avatar--md { width: 2.3rem; height: 2.3rem; font-size: 0.74rem; }
+.bank-avatar--lg { width: 3.75rem; height: 3.75rem; border-radius: 0.9rem; font-size: 1.15rem; }
 
-.bank-avatar--md {
-  width: 2.25rem;
-  height: 2.25rem;
-  font-size: 0.74rem;
-}
-
-.bank-avatar--lg {
-  width: 3.75rem;
-  height: 3.75rem;
-  border-radius: 1rem;
-  font-size: 1.2rem;
-}
-
-/* Cuando carga el logo oficial, usa fondo blanco suave para nitidez en modo oscuro */
 .bank-avatar.has-logo {
-  background-color: #f8fafc !important;
-  border-color: rgba(226, 232, 240, 0.5);
+  background: #f4f4f5 !important;
+  border-color: rgba(255, 255, 255, 0.25);
 }
 
 .bank-avatar-img {
@@ -384,72 +970,280 @@ html.dark .btn-compare.is-selected {
   padding: 8px;
 }
 
-.bank-avatar.has-logo .bank-avatar-img {
-  opacity: 1;
+.bank-avatar.has-logo .bank-avatar-img { opacity: 1; }
+.bank-avatar.has-logo .bank-avatar-initials { opacity: 0; }
+
+/* ==========================================================================
+   Barra Flotante & Modal de Comparación
+   ========================================================================== */
+.bf-compare-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translateX(-50%);
+  z-index: 50;
+  width: min(92vw, 760px);
+  padding: 0.7rem 0.95rem;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
-.bank-avatar.has-logo .bank-avatar-initials {
-  opacity: 0;
-}
-
-/* Paleta institucional sobria para monogramas sin logo */
-.mono-0 { background: linear-gradient(135deg, #1e3a5f, #274c77); }
-.mono-1 { background: linear-gradient(135deg, #1f4e4a, #2c6e68); }
-.mono-2 { background: linear-gradient(135deg, #334155, #475569); }
-.mono-3 { background: linear-gradient(135deg, #3b3556, #524a75); }
-.mono-4 { background: linear-gradient(135deg, #4a3728, #6b4f3a); }
-.mono-5 { background: linear-gradient(135deg, #4f2a35, #703c4c); }
-.mono-6 { background: linear-gradient(135deg, #214034, #2f5c4a); }
-.mono-7 { background: linear-gradient(135deg, #2c354c, #404e70); }
-
-/* Pestañas siempre visibles en múltiples filas sin recorte horizontal */
-#tabs {
+.bf-compare-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  overflow: visible;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 1 1 auto;
 }
 
-/* Scrollbars sutiles */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background-color: rgba(148, 163, 184, 0.3);
+.bf-compare-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.6rem;
   border-radius: 9999px;
+  font-size: 0.74rem;
+  font-weight: 500;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(148, 163, 184, 0.5);
+.bf-compare-chip-remove {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0 0.15rem;
+  font-size: 0.85rem;
+  line-height: 1;
 }
 
-/* Toast */
-.bc-toast {
-  transition: opacity 0.2s ease, transform 0.2s ease;
+.bf-compare-chip-remove:hover {
+  color: var(--text-primary);
 }
 
-.bc-toast.is-hidden {
-  opacity: 0;
-  transform: translate(-50%, 10px);
-  pointer-events: none;
+.bf-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background-color: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
 }
 
-/* Enfoque accesible */
+.bf-modal {
+  width: min(100%, 960px);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+}
+
+.bf-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  background-color: var(--bg-elevated);
+}
+
+.bf-modal-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.bf-modal-body {
+  padding: 1.25rem;
+  overflow-y: auto;
+}
+
+.bf-compare-grid {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.bf-compare-col {
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+}
+
+.bf-compare-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-block: 0.48rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.78rem;
+}
+
+.bf-compare-row:last-child {
+  border-bottom: none;
+}
+
+/* ==========================================================================
+   Página Dólar Hoy, Ficha de Banco & Metodología
+   ========================================================================== */
+.bf-dolar-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+@media (max-width: 900px) {
+  .bf-dolar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 560px) {
+  .bf-dolar-grid { grid-template-columns: 1fr; }
+}
+
+.bf-dolar-card {
+  padding: 1.1rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.bf-dolar-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.bf-dolar-prices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding-block: 0.7rem;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.bf-dolar-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.bf-bank-hero {
+  padding: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.bf-prose-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 760px) {
+  .bf-prose-grid { grid-template-columns: 1fr; }
+}
+
+.bf-prose-card {
+  padding: 1.35rem;
+}
+
+.bf-prose-card h2 {
+  margin: 0 0 0.65rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.bf-prose-card p,
+.bf-prose-card li {
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+  line-height: 1.65;
+}
+
+.bf-prose-card ul {
+  margin: 0;
+  padding-left: 1.15rem;
+}
+
+.bf-prose-card code {
+  padding: 0.1rem 0.35rem;
+  border-radius: 5px;
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+  color: var(--text-primary);
+}
+
+/* ==========================================================================
+   Skeleton & Footer
+   ========================================================================== */
+.bf-skeleton {
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04) 25%, rgba(255, 255, 255, 0.09) 50%, rgba(255, 255, 255, 0.04) 75%);
+  background-size: 200% 100%;
+  animation: bf-shimmer 1.4s infinite;
+}
+
+@keyframes bf-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.bf-footer {
+  border-top: 1px solid var(--border);
+  background-color: var(--bg-elevated);
+  padding-block: 1.25rem;
+}
+
+.bf-footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.bf-footer-links {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+}
+
+.bf-footer-links a:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 button:focus-visible,
 input:focus-visible,
-select:focus-visible {
-  outline: 2px solid #60a5fa;
+select:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--text-primary);
   outline-offset: 2px;
-}
-
-html.dark button:focus-visible,
-html.dark input:focus-visible,
-html.dark select:focus-visible {
-  outline-color: #93c5fd;
 }

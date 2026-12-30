@@ -1,0 +1,637 @@
+(() => {
+  "use strict";
+
+  const BF = (window.BancaFija = window.BancaFija || {});
+
+  BF.CONFIG = {
+    DATA_URL: "data/bcra_data.json",
+    DOLAR_API_URL: "https://dolarapi.com/v1/dolares",
+    DOLAR_CACHE_KEY: "bf_dolar_cache_v1",
+    DOLAR_CACHE_TTL_MS: 3 * 60 * 1000,
+    VIEW_STORAGE_KEY: "bf_view_mode",
+    PAGE_SIZE: 60,
+    MAX_COMPARE: 3,
+
+    DOLAR_ORDER: [
+      { casa: "oficial", label: "Oficial", sub: "Ref. Nación" },
+      { casa: "blue", label: "Blue", sub: "Informal" },
+      { casa: "bolsa", label: "MEP", sub: "Bolsa" },
+      { casa: "contadoconliqui", label: "CCL", sub: "Contado c/ liqui" },
+      { casa: "tarjeta", label: "Tarjeta", sub: "Gastos exterior" },
+      { casa: "mayorista", label: "Mayorista", sub: "Comercio ext." },
+      { casa: "cripto", label: "Cripto", sub: "Stablecoins" }
+    ],
+
+    SECCIONES: [
+      { id: "plazos_fijos", label: "Plazos fijos" },
+      { id: "cajas_ahorro", label: "Cajas de ahorro" },
+      { id: "paquetes", label: "Paquetes" },
+      { id: "tarjetas_credito", label: "Tarjetas" },
+      { id: "prestamos_personales", label: "Prést. Personales" },
+      { id: "prestamos_hipotecarios", label: "Hipotecarios / UVA" },
+      { id: "prestamos_prendarios", label: "Prendarios" }
+    ],
+
+    HIDDEN_KEYS_REGEX: /^(codigo|cod_|id$|id_|codigoentidad|codigoproducto|masinformacion$|nombrecorto$)/i,
+    BUREAUCRATIC_KEYS_REGEX: /^(antiguedadLaboralMinimaMeses|edadMaximaSolicitada|relacionCuotaIngreso|relacionMontoTasacion|cargoMaximoCancelacionAnticipada)$/i,
+
+    FIELD_LABELS: {
+      descripcionEntidad: "Banco / Entidad",
+      nombreCompleto: "Producto",
+      denominacion: "Moneda",
+      segmento: "Segmento",
+      canalConstitucion: "Canal",
+      tasaEfectivaAnualMinima: "TEA",
+      tasaEfectivaAnualMaxima: "TEA máx.",
+      tasaEfectivaAnualMaximaFinanciacion: "TEA financ.",
+      tasaEfectivaAnualMaximaAdelantoEfectivo: "TEA adelanto",
+      costoFinancieroEfectivoTotalMaximo: "CFT máx.",
+      tipoTasa: "Tipo de tasa",
+      comisionMaximaMantenimiento: "Mantenimiento",
+      comisionMaximaAdministracionMantenimiento: "Mantenimiento",
+      comisionMaximaRenovacion: "Renovación",
+      montoMinimoInvertir: "Mín. a invertir",
+      plazoMinimoInvertirDias: "Plazo mín.",
+      montoMinimoOtorgable: "Monto mín.",
+      montoMaximoOtorgable: "Monto máx.",
+      plazoMaximoOtorgable: "Plazo máx.",
+      cuotaInicial: "Cuota inicial",
+      ingresoMinimoMensual: "Ingreso mín.",
+      destinoFondos: "Destino",
+      beneficiario: "Quién accede",
+      beneficiarios: "Quién accede",
+      productosIntegrantes: "Incluye",
+      procesoSimplificadoDebidaDiligencia: "Alta digital / simple",
+      territorioValidez: "Provincia / Territorio",
+      fechaInformacion: "Actualizado",
+      __pf_est: "Ganancia est."
+    },
+
+    SECTION_PRIORITY_COLS: {
+      cajas_ahorro: [
+        "descripcionEntidad",
+        "procesoSimplificadoDebidaDiligencia",
+        "fechaInformacion"
+      ],
+      paquetes: [
+        "descripcionEntidad",
+        "nombreCompleto",
+        "comisionMaximaMantenimiento",
+        "ingresoMinimoMensual",
+        "segmento",
+        "territorioValidez"
+      ],
+      plazos_fijos: [
+        "descripcionEntidad",
+        "nombreCompleto",
+        "tasaEfectivaAnualMinima",
+        "__pf_est",
+        "plazoMinimoInvertirDias",
+        "montoMinimoInvertir",
+        "canalConstitucion"
+      ],
+      tarjetas_credito: [
+        "descripcionEntidad",
+        "nombreCompleto",
+        "comisionMaximaAdministracionMantenimiento",
+        "comisionMaximaRenovacion",
+        "tasaEfectivaAnualMaximaFinanciacion",
+        "segmento"
+      ],
+      prestamos_personales: [
+        "descripcionEntidad",
+        "nombreCompleto",
+        "tasaEfectivaAnualMaxima",
+        "costoFinancieroEfectivoTotalMaximo",
+        "montoMaximoOtorgable",
+        "plazoMaximoOtorgable",
+        "denominacion"
+      ],
+      prestamos_hipotecarios: [
+        "descripcionEntidad",
+        "nombreCompleto",
+        "tasaEfectivaAnualMaxima",
+        "costoFinancieroEfectivoTotalMaximo",
+        "montoMaximoOtorgable",
+        "plazoMaximoOtorgable",
+        "denominacion"
+      ],
+      prestamos_prendarios: [
+        "descripcionEntidad",
+        "nombreCompleto",
+        "tasaEfectivaAnualMaxima",
+        "costoFinancieroEfectivoTotalMaximo",
+        "montoMaximoOtorgable",
+        "plazoMaximoOtorgable",
+        "denominacion"
+      ]
+    },
+
+    LOCAL_BANK_LOGOS: {},
+
+    BANK_LOGO_DOMAINS: [
+      { re: /industrial and commercial bank of china|\bicbc\b/i, key: "icbc", domain: "icbc.com" },
+      { re: /banco de galicia|\bgalicia\b/i, key: "galicia", domain: "galicia.ar" },
+      { re: /banco de la nacion|\bnacion argentina\b/i, key: "nacion", domain: "bna.com.ar" },
+      { re: /banco de la provincia de buenos aires|\bbapro\b/i, key: "provincia", domain: "bancoprovincia.com.ar" },
+      { re: /banco de la ciudad de buenos aires|\bbanco ciudad\b/i, key: "ciudad", domain: "bancociudad.com.ar" },
+      { re: /\bsantander\b/i, key: "santander", domain: "santander.com.ar" },
+      { re: /\bbbva\b/i, key: "bbva", domain: "bbva.com.ar" },
+      { re: /\bmacro\b/i, key: "macro", domain: "macro.com.ar" },
+      { re: /\bhsbc\b/i, key: "hsbc", domain: "hsbc.com" },
+      { re: /\bpatagonia\b/i, key: "patagonia", domain: "www.bancopatagonia.com.ar" },
+      { re: /\bsupervielle\b/i, key: "supervielle", domain: "www.supervielle.com.ar" },
+      { re: /\bcredicoop\b/i, key: "credicoop", domain: "credicoop.coop" },
+      { re: /\bhipotecario\b/i, key: "hipotecario", domain: "hipotecario.com.ar" },
+      { re: /\bcomafi\b/i, key: "comafi", domain: "www.comafi.com.ar" },
+      { re: /\bitau\b/i, key: "itau", domain: "itau.com.br" },
+      { re: /banco piano/i, key: "piano", domain: "www.bancopiano.com.ar" },
+      { re: /banco roela/i, key: "roela", domain: "bancoroela.com.ar" },
+      { re: /banco voii/i, key: "voii", domain: "voii.com.ar" },
+      { re: /\bbrubank\b/i, key: "brubank", domain: "brubank.com" },
+      { re: /\buala\b/i, key: "uala", domain: "uala.com.ar" },
+      { re: /naranja digital|tarjeta naranja|naranja x/i, key: "naranjax", domain: "naranjax.com" },
+      { re: /\breba\b|rebabank/i, key: "reba", domain: "www.reba.com.ar" },
+      { re: /mercado\s?pago|mercadolibre/i, key: "mercadopago", domain: "mercadopago.com.ar" },
+      { re: /\bwilobank\b/i, key: "wilobank", domain: "wilobank.com" },
+      { re: /banco bica|\bbica\b/i, key: "bica", domain: "bancobica.com.ar" },
+      { re: /provincia de cordoba|bancor/i, key: "bancor", domain: "bancor.com.ar" },
+      { re: /provincia del neuquen|\bbpn\b/i, key: "bpn", domain: "bpn.com.ar" },
+      { re: /banco de la pampa/i, key: "la-pampa", domain: "bancodelapampa.com.ar" },
+      { re: /banco de santa fe/i, key: "santa-fe", domain: "bancosantafe.com.ar" },
+      { re: /banco de entre rios/i, key: "entre-rios", domain: "bancoentrerios.com.ar" },
+      { re: /banco de san juan/i, key: "san-juan", domain: "bancosanjuan.com" },
+      { re: /banco de santa cruz/i, key: "santa-cruz", domain: "bancosantacruz.com" },
+      { re: /banco de corrientes/i, key: "corrientes", domain: "bancodecorrientes.com.ar" },
+      { re: /banco del chubut/i, key: "chubut", domain: "bancochubut.com.ar" },
+      { re: /banco rioja/i, key: "rioja", domain: "bancorioja.com.ar" },
+      { re: /tierra del fuego/i, key: "btf", domain: "btf.com.ar" },
+      { re: /banco del sol/i, key: "del-sol", domain: "bancodelsol.com" },
+      { re: /banco coinag/i, key: "coinag", domain: "bancocoinag.com" },
+      { re: /banco mariva/i, key: "mariva", domain: "mariva.com.ar" },
+      { re: /banco meridian/i, key: "meridian", domain: "bancomeridian.com.ar" },
+      { re: /banco saenz/i, key: "saenz", domain: "bancosaenz.com.ar" },
+      { re: /banco dino/i, key: "dino", domain: "bancodino.com.ar" },
+      { re: /banco de comercio/i, key: "comercio", domain: "bancodecomercio.com.ar" },
+      { re: /carrefour/i, key: "carrefour", domain: "carrefour.com.ar" },
+      { re: /american express/i, key: "amex", domain: "americanexpress.com" },
+      { re: /citibank/i, key: "citi", domain: "citibank.com" }
+    ]
+  };
+
+  const JAMMED_PRODUCT_TOKENS = [
+    ["PLAZOFIJO", "Plazo Fijo "],
+    ["AJUSTABLEPOR", "Ajustable por "],
+    ["PRECANCELABLE", "Precancelable "],
+    ["INSTRANSFERIBLE", "Intransferible "],
+    ["INTRANSFERIBLE", "Intransferible "],
+    ["TRANSFERIBLE", "Transferible "],
+    ["INTRANSF", "Intransferible "],
+    ["TRADICIONAL", "Tradicional "],
+    ["ELECTRONICO", "Electrónico "],
+    ["PRESTAMOPERSONAL", "Préstamo Personal "],
+    ["PRESTAMOSHIPOTECARIOS", "Préstamos Hipotecarios "],
+    ["PRESTAMOHIPOTECARIO", "Préstamo Hipotecario "],
+    ["PRESTAMOPRENDARIO", "Préstamo Prendario "],
+    ["PRESTAMOS", "Préstamos "],
+    ["PRESTAMO", "Préstamo "],
+    ["HIPOTECARIOS", "Hipotecarios "],
+    ["HIPOTECARIO", "Hipotecario "],
+    ["PRENDARIOS", "Prendarios "],
+    ["PRENDARIO", "Prendario "],
+    ["CAJADEAHORRO", "Caja de Ahorro "],
+    ["TARJETADECREDITO", "Tarjeta de Crédito "],
+    ["TARJETA", "Tarjeta "],
+    ["MASTERCARD", "Mastercard "],
+    ["INTERNACIONAL", "Internacional "],
+    ["REQUIRENTE", "Requirente "],
+    ["PERSONAHUMANA", "Persona Humana "],
+    ["PHUMANA", "Persona Humana "],
+    ["PJURIDICAS", "Personas Jurídicas "],
+    ["PHY", "PH y "],
+    ["EFECTIVO", "Efectivo "],
+    ["DOLARES", "Dólares "],
+    ["DOLAR", "Dólar "],
+    ["PESOS", "Pesos "],
+    ["MAXIMO", "Máximo "],
+    ["MINIMO", "Mínimo "],
+    ["EMINENT", "Eminent "],
+    ["PLATINUM", "Platinum "],
+    ["SIGNATURE", "Signature "],
+    ["BLACK", "Black "],
+    ["GOLD", "Gold "],
+    ["CLASSICO", "Clásico "],
+    ["CLASICO", "Clásico "],
+    ["DIGITAL", "Digital "],
+    ["SPECIAL", "Special "],
+    ["ESPECIAL", "Especial "],
+    ["COMERCIO", "Comercio "],
+    ["ACREDCTAVTO", "Acred. Cta. Vto. "],
+    ["HASTA", "hasta "],
+    ["WEB", "Web "],
+    ["UVA", "UVA "],
+    ["BMV", "BMV "]
+  ];
+
+  const ACRONYMS_UPPER = new Set([
+    "UVA", "UVAS", "PYME", "CABA", "USD", "U$S", "BNA", "BBVA", "ICBC", "HSBC",
+    "PF", "BMV", "TNA", "TEA", "CFT", "PH", "PJ", "RI", "CA", "CC", "II", "III",
+    "IV", "KM", "BPN", "BCRA", "ANSES", "AFIP", "VIP", "QR"
+  ]);
+
+  const LOWER_WORDS = new Set([
+    "de", "del", "la", "las", "el", "los", "en", "por", "para", "con", "sin",
+    "y", "o", "a", "al", "e", "u"
+  ]);
+
+  const WORD_FIXES = {
+    prestamo: "Préstamo",
+    prestamos: "Préstamos",
+    credito: "Crédito",
+    creditos: "Créditos",
+    adquisicion: "Adquisición",
+    construccion: "Construcción",
+    refaccion: "Refacción",
+    acreditacion: "Acreditación",
+    amortizacion: "Amortización",
+    garantia: "Garantía",
+    unica: "única",
+    dolares: "Dólares",
+    dolar: "Dólar",
+    maximo: "Máximo",
+    minimo: "Mínimo",
+    electronico: "Electrónico",
+    clasico: "Clásico",
+    linea: "Línea",
+    pension: "Pensión",
+    jubilacion: "Jubilación",
+    jubilados: "Jubilados",
+    termino: "Término",
+    nomina: "Nómina",
+    vehiculo: "Vehículo",
+    automotor: "Automotor",
+    automotores: "Automotores",
+    campana: "Campaña",
+    inscripcion: "Inscripción",
+    relacion: "Relación",
+    comision: "Comisión",
+    renovacion: "Renovación",
+    administracion: "Administración",
+    financiacion: "Financiación",
+    vivinda: "Vivienda",
+    intranferibles: "Intransferibles",
+    instransferible: "Intransferible",
+    "0km": "0 km"
+  };
+
+  const failedLogoUrls = new Set();
+
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function normalizeText(value) {
+    return String(value ?? "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim();
+  }
+
+  function formatProductName(raw) {
+    if (raw === null || raw === undefined) return "";
+    let s = String(raw).trim();
+    if (!s) return "";
+
+    s = s.replace(/^0+D\s*/i, "").replace(/^D\d{2}\s+/i, "");
+
+    if (/[A-ZÁÉÍÓÚÑ]{11,}/.test(s)) {
+      let upper = s.toUpperCase();
+      for (const [token, replacement] of JAMMED_PRODUCT_TOKENS) {
+        if (upper.includes(token)) {
+          upper = upper.split(token).join(` ${replacement}`);
+        }
+      }
+      upper = upper.replace(/([A-ZÁÉÍÓÚÑ])(\d{2,})/g, "$1 $2");
+      s = upper;
+    }
+
+    s = s.replace(/\s+/g, " ").trim();
+
+    return s
+      .split(" ")
+      .filter(Boolean)
+      .map((word, idx) => {
+        const clean = word.replace(/[.,;:]+$/g, "");
+        const trail = word.slice(clean.length);
+        const upper = clean.toUpperCase();
+        const lower = clean.toLowerCase();
+
+        if (ACRONYMS_UPPER.has(upper)) return upper + trail;
+        if (Object.prototype.hasOwnProperty.call(WORD_FIXES, lower)) {
+          const fixed = WORD_FIXES[lower];
+          return (idx === 0 ? fixed.charAt(0).toUpperCase() + fixed.slice(1) : fixed) + trail;
+        }
+        if (idx > 0 && LOWER_WORDS.has(lower)) return lower + trail;
+        if (/^\d/.test(clean) || /^c\/|^s\//i.test(clean)) return lower + trail;
+        return lower.charAt(0).toUpperCase() + lower.slice(1) + trail;
+      })
+      .join(" ");
+  }
+
+  function fmtKey(k, pfDias = 30) {
+    if (k === "__pf_est") return `Ganancia (${pfDias}d)`;
+    if (Object.prototype.hasOwnProperty.call(BF.CONFIG.FIELD_LABELS, k)) {
+      return BF.CONFIG.FIELD_LABELS[k];
+    }
+    return String(k)
+      .replace(/([A-Z])/g, " $1")
+      .replace(/_/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/^./, (c) => c.toUpperCase());
+  }
+
+  function fmtArs(value, decimals = 0) {
+    if (!Number.isFinite(value)) return "—";
+    return `$${value.toLocaleString("es-AR", {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals
+    })}`;
+  }
+
+  function fmtDolarPrice(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n) || n <= 0) return "—";
+    const hasDecimals = Math.abs(n - Math.round(n)) > 0.001;
+    return `$${n.toLocaleString("es-AR", {
+      minimumFractionDigits: hasDecimals ? 2 : 0,
+      maximumFractionDigits: 2
+    })}`;
+  }
+
+  function fmtDolarTimestamp(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    try {
+      return new Intl.DateTimeFormat("es-AR", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+      }).format(d);
+    } catch {
+      return "";
+    }
+  }
+
+  function parseNum(v) {
+    if (typeof v === "number" && Number.isFinite(v)) return v;
+    if (typeof v === "string") {
+      const s = v.trim().replace(/[$%\s]/g, "");
+      if (!s || /^(-|n\/a|s\/d|null)$/i.test(s)) return null;
+      const normalized =
+        s.includes(",") && s.includes(".")
+          ? s.replace(/\./g, "").replace(",", ".")
+          : s.replace(",", ".");
+      const n = Number(normalized);
+      if (Number.isFinite(n)) return n;
+    }
+    return null;
+  }
+
+  function isNumericKey(key) {
+    return /tasa|tna|tea|cft|costoFinanciero|comision|monto|cuota|ingreso|plazo|__pf_est/i.test(
+      String(key || "")
+    );
+  }
+
+  function isPercentKey(key) {
+    return /tasa|tna|tea|cft|costoFinanciero/i.test(String(key || ""));
+  }
+
+  function isCurrencyKey(key) {
+    return /comision|montoMinimo|montoMaximo|cuotaInicial|ingresoMinimo|__pf_est/i.test(
+      String(key || "")
+    );
+  }
+
+  function fmtDate(value) {
+    const m = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return escapeHtml(value);
+    return `${m[3]}/${m[2]}/${m[1]}`;
+  }
+
+  function fmtVal(v, key) {
+    if (v === null || v === undefined || v === "") return "—";
+    if (key === "nombreCompleto") return escapeHtml(formatProductName(v));
+    if (key === "territorioValidez" && /^\d+$/.test(String(v).trim())) return "—";
+
+    if (key === "procesoSimplificadoDebidaDiligencia") {
+      const s = String(v).trim().toUpperCase();
+      if (s === "SI") return "Sí";
+      if (s === "NO") return "No";
+    }
+
+    if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v)) {
+      return fmtDate(v);
+    }
+
+    if (typeof v === "number" && Number.isFinite(v)) {
+      if (key && isPercentKey(key)) {
+        return `${v.toLocaleString("es-AR", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        })}%`;
+      }
+      if (key && isCurrencyKey(key)) {
+        return `$${v.toLocaleString("es-AR", { maximumFractionDigits: 0 })}`;
+      }
+      if (key === "plazoMinimoInvertirDias") {
+        return `${v.toLocaleString("es-AR")} ${v === 1 ? "día" : "días"}`;
+      }
+      if (key === "plazoMaximoOtorgable") {
+        return `${v.toLocaleString("es-AR")} meses`;
+      }
+      return v.toLocaleString("es-AR", { maximumFractionDigits: 2 });
+    }
+
+    if (typeof v === "object") return escapeHtml(JSON.stringify(v));
+    return escapeHtml(v);
+  }
+
+  function calcPlazoFijoYield(monto, dias, teaPct) {
+    if (!Number.isFinite(monto) || monto <= 0) return null;
+    if (!Number.isFinite(dias) || dias <= 0) return null;
+    if (!Number.isFinite(teaPct) || teaPct <= 0) return null;
+    const total = monto * Math.pow(1 + teaPct / 100, dias / 365);
+    return { ganancia: total - monto, total };
+  }
+
+  function getEntityTitle(row) {
+    if (!row || typeof row !== "object") return "Entidad";
+    const keys = Object.keys(row);
+    const pref = keys.find(
+      (k) =>
+        /descripcionentidad|entidad|banco|nombreentidad/i.test(k) &&
+        !BF.CONFIG.HIDDEN_KEYS_REGEX.test(k)
+    );
+    if (pref && row[pref]) return String(row[pref]);
+    const fallback = keys.find(
+      (k) => !BF.CONFIG.HIDDEN_KEYS_REGEX.test(k) && typeof row[k] === "string" && row[k].trim()
+    );
+    return fallback ? String(row[fallback]) : "Entidad";
+  }
+
+  function getProductTitle(row) {
+    if (row?.nombreCompleto && String(row.nombreCompleto).trim()) {
+      return formatProductName(row.nombreCompleto);
+    }
+    if (row?.segmento && String(row.segmento).trim()) {
+      return String(row.segmento).trim();
+    }
+    return "";
+  }
+
+  function getInitials(name) {
+    return (
+      normalizeText(name)
+        .replace(
+          /\b(banco|de|la|el|los|las|del|y|sa|sau|sociedad|anonima|cooperativo|limitado|limitada|ltda|argentina|asociacion|mutual)\b/gi,
+          " "
+        )
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((w) => w[0] || "")
+        .join("")
+        .toUpperCase() || "BF"
+    );
+  }
+
+  function getBankLogoUrl(bankName) {
+    const normalized = normalizeText(bankName).toLowerCase();
+    for (const entry of BF.CONFIG.BANK_LOGO_DOMAINS) {
+      if (entry.re.test(normalized)) {
+        if (Object.prototype.hasOwnProperty.call(BF.CONFIG.LOCAL_BANK_LOGOS, entry.key)) {
+          return BF.CONFIG.LOCAL_BANK_LOGOS[entry.key];
+        }
+        return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(entry.domain)}&sz=64`;
+      }
+    }
+    return null;
+  }
+
+  function renderBankAvatarHtml(bankName, size = "sm") {
+    const sizeCls =
+      size === "lg" ? "bank-avatar--lg" : size === "md" ? "bank-avatar--md" : "bank-avatar--sm";
+    return `<span class="bank-avatar ${sizeCls}" data-bank-logo="${escapeHtml(bankName)}" aria-hidden="true">
+      <span class="bank-avatar-initials">${escapeHtml(getInitials(bankName))}</span>
+    </span>`;
+  }
+
+  function hydrateBankAvatars(rootEl) {
+    if (!rootEl) return;
+    rootEl.querySelectorAll("[data-bank-logo]").forEach((avatarEl) => {
+      const bankName = avatarEl.getAttribute("data-bank-logo") || "";
+      const url = getBankLogoUrl(bankName);
+      if (!url || failedLogoUrls.has(url)) return;
+
+      let img = avatarEl.querySelector(".bank-avatar-img");
+      if (!img) {
+        img = document.createElement("img");
+        img.className = "bank-avatar-img";
+        img.alt = `Logo de ${bankName}`;
+        img.loading = "lazy";
+        img.decoding = "async";
+        img.addEventListener(
+          "load",
+          () => {
+            if (img.naturalWidth > 0 && avatarEl.isConnected) {
+              avatarEl.classList.add("has-logo");
+            }
+          },
+          { once: true }
+        );
+        img.addEventListener(
+          "error",
+          () => {
+            failedLogoUrls.add(url);
+            avatarEl.classList.remove("has-logo");
+            img.remove();
+          },
+          { once: true }
+        );
+        avatarEl.appendChild(img);
+      }
+      if (img.getAttribute("src") !== url) {
+        img.setAttribute("src", url);
+      }
+    });
+  }
+
+  function getVisibleKeys(obj, includeBureaucratic = false) {
+    return Object.keys(obj).filter((k) => {
+      if (BF.CONFIG.HIDDEN_KEYS_REGEX.test(k)) return false;
+      if (!includeBureaucratic && BF.CONFIG.BUREAUCRATIC_KEYS_REGEX.test(k)) return false;
+      return true;
+    });
+  }
+
+  function getCols(lista, sectionId) {
+    if (!lista || !lista.length) return [];
+    const available = new Set(getVisibleKeys(lista[0], false));
+    if (sectionId === "plazos_fijos") available.add("__pf_est");
+
+    const preferred = BF.CONFIG.SECTION_PRIORITY_COLS[sectionId] || [];
+    const chosen = preferred.filter((k) => available.has(k));
+    if (chosen.length >= 7) return chosen.slice(0, 7);
+
+    const priority = (k) => {
+      if (/^descripcionentidad$/i.test(k)) return 1;
+      if (/nombrecompleto|producto|tarjeta|segmento/i.test(k)) return 2;
+      if (/tasa|tna|tea|cft|costofinanciero|__pf_est/i.test(k)) return 3;
+      if (/comision|costo|mantenimiento|renovacion|cuota|monto/i.test(k)) return 4;
+      if (/territorio|provincia/i.test(k)) return 5;
+      return 6;
+    };
+
+    const rest = [...available]
+      .filter((k) => !chosen.includes(k))
+      .sort((a, b) => priority(a) - priority(b));
+
+    return [...chosen, ...rest].slice(0, 7);
+  }
+
+  BF.utils = {
+    escapeHtml,
+    normalizeText,
+    formatProductName,
+    fmtKey,
+    fmtArs,
+    fmtDolarPrice,
+    fmtDolarTimestamp,
+    parseNum,
+    isNumericKey,
+    isPercentKey,
+    isCurrencyKey,
+    fmtDate,
+    fmtVal,
+    calcPlazoFijoYield,
+    getEntityTitle,
+    getProductTitle,
+    getInitials,
+    getBankLogoUrl,
+    renderBankAvatarHtml,
+    hydrateBankAvatars,
+    getVisibleKeys,
+    getCols
+  };
+})();
