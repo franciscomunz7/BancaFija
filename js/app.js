@@ -642,7 +642,8 @@
         <col style="width:${actionWidth}%;" />
       </colgroup>`;
 
-      container.innerHTML = `<div class="bf-table-wrap">
+      container.innerHTML = `<div class="bf-scroll-hint" aria-hidden="true">Deslizá para ver más →</div>
+      <div class="bf-table-wrap">
         <table class="bf-table">
           ${colgroup}
           <thead>${thead}</thead>
@@ -1128,33 +1129,36 @@
           });
 
         const ranked = [...bestByBank.values()].sort((a, b) => b.tea - a.tea).slice(0, 20);
-        rankingEl.innerHTML = `<table class="bf-table">
-          <thead>
-            <tr>
-              <th>Banco</th>
-              <th class="is-num">${withAcronymInfo("TNA est.")}</th>
-              <th class="is-num">${withAcronymInfo("TEA")}</th>
-              <th class="is-num">Ganancia (${pfDias}d)</th>
-              <th class="is-num">Total al vencimiento</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${ranked
-              .map((item, idx) => {
-                const tna = teaToTna(item.tea);
-                const res = calcPlazoFijoYield(pfMonto, pfDias, item.tea);
-                const badge = idx === 0 ? `<div class="bf-badge-row"><span class="bf-badge bf-badge--best">Mejor opción</span></div>` : "";
-                return `<tr>
-                  <td>${bankLinkHtml(item.name, "sm")}${badge}</td>
-                  <td class="is-num tabular-nums">${tna !== null ? `${tna.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%` : "—"}</td>
-                  <td class="is-num tabular-nums">${item.tea.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%</td>
-                  <td class="is-num tabular-nums"><strong>${res ? `+${fmtArs(res.ganancia, 0)}` : "—"}</strong></td>
-                  <td class="is-num tabular-nums">${res ? fmtArs(res.total, 0) : "—"}</td>
-                </tr>`;
-              })
-              .join("")}
-          </tbody>
-        </table>`;
+        rankingEl.innerHTML = `<div class="bf-scroll-hint" style="padding:0.5rem 0.9rem 0;" aria-hidden="true">Deslizá para ver más →</div>
+        <div class="bf-table-scroll">
+          <table class="bf-table">
+            <thead>
+              <tr>
+                <th>Banco</th>
+                <th class="is-num">${withAcronymInfo("TNA est.")}</th>
+                <th class="is-num">${withAcronymInfo("TEA")}</th>
+                <th class="is-num">Ganancia (${pfDias}d)</th>
+                <th class="is-num">Total al vencimiento</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${ranked
+                .map((item, idx) => {
+                  const tna = teaToTna(item.tea);
+                  const res = calcPlazoFijoYield(pfMonto, pfDias, item.tea);
+                  const badge = idx === 0 ? `<div class="bf-badge-row"><span class="bf-badge bf-badge--best">Mejor opción</span></div>` : "";
+                  return `<tr>
+                    <td>${bankLinkHtml(item.name, "sm")}${badge}</td>
+                    <td class="is-num tabular-nums">${tna !== null ? `${tna.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%` : "—"}</td>
+                    <td class="is-num tabular-nums">${item.tea.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%</td>
+                    <td class="is-num tabular-nums"><strong>${res ? `+${fmtArs(res.ganancia, 0)}` : "—"}</strong></td>
+                    <td class="is-num tabular-nums">${res ? fmtArs(res.total, 0) : "—"}</td>
+                  </tr>`;
+                })
+                .join("")}
+            </tbody>
+          </table>
+        </div>`;
         BF.utils.hydrateBankAvatars(rankingEl);
       }
     }
@@ -1503,7 +1507,7 @@
             <h2 style="margin:0;font-size:0.98rem;font-weight:600;">${escapeHtml(sec.label)}</h2>
             <span class="bf-badge bf-badge--muted tabular-nums">${rows.length}</span>
           </div>
-          <div style="overflow-x:auto;">
+          <div class="bf-table-scroll">
             <table class="bf-table">
               <thead>${thead}</thead>
               <tbody>${tbody}</tbody>

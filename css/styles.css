@@ -262,6 +262,45 @@ html:not(.theme-light) .icon-moon { display: none; }
   white-space: nowrap;
 }
 
+@media (max-width: 767px) {
+  body {
+    overflow-x: clip;
+  }
+
+  .container {
+    padding-inline: 0.9rem;
+  }
+
+  .bf-header-inner {
+    gap: 0.55rem 0.75rem;
+    padding-block: 0.55rem;
+  }
+
+  .bf-nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .bf-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .bf-nav-link {
+    padding: 0.34rem 0.62rem;
+    font-size: 0.76rem;
+    flex: 1 0 auto;
+    text-align: center;
+  }
+
+  .bf-date-badge {
+    padding: 0.26rem 0.58rem;
+    font-size: 0.7rem;
+  }
+}
+
 /* ==========================================================================
    Barra horizontal fina: Dólar Hoy (intacta, 100% monocroma)
    ========================================================================== */
@@ -872,17 +911,23 @@ html:not(.theme-light) .icon-moon { display: none; }
 /* ==========================================================================
    Tabla y Tarjetas de Resultados
    ========================================================================== */
-.bf-table-wrap {
+.bf-scroll-hint {
+  display: none;
+}
+
+.bf-table-wrap,
+.bf-table-scroll {
   overflow-x: visible;
+  width: 100%;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background-color: var(--surface);
 }
 
-@media (max-width: 720px) {
-  .bf-table-wrap {
-    overflow-x: auto;
-  }
+.bf-table-scroll {
+  border: none;
+  border-radius: 0;
+  background: transparent;
 }
 
 .bf-table {
@@ -933,6 +978,53 @@ html:not(.theme-light) .icon-moon { display: none; }
   min-width: 0;
   height: auto;
   overflow: visible;
+}
+
+@media (max-width: 767px) {
+  .bf-scroll-hint {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.3rem;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-bottom: 0.45rem;
+  }
+
+  .bf-table-wrap,
+  .bf-table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+  }
+
+  .bf-table {
+    min-width: 720px;
+    width: 100%;
+    table-layout: auto;
+  }
+
+  .bf-table th {
+    white-space: nowrap;
+    word-break: normal;
+    overflow-wrap: normal;
+    padding: 0.68rem 0.75rem;
+  }
+
+  .bf-table td {
+    word-break: normal;
+    overflow-wrap: break-word;
+    padding: 0.75rem;
+  }
+
+  .bf-entity-cell {
+    min-width: 180px;
+  }
+
+  .bf-bank-link {
+    word-break: normal;
+    overflow-wrap: break-word;
+  }
 }
 
 .bf-table tbody tr:last-child td {
