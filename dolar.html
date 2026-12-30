@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="BancaFija — Cotizaciones del dólar en Argentina en tiempo real: Oficial, Blue, MEP, CCL, Tarjeta, Mayorista y Cripto con brecha y conversor." />
+  <title>BancaFija — Dólar Hoy en Argentina</title>
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="dolar">
+
+  <!-- Header -->
+  <header class="bf-header">
+    <div class="container bf-header-inner">
+      <a href="index.html" class="bf-brand" aria-label="BancaFija - Ir al comparador">
+        <img src="assets/logo.png" alt="BancaFija" class="bf-brand-logo" />
+        <div class="bf-brand-text">
+          <span class="bf-brand-name">BancaFija</span>
+          <span class="bf-brand-sub">Comparador bancario · Argentina</span>
+        </div>
+      </a>
+
+      <nav class="bf-nav" aria-label="Navegación principal">
+        <a href="index.html" class="bf-nav-link">Comparador</a>
+        <a href="dolar.html" class="bf-nav-link is-active" aria-current="page">Dólar Hoy</a>
+        <a href="metodologia.html" class="bf-nav-link">Metodología</a>
+      </nav>
+
+      <div class="bf-header-meta">
+        <span id="badge-fecha" class="bf-date-badge tabular-nums">Actualizando...</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Barra horizontal fina: Dólar Hoy -->
+  <div id="dolar-bar" class="dolar-bar" aria-label="Cotizaciones del dólar hoy">
+    <div class="container dolar-bar-inner">
+      <div class="dolar-bar-label">
+        <span class="dolar-pulse-dot" aria-hidden="true"></span>
+        <span class="dolar-bar-title">Dólar Hoy</span>
+      </div>
+
+      <div id="dolar-ticker-viewport" class="dolar-ticker-viewport" title="Pasá el mouse por encima para pausar">
+        <div id="dolar-ticker-track" class="dolar-ticker-track">
+          <span class="dolar-ticker-item"><span class="dolar-ticker-vals">Cargando cotizaciones...</span></span>
+        </div>
+      </div>
+
+      <span id="dolar-bar-error" class="dolar-ticker-vals" hidden style="flex:1;font-size:0.75rem;">
+        Cotización temporalmente no disponible
+      </span>
+
+      <a href="dolar.html" class="dolar-bar-link">Ver detalle</a>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <main class="bf-main">
+    <div class="container bf-stack">
+
+      <section class="bf-hero">
+        <div class="bf-pill">
+          <span class="bf-pill-dot" aria-hidden="true"></span>
+          <span>Mercado cambiario · Referencia en tiempo real</span>
+        </div>
+        <h1 class="bf-hero-title">Cotizaciones del dólar hoy</h1>
+        <p class="bf-hero-desc">
+          Tablero completo con precios de compra, venta, spread, brecha porcentual frente al dólar Oficial y conversor rápido ARS ⇄ USD.
+        </p>
+      </section>
+
+      <!-- Conversor rápido ARS <-> USD -->
+      <section class="bf-card bf-converter" aria-label="Conversor ARS a USD">
+        <label class="bf-field">
+          <span class="bf-label" id="conv-from-label">Monto en ARS ($)</span>
+          <input id="conv-amount" type="number" min="0" step="1000" value="100000" class="bf-input tabular-nums" />
+        </label>
+
+        <button id="conv-swap" type="button" class="bf-btn" title="Invertir dirección ARS / USD" aria-label="Invertir dirección de conversión">
+          ⇄ Invertir
+        </button>
+
+        <label class="bf-field">
+          <span class="bf-label">Tipo de dólar (ref. venta)</span>
+          <select id="conv-type" class="bf-select tabular-nums"></select>
+        </label>
+
+        <div class="bf-field">
+          <span class="bf-label" id="conv-to-label">Equivalente en USD</span>
+          <div class="bf-calc-result-box">
+            <span style="color:var(--text-secondary);font-size:0.75rem;">Resultado</span>
+            <strong id="conv-result" class="tabular-nums">—</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- Grilla de cotizaciones -->
+      <section id="dolar-grid" class="bf-dolar-grid" aria-live="polite">
+        <div class="bf-card bf-dolar-card"><div class="bf-skeleton" style="height:130px"></div></div>
+        <div class="bf-card bf-dolar-card"><div class="bf-skeleton" style="height:130px"></div></div>
+        <div class="bf-card bf-dolar-card"><div class="bf-skeleton" style="height:130px"></div></div>
+        <div class="bf-card bf-dolar-card"><div class="bf-skeleton" style="height:130px"></div></div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bf-footer">
+    <div class="container bf-footer-inner">
+      <span><strong>BancaFija</strong> · Información financiera transparente de Argentina</span>
+      <nav class="bf-footer-links" aria-label="Enlaces institucionales">
+        <a href="index.html">Comparador</a>
+        <a href="dolar.html">Dólar Hoy</a>
+        <a href="metodologia.html">Metodología y Legal</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/ticker.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

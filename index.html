@@ -1,331 +1,200 @@
 <!DOCTYPE html>
-<html lang="es" class="dark scroll-smooth">
+<html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="BancaCheck: comparador independiente de bancos de Argentina basado en datos oficiales del BCRA, con cotización del dólar en tiempo real." />
-  <title>BancaCheck — Comparador bancario de Argentina</title>
-  <link rel="icon" type="image/png" href="assets/Logo.png" />
+  <meta name="description" content="BancaFija: comparador institucional de bancos y productos financieros de Argentina con datos oficiales del BCRA y cotización del dólar en tiempo real." />
+  <title>BancaFija — Comparador bancario de Argentina</title>
+  <link rel="icon" type="image/png" href="assets/logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="js/tailwind-config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
-<body class="text-slate-900 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+<body data-page="comparador">
 
   <!-- Header -->
-  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/88 dark:bg-[#0a0d12]/90 border-b border-slate-200/90 dark:border-slate-800/80">
-    <div class="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
-      <button id="btn-home" type="button" class="flex items-center gap-3 text-left group" aria-label="BancaCheck - Volver al inicio">
-        <span class="brand-logo-wrap">
-          <img src="assets/Logo.png" alt="Logo de BancaCheck" class="brand-logo-img" />
-        </span>
-        <div>
-          <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-none">
-            Banca<span class="text-slate-500 dark:text-slate-400 font-semibold">Check</span>
-          </h1>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Comparador bancario · Argentina</p>
+  <header class="bf-header">
+    <div class="container bf-header-inner">
+      <a href="index.html" class="bf-brand" aria-label="BancaFija - Ir al comparador">
+        <img src="assets/logo.png" alt="BancaFija" class="bf-brand-logo" />
+        <div class="bf-brand-text">
+          <span class="bf-brand-name">BancaFija</span>
+          <span class="bf-brand-sub">Comparador bancario · Argentina</span>
         </div>
-      </button>
+      </a>
 
-      <div class="flex items-center gap-2">
-        <span id="badge-fecha" class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-full bg-slate-100 dark:bg-[#11161f] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 text-xs tabular-nums">
-          Cargando...
-        </span>
-        <button id="btn-theme" type="button" title="Cambiar tema claro/oscuro" aria-label="Cambiar a modo claro"
-          class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#11161f] hover:bg-slate-100 dark:hover:bg-slate-800/80 flex items-center justify-center text-sm transition">
-          ☀️
-        </button>
+      <nav class="bf-nav" aria-label="Navegación principal">
+        <a href="index.html" class="bf-nav-link is-active" aria-current="page">Comparador</a>
+        <a href="dolar.html" class="bf-nav-link">Dólar Hoy</a>
+        <a href="metodologia.html" class="bf-nav-link">Metodología</a>
+      </nav>
+
+      <div class="bf-header-meta">
+        <span id="badge-fecha" class="bf-date-badge tabular-nums">Actualizando...</span>
       </div>
     </div>
   </header>
 
-  <!-- Barra horizontal fina y continua: Dólar Hoy -->
-  <div id="dolar-bar" class="dolar-bar w-full" aria-label="Cotizaciones del dólar hoy">
-    <div class="max-w-7xl mx-auto px-4 h-9 flex items-center gap-3">
-      <div class="flex items-center gap-2 shrink-0 pr-2 border-r border-slate-200 dark:border-slate-800">
-        <span id="dolar-dot" class="dolar-live-dot" aria-hidden="true"></span>
-        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 whitespace-nowrap">
-          Dólar Hoy
-        </span>
+  <!-- Barra horizontal fina: Dólar Hoy -->
+  <div id="dolar-bar" class="dolar-bar" aria-label="Cotizaciones del dólar hoy">
+    <div class="container dolar-bar-inner">
+      <div class="dolar-bar-label">
+        <span class="dolar-pulse-dot" aria-hidden="true"></span>
+        <span class="dolar-bar-title">Dólar Hoy</span>
       </div>
 
       <div id="dolar-ticker-viewport" class="dolar-ticker-viewport" title="Pasá el mouse por encima para pausar">
         <div id="dolar-ticker-track" class="dolar-ticker-track">
-          <span class="text-[11px] text-slate-500 dark:text-slate-400 px-2">Cargando cotizaciones...</span>
+          <span class="dolar-ticker-item"><span class="dolar-ticker-vals">Cargando cotizaciones...</span></span>
         </div>
       </div>
 
-      <span id="dolar-bar-error" class="hidden flex-1 text-[11px] text-slate-500 dark:text-slate-400 truncate">
+      <span id="dolar-bar-error" class="dolar-ticker-vals" hidden style="flex:1;font-size:0.75rem;">
         Cotización temporalmente no disponible
       </span>
 
-      <button id="btn-dolar-detalle" type="button"
-        class="shrink-0 px-2.5 py-1 rounded-md text-[11px] font-semibold border border-slate-300/80 dark:border-slate-700 bg-white/80 dark:bg-[#151b26] text-slate-700 dark:text-slate-200 hover:border-slate-400 dark:hover:border-slate-500 transition whitespace-nowrap">
-        Ver detalle
-      </button>
+      <a href="dolar.html" class="dolar-bar-link">Ver detalle</a>
     </div>
   </div>
 
   <!-- Main -->
-  <main class="max-w-7xl w-full mx-auto px-4 py-7 flex-1 space-y-5">
+  <main class="bf-main">
+    <div class="container bf-stack">
 
-    <!-- VISTA 1: Comparador Principal -->
-    <div id="view-explorer" class="space-y-5">
-
-      <!-- Cabecera principal centrada -->
-      <section class="text-center max-w-3xl mx-auto space-y-3 pt-1">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-200/70 dark:bg-slate-800/70 border border-slate-300/60 dark:border-slate-700/70 text-[11px] font-medium text-slate-700 dark:text-slate-300">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400"></span>
-          <span>Datos oficiales BCRA · Comparación directa</span>
+      <!-- Portada centrada -->
+      <section class="bf-hero">
+        <div class="bf-pill">
+          <span class="bf-pill-dot" aria-hidden="true"></span>
+          <span>Régimen de Transparencia BCRA · Datos verificados</span>
         </div>
-        <h2 class="text-2xl sm:text-4xl font-bold tracking-tight leading-tight">
-          Compará bancos con datos claros
-        </h2>
-        <p class="text-sm sm:text-[15px] text-slate-600 dark:text-slate-400 max-w-2xl mx-auto leading-relaxed">
-          Elegí un producto, detectá al instante la mejor tasa o el menor costo y compará hasta 3 opciones lado a lado. Tocá cualquier banco para ver su ficha completa.
+        <h1 class="bf-hero-title">Compará bancos con datos claros</h1>
+        <p class="bf-hero-desc">
+          Analizá tasas, comisiones y condiciones vigentes en entidades de Argentina. Seleccioná hasta 3 productos para compararlos lado a lado o ingresá a cualquier banco para ver toda su oferta.
         </p>
-
-        <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
-          <div class="inline-flex items-center gap-1.5">
-            <button id="view-table" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition">
-              Tabla
-            </button>
-            <button id="view-cards" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition">
-              Tarjetas
-            </button>
-          </div>
-          <span class="hidden sm:inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-            <span class="bc-badge bc-badge--emerald">Mejor tasa</span>
-            <span class="bc-badge bc-badge--steel">Más económico</span>
-          </span>
-        </div>
       </section>
 
-      <!-- Pestañas: flex-wrap centrado para que todas se lean completas sin arrastrar -->
-      <nav id="tabs" aria-label="Categorías bancarias" class="flex flex-wrap justify-center gap-2 pt-1"></nav>
+      <!-- Pestañas de categorías con flex-wrap -->
+      <nav id="tabs" class="bf-tabs" aria-label="Categorías de productos"></nav>
 
-      <!-- Mini Calculadora rápida de Plazo Fijo (visible solo en Plazos fijos) -->
-      <section id="pf-calc" class="bc-card rounded-2xl p-4 hidden">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-          <div class="lg:col-span-3">
-            <h3 class="text-sm font-bold tracking-tight flex items-center gap-2">
-              <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400"></span>
-              Calculadora rápida
-            </h3>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
-              Estimá cuánto ganás con los plazos fijos listados según la TEA.
-            </p>
-          </div>
-
-          <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label for="pf-monto" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                Si pongo ($)
-              </label>
-              <input id="pf-monto" type="number" min="1" step="1000" value="100000" inputmode="numeric"
-                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0a0d12] px-3 py-2 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-400/60" />
-            </div>
-            <div>
-              <label for="pf-dias" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                Plazo (días)
-              </label>
-              <div class="flex items-center gap-1.5">
-                <input id="pf-dias" type="number" min="1" max="730" step="1" value="30" inputmode="numeric"
-                  class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0a0d12] px-3 py-2 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-400/60" />
-                <button type="button" data-pf-days="30" class="pf-day-pill px-2 py-2 rounded-lg text-[11px] font-semibold border transition shrink-0">30d</button>
-                <button type="button" data-pf-days="60" class="pf-day-pill px-2 py-2 rounded-lg text-[11px] font-semibold border transition shrink-0">60d</button>
-                <button type="button" data-pf-days="90" class="pf-day-pill px-2 py-2 rounded-lg text-[11px] font-semibold border transition shrink-0">90d</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="lg:col-span-4 rounded-xl bg-slate-100/80 dark:bg-[#0e131b] border border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div id="pf-res-label" class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
-                Ganancia estimada (mejor tasa)
-              </div>
-              <div id="pf-res-ganancia" class="text-xl font-bold tracking-tight tabular-nums bc-val-positive mt-0.5">—</div>
-              <div id="pf-res-meta" class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5 tabular-nums">—</div>
-            </div>
-            <div class="text-right shrink-0">
-              <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total al vencer</div>
-              <div id="pf-res-total" class="text-sm sm:text-base font-bold tabular-nums mt-0.5">—</div>
+      <!-- Calculadora rápida de Plazo Fijo -->
+      <section id="pf-calc" class="bf-card bf-calc" hidden>
+        <div>
+          <h2 class="bf-calc-title">Calculadora rápida de Plazo Fijo</h2>
+          <p class="bf-calc-sub">Estimá el rendimiento neto proyectado según la TEA informada por cada entidad.</p>
+        </div>
+        <div class="bf-calc-controls">
+          <label class="bf-field">
+            <span class="bf-label">Monto a invertir (ARS)</span>
+            <input id="pf-amount" type="number" min="1000" step="50000" value="1000000" class="bf-input tabular-nums" />
+          </label>
+          <label class="bf-field">
+            <span class="bf-label">Plazo (días)</span>
+            <select id="pf-days" class="bf-select tabular-nums">
+              <option value="30" selected>30 días</option>
+              <option value="60">60 días</option>
+              <option value="90">90 días</option>
+              <option value="180">180 días</option>
+              <option value="365">365 días</option>
+            </select>
+          </label>
+          <div class="bf-field">
+            <span class="bf-label">Mejor ganancia estimada</span>
+            <div class="bf-calc-result-box">
+              <span style="color:var(--text-secondary);font-size:0.75rem;">Tope actual</span>
+              <strong id="pf-best-gain" class="tabular-nums">—</strong>
             </div>
           </div>
         </div>
       </section>
 
       <!-- KPIs -->
-      <section id="kpi-strip" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></section>
-
-      <!-- Filtros -->
-      <section class="bc-card rounded-2xl p-4 grid grid-cols-1 md:grid-cols-12 gap-3">
-        <div class="md:col-span-5">
-          <label for="filtro-buscar" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-            Buscar banco o producto
-          </label>
-          <input id="filtro-buscar" type="search" placeholder="Ej: Galicia, Nación, Santander, Visa, UVA..."
-            class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0a0d12] px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400/60" />
-        </div>
-        <div class="md:col-span-4">
-          <label for="filtro-provincia" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-            Provincia / Territorio
-          </label>
-          <select id="filtro-provincia"
-            class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0a0d12] px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400/60">
-            <option value="TODAS">Todas las provincias / País</option>
-          </select>
-        </div>
-        <div class="md:col-span-3 flex items-end">
-          <button id="btn-limpiar-filtros" type="button"
-            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800/70 transition">
-            Limpiar filtros
-          </button>
-        </div>
+      <section id="kpis" class="bf-kpi-grid" aria-label="Indicadores clave">
+        <div class="bf-card bf-kpi"><div class="bf-skeleton" style="height:64px"></div></div>
+        <div class="bf-card bf-kpi"><div class="bf-skeleton" style="height:64px"></div></div>
+        <div class="bf-card bf-kpi"><div class="bf-skeleton" style="height:64px"></div></div>
+        <div class="bf-card bf-kpi"><div class="bf-skeleton" style="height:64px"></div></div>
       </section>
 
-      <!-- Estado / Avisos -->
-      <div id="estado-box" class="hidden rounded-2xl border p-4 text-sm"></div>
-
-      <!-- Resultados -->
-      <section class="bc-card rounded-2xl overflow-hidden">
-        <div class="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2 bg-slate-50/50 dark:bg-[#151b26]/70">
-          <div class="flex items-center gap-2">
-            <h3 id="titulo-seccion" class="font-bold text-sm">Resultados</h3>
-            <span id="contador-resultados" class="px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-300 tabular-nums">0</span>
-          </div>
-          <span class="text-[11px] text-slate-500 dark:text-slate-400">
-            Tocá un banco para ver su ficha · Elegí hasta 3 con + Comparar
+      <!-- Barra de filtros y selector Tabla / Tarjetas -->
+      <section class="bf-card bf-toolbar" aria-label="Filtros y vista">
+        <div class="bf-search-wrap">
+          <span class="bf-search-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           </span>
+          <input id="filter-search" type="search" class="bf-input bf-search-input" placeholder="Buscar banco, producto o condición..." aria-label="Buscar banco o producto" />
+          <kbd class="bf-kbd" aria-hidden="true">/</kbd>
         </div>
 
-        <div id="wrap-table" class="overflow-x-auto">
-          <table class="min-w-full text-sm text-left">
-            <thead id="tabla-head" class="bg-slate-50 dark:bg-[#0e131b] text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800"></thead>
-            <tbody id="tabla-body" class="divide-y divide-slate-100 dark:divide-slate-800/60"></tbody>
-          </table>
-        </div>
+        <select id="filter-bank" class="bf-select bf-filter-select" aria-label="Filtrar por banco">
+          <option value="">Todos los bancos</option>
+        </select>
 
-        <div id="wrap-cards" class="hidden p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        <select id="filter-extra" class="bf-select bf-filter-select" aria-label="Filtrar por moneda o territorio">
+          <option value="">Todos los territorios</option>
+        </select>
 
-        <div id="wrap-more" class="hidden px-4 py-3 border-t border-slate-100 dark:border-slate-800 text-center">
-          <button id="btn-ver-mas" type="button"
-            class="px-5 py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 text-xs font-semibold hover:opacity-90 transition">
-            Cargar más resultados
-          </button>
-        </div>
-      </section>
-    </div>
+        <div class="bf-toolbar-right">
+          <button id="btn-clear-filters" type="button" class="bf-btn bf-btn-sm" hidden>Limpiar</button>
 
-    <!-- VISTA 2: Ficha interna del Banco -->
-    <div id="view-bank" class="hidden space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-4">
-        <div class="flex items-center gap-4 min-w-0">
-          <div id="bank-avatar" class="bank-avatar bank-avatar--lg"></div>
-          <div class="min-w-0">
-            <button id="btn-back-explorer" type="button" class="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white mb-1 inline-flex items-center gap-1 transition">
-              ← Volver al comparador
-            </button>
-            <h2 id="bank-title" class="text-2xl sm:text-3xl font-bold tracking-tight break-words">Entidad</h2>
+          <div class="bf-view-toggle" role="group" aria-label="Modo de visualización">
+            <button id="view-table" type="button" class="bf-view-btn is-active" aria-pressed="true">Tabla</button>
+            <button id="view-cards" type="button" class="bf-view-btn" aria-pressed="false">Tarjetas</button>
           </div>
         </div>
-        <div class="w-full sm:w-72">
-          <label for="bank-search" class="sr-only">Buscar dentro de los productos de este banco</label>
-          <input id="bank-search" type="search" placeholder="Filtrar productos de este banco..."
-            class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#11161f] px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400/60" />
+      </section>
+
+      <!-- Contenedor principal de resultados -->
+      <section id="results-container" aria-live="polite">
+        <div class="bf-card" style="padding:1.25rem;display:flex;flex-direction:column;gap:0.75rem;">
+          <div class="bf-skeleton" style="height:36px"></div>
+          <div class="bf-skeleton" style="height:44px"></div>
+          <div class="bf-skeleton" style="height:44px"></div>
+          <div class="bf-skeleton" style="height:44px"></div>
+          <div class="bf-skeleton" style="height:44px"></div>
         </div>
-      </div>
+      </section>
 
-      <div id="bank-summary" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
-      <div id="bank-sections" class="space-y-5"></div>
+      <!-- Paginación / Mostrar más -->
+      <div id="pagination-bar" class="bf-pagination" hidden></div>
+
     </div>
-
   </main>
 
-  <!-- Barra flotante de comparación -->
-  <div id="floating-compare" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40">
-    <div class="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 shadow-2xl border border-slate-700/70 dark:border-slate-300">
-      <span class="text-xs sm:text-sm font-semibold whitespace-nowrap tabular-nums">
-        <span id="float-count">0</span>/3 en comparador
-      </span>
-      <button id="btn-abrir-comparar" type="button"
-        class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs font-bold hover:opacity-90 transition whitespace-nowrap">
-        Comparar ahora
-      </button>
-      <button id="btn-vaciar-comparar" type="button" aria-label="Vaciar selección" class="text-xs opacity-70 hover:opacity-100 transition">✕</button>
+  <!-- Barra flotante del comparador -->
+  <div id="compare-bar" class="bf-compare-bar" hidden role="region" aria-label="Comparador seleccionado">
+    <div id="compare-chips" class="bf-compare-chips"></div>
+    <div style="display:flex;align-items:center;gap:0.5rem;flex-shrink:0;">
+      <button id="btn-compare-clear" type="button" class="bf-btn bf-btn-sm">Vaciar</button>
+      <button id="btn-compare-open" type="button" class="bf-btn bf-btn-primary bf-btn-sm">Comparar</button>
     </div>
   </div>
 
-  <!-- Aviso flotante (toast) -->
-  <div id="bc-toast" role="status" aria-live="polite"
-    class="bc-toast is-hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 dark:bg-[#151b26] text-slate-100 border border-slate-700 text-xs font-medium shadow-xl whitespace-nowrap">
-  </div>
-
-  <!-- Modal Detalle Dólar Hoy -->
-  <div id="modal-dolar" role="dialog" aria-modal="true" aria-labelledby="dolar-modal-title"
-    class="hidden fixed inset-0 z-50 bg-[#05070a]/80 backdrop-blur-sm p-4 flex items-center justify-center">
-    <div class="bc-card rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/60 dark:bg-[#151b26]">
-        <div>
-          <h3 id="dolar-modal-title" class="text-base font-bold flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400"></span>
-            Dólar Hoy — Detalle
-          </h3>
-          <p id="dolar-modal-updated" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Fuente: dolarapi.com</p>
-        </div>
-        <button id="close-dolar" type="button" aria-label="Cerrar detalle del dólar"
-          class="w-8 h-8 rounded-lg hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-500 transition">✕</button>
+  <!-- Modal de comparación lado a lado -->
+  <div id="compare-modal" class="bf-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="compare-modal-title">
+    <div class="bf-modal">
+      <div class="bf-modal-header">
+        <h2 id="compare-modal-title" class="bf-modal-title">Comparación lado a lado</h2>
+        <button id="btn-compare-close" type="button" class="bf-btn bf-btn-sm" aria-label="Cerrar comparador">Cerrar (Esc)</button>
       </div>
-      <div id="dolar-modal-body" class="p-4 overflow-x-auto"></div>
-    </div>
-  </div>
-
-  <!-- Modal Comparación -->
-  <div id="modal-comparar" role="dialog" aria-modal="true" aria-labelledby="compare-modal-title"
-    class="hidden fixed inset-0 z-50 bg-[#05070a]/80 backdrop-blur-sm p-4 flex items-center justify-center">
-    <div class="bc-card rounded-2xl shadow-2xl max-w-5xl w-full max-h-[88vh] flex flex-col overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/60 dark:bg-[#151b26]">
-        <div>
-          <h3 id="compare-modal-title" class="text-base font-bold">Comparación frente a frente</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Datos oficiales publicados por el BCRA</p>
-        </div>
-        <button id="close-comparar" type="button" aria-label="Cerrar comparación"
-          class="w-8 h-8 rounded-lg hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-500 transition">✕</button>
-      </div>
-      <div id="compare-content" class="p-5 overflow-auto grid grid-cols-1 md:grid-cols-3 gap-4"></div>
-    </div>
-  </div>
-
-  <!-- Modal Legal -->
-  <div id="modal-legal" role="dialog" aria-modal="true" aria-labelledby="legal-title"
-    class="hidden fixed inset-0 z-50 bg-[#05070a]/80 backdrop-blur-sm p-4 flex items-center justify-center">
-    <div class="bc-card rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/60 dark:bg-[#151b26]">
-        <h3 id="legal-title" class="text-base font-bold">Información</h3>
-        <button id="close-legal" type="button" aria-label="Cerrar ventana"
-          class="w-8 h-8 rounded-lg hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-500 transition">✕</button>
-      </div>
-      <div id="legal-body" class="p-5 text-sm text-slate-600 dark:text-slate-300 space-y-3 leading-relaxed"></div>
+      <div id="compare-modal-body" class="bf-modal-body"></div>
     </div>
   </div>
 
   <!-- Footer -->
-  <footer class="border-t border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#0a0d12] mt-8">
-    <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
-      <div>
-        <strong class="text-slate-800 dark:text-slate-200">BancaCheck</strong> · Fuente: <span id="footer-fuente">BCRA — Régimen de Transparencia</span> · Dólar: <span class="text-slate-600 dark:text-slate-300">dolarapi.com</span>
-      </div>
-      <div class="flex flex-wrap gap-4 font-medium">
-        <button type="button" data-legal="descargo" class="hover:text-slate-900 dark:hover:text-slate-100 transition">Descargo</button>
-        <button type="button" data-legal="privacidad" class="hover:text-slate-900 dark:hover:text-slate-100 transition">Privacidad</button>
-        <button type="button" data-legal="fuente" class="hover:text-slate-900 dark:hover:text-slate-100 transition">Sobre los datos</button>
-      </div>
+  <footer class="bf-footer">
+    <div class="container bf-footer-inner">
+      <span><strong>BancaFija</strong> · Información financiera transparente de Argentina</span>
+      <nav class="bf-footer-links" aria-label="Enlaces institucionales">
+        <a href="index.html">Comparador</a>
+        <a href="dolar.html">Dólar Hoy</a>
+        <a href="metodologia.html">Metodología y Legal</a>
+      </nav>
     </div>
   </footer>
 
+  <script src="js/config.js"></script>
+  <script src="js/ticker.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
