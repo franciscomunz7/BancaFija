@@ -1594,11 +1594,21 @@ html:not(.theme-light) .icon-moon { display: none; }
   text-decoration: underline;
   text-decoration-color: rgba(203, 213, 225, 0.35);
   text-underline-offset: 3px;
-  transition: text-decoration-color 0.15s ease;
+  transition: color 0.15s ease, opacity 0.15s ease, text-decoration-color 0.15s ease;
 }
 
 .bf-footer-ext:hover {
   text-decoration-color: var(--text-primary);
+}
+
+.bf-footer .bf-footer-ext {
+  text-decoration: none;
+  color: var(--text-primary);
+}
+
+.bf-footer .bf-footer-ext:hover {
+  text-decoration: none;
+  color: var(--text-secondary);
 }
 
 .bf-footer-sep {

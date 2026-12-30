@@ -62,21 +62,36 @@
       .replace(/\bPrestamo\b/g, "Préstamo");
   }
 
-  function renderPackageChipsHtml(rawValue) {
-    const { escapeHtml, normalizeText } = BF.utils;
-    if (!rawValue || typeof rawValue !== "string") return "—";
+  function parsePackageItems(rawValue) {
+    const { normalizeText } = BF.utils;
+    if (!rawValue || typeof rawValue !== "string") return [];
+
+    // Protege abreviaturas comunes y números con punto antes de dividir por ". "
+    const protectedText = rawValue
+      .replace(/\b(S\.A\.U\.|S\.A\.|Opc\.|Cta\.|Nro\.|Art\.|Inc\.|Ej\.|Max\.|Min\.|U\$S\.)/gi, (m) =>
+        m.replace(/\./g, "\u0001")
+      )
+      .replace(/(\d)\.(\d)/g, "$1\u0001$2");
+
+    const rawParts = protectedText.split(/[\n;|]+|,\s*|\.\s+|\.(?=[A-ZÁÉÍÓÚÑ])/);
 
     const seen = new Set();
     const items = [];
-    rawValue.split(",").forEach((part) => {
-      const trimmed = part.trim();
-      if (!trimmed) return;
-      const key = normalizeText(trimmed).toLowerCase();
+    rawParts.forEach((part) => {
+      const restored = part.replace(/\u0001/g, ".").replace(/\.+$/g, "").replace(/\s+/g, " ").trim();
+      if (!restored) return;
+      const key = normalizeText(restored).toLowerCase();
       if (seen.has(key)) return;
       seen.add(key);
-      items.push(formatPackageItemLabel(trimmed));
+      items.push(formatPackageItemLabel(restored));
     });
 
+    return items;
+  }
+
+  function renderPackageChipsHtml(rawValue) {
+    const { escapeHtml } = BF.utils;
+    const items = parsePackageItems(rawValue);
     if (!items.length) return "—";
 
     const maxVisible = 3;
@@ -592,17 +607,33 @@
         })
         .join("");
 
-      const getColWidth = (c) => {
-        if (c === "descripcionEntidad") return seccionActiva === "cajas_ahorro" ? "44%" : "22%";
-        if (c === "nombreCompleto") return "21%";
-        if (c === "productosIntegrantes") return "28%";
-        if (BF.utils.isNumericKey(c)) return "11%";
-        return "13%";
+      const actionWidth = 10;
+      const getColWidth = (c, idx) => {
+        if (seccionActiva === "paquetes") {
+          const map = {
+            descripcionEntidad: 20,
+            nombreCompleto: 18,
+            productosIntegrantes: 30,
+            comisionMaximaMantenimiento: 11,
+            segmento: 11
+          };
+          return `${map[c] || 11}%`;
+        }
+        if (seccionActiva === "cajas_ahorro") {
+          if (c === "descripcionEntidad") return "46%";
+          return `${Math.floor((90 - 46) / Math.max(1, cols.length - 1))}%`;
+        }
+        if (cols.length === 5) {
+          const w5 = [22, 22, 13, 13, 20];
+          return `${w5[idx] || 15}%`;
+        }
+        const w6 = [20, 20, 12, 12, 13, 13];
+        return `${w6[idx] || 12}%`;
       };
 
       const colgroup = `<colgroup>
-        ${cols.map((c) => `<col style="width:${getColWidth(c)};" />`).join("")}
-        <col style="width:120px;" />
+        ${cols.map((c, idx) => `<col style="width:${getColWidth(c, idx)};" />`).join("")}
+        <col style="width:${actionWidth}%;" />
       </colgroup>`;
 
       container.innerHTML = `<div class="bf-table-wrap">
@@ -1558,15 +1589,14 @@
         } else {
           if (errorBox) {
             errorBox.textContent =
-              data.message ||
-              "No se pudo enviar la consulta en este momento. Podés escribirnos directamente a francomunz777@gmail.com.";
+              "No pudimos enviar tu consulta en este momento. Por favor, intentá nuevamente en unos minutos.";
             errorBox.hidden = false;
           }
         }
       } catch {
         if (errorBox) {
           errorBox.textContent =
-            "Error de conexión al enviar el formulario. Podés escribirnos directamente a francomunz777@gmail.com.";
+            "No pudimos enviar tu consulta en este momento. Por favor, intentá nuevamente en unos minutos.";
           errorBox.hidden = false;
         }
       } finally {
