@@ -13,6 +13,14 @@
     PAGE_SIZE: 60,
     MAX_COMPARE: 3,
 
+    ACRONYM_TIPS: {
+      TNA: "Tasa Nominal Anual. No incluye intereses compuestos ni gastos.",
+      TEA: "Tasa Efectiva Anual. Refleja la ganancia o costo real al reinvertir mes a mes.",
+      CFT: "Costo Financiero Total. Es lo que realmente pagás sumando tasa, comisiones y gastos.",
+      UVA: "Unidad de Valor Adquisitivo. Su valor se actualiza según la inflación.",
+      MEP: "Dólar Bolsa. Dólar legal que se compra y vende mediante bonos."
+    },
+
     DOLAR_ORDER: [
       { casa: "oficial", label: "Oficial", sub: "Ref. Nación" },
       { casa: "blue", label: "Blue", sub: "Informal" },

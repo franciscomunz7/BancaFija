@@ -1683,3 +1683,60 @@ html.theme-light .bf-skeleton {
   color: var(--text-secondary);
   text-align: center;
 }
+
+/* ==========================================================================
+   Tooltips discretos para siglas bancarias (TNA, TEA, CFT, UVA, MEP)
+   ========================================================================== */
+.bf-info-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  margin-left: 4px;
+  padding: 0;
+  border-radius: 9999px;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: lowercase;
+  vertical-align: middle;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.bf-info-btn:hover,
+.bf-info-btn:focus-visible,
+.bf-info-btn.is-open {
+  color: var(--text-primary);
+  border-color: var(--text-primary);
+  background-color: var(--accent-soft);
+}
+
+.bf-tooltip {
+  position: fixed;
+  z-index: 80;
+  max-width: min(340px, calc(100vw - 24px));
+  padding: 0.5rem 0.72rem;
+  border-radius: var(--radius-sm);
+  background-color: #181C24;
+  color: #F4F4F5;
+  border: 1px solid rgba(203, 213, 225, 0.28);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+  font-size: 0.74rem;
+  font-weight: 400;
+  line-height: 1.4;
+  text-transform: none;
+  letter-spacing: normal;
+  pointer-events: none;
+}
+
+html.theme-light .bf-tooltip {
+  background-color: #0F172A;
+  color: #F8FAFC;
+  border-color: rgba(15, 23, 42, 0.25);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
+}

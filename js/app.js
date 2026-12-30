@@ -26,6 +26,12 @@
     return rowIdMap.get(row);
   }
 
+  function withAcronymInfo(escapedHtml) {
+    return String(escapedHtml).replace(/\b(TNA|TEA|CFT|UVA|MEP)\b/g, (acr) => {
+      return `${acr}<span role="button" tabindex="0" class="bf-info-btn" data-tip="${acr}" aria-label="Qué es ${acr}">i</span>`;
+    });
+  }
+
   // =========================================================================
   // Iconos SVG minimalistas para chips de Paquetes
   // =========================================================================
@@ -431,7 +437,7 @@
       const count = dataGlobal?.datos?.[s.id]?.length ?? 0;
       const active = s.id === seccionActiva;
       return `<button type="button" class="bf-tab ${active ? "is-active" : ""}" data-section="${s.id}" aria-pressed="${active}">
-        <span>${BF.utils.escapeHtml(s.label)}</span>
+        <span>${withAcronymInfo(BF.utils.escapeHtml(s.label))}</span>
         <span class="bf-tab-count tabular-nums">${count.toLocaleString("es-AR")}</span>
       </button>`;
     }).join("");
@@ -572,7 +578,7 @@
                 : " ▼"
               : "";
             const numCls = BF.utils.isNumericKey(c) ? "is-num" : "";
-            return `<th class="${numCls}" data-sort="${c}">${BF.utils.escapeHtml(BF.utils.fmtKey(c, pfDias))}${arrow}</th>`;
+            return `<th class="${numCls}" data-sort="${c}">${withAcronymInfo(BF.utils.escapeHtml(BF.utils.fmtKey(c, pfDias)))}${arrow}</th>`;
           })
           .join("")}
         <th class="is-num">Comparar</th>
@@ -1126,8 +1132,8 @@
           <thead>
             <tr>
               <th>Banco</th>
-              <th class="is-num">TNA est.</th>
-              <th class="is-num">TEA</th>
+              <th class="is-num">${withAcronymInfo("TNA est.")}</th>
+              <th class="is-num">${withAcronymInfo("TEA")}</th>
               <th class="is-num">Ganancia (${pfDias}d)</th>
               <th class="is-num">Total al vencimiento</th>
             </tr>
@@ -1374,7 +1380,7 @@
           return `<article class="bf-card bf-dolar-card">
             <div class="bf-dolar-head">
               <div>
-                <h2 style="margin:0;font-size:1.05rem;font-weight:700;">Dólar ${BF.utils.escapeHtml(item.label)}</h2>
+                <h2 style="margin:0;font-size:1.05rem;font-weight:700;">Dólar ${withAcronymInfo(BF.utils.escapeHtml(item.label))}</h2>
                 <span style="font-size:0.74rem;color:var(--text-muted);">${BF.utils.escapeHtml(item.sub)}</span>
               </div>
               ${
@@ -1477,7 +1483,7 @@
       .map(({ sec, rows }) => {
         const cols = getCols(rows, sec.id).filter((c) => c !== "descripcionEntidad" && c !== "__pf_est");
         const thead = `<tr>${cols
-          .map((c) => `<th class="${isNumericKey(c) ? "is-num" : ""}">${escapeHtml(fmtKey(c))}</th>`)
+          .map((c) => `<th class="${isNumericKey(c) ? "is-num" : ""}">${withAcronymInfo(escapeHtml(fmtKey(c)))}</th>`)
           .join("")}</tr>`;
         const tbody = rows
           .map(
@@ -1631,9 +1637,111 @@
     }
   }
 
+  function initTooltips() {
+    const tips = BF.CONFIG.ACRONYM_TIPS || {};
+    let tipEl = document.getElementById("bf-tooltip");
+    if (!tipEl) {
+      tipEl = document.createElement("div");
+      tipEl.id = "bf-tooltip";
+      tipEl.className = "bf-tooltip";
+      tipEl.setAttribute("role", "tooltip");
+      tipEl.hidden = true;
+      document.body.appendChild(tipEl);
+    }
+
+    let activeBtn = null;
+    let openedByClick = false;
+
+    const positionTip = (btn) => {
+      const rect = btn.getBoundingClientRect();
+      tipEl.hidden = false;
+      const tipRect = tipEl.getBoundingClientRect();
+      const left = Math.max(12, Math.min(rect.left + rect.width / 2 - tipRect.width / 2, window.innerWidth - tipRect.width - 12));
+      let top = rect.top - tipRect.height - 8;
+      if (top < 12) {
+        top = rect.bottom + 8;
+      }
+      tipEl.style.left = `${Math.round(left)}px`;
+      tipEl.style.top = `${Math.round(top)}px`;
+    };
+
+    const showTip = (btn, fromClick = false) => {
+      const key = btn.getAttribute("data-tip");
+      const text = tips[key];
+      if (!text) return;
+      if (activeBtn && activeBtn !== btn) activeBtn.classList.remove("is-open");
+      activeBtn = btn;
+      openedByClick = fromClick;
+      btn.classList.add("is-open");
+      tipEl.textContent = text;
+      positionTip(btn);
+    };
+
+    const hideTip = () => {
+      if (activeBtn) activeBtn.classList.remove("is-open");
+      activeBtn = null;
+      openedByClick = false;
+      tipEl.hidden = true;
+    };
+
+    document.addEventListener("mouseover", (e) => {
+      const btn = e.target.closest(".bf-info-btn[data-tip]");
+      if (btn) showTip(btn, false);
+    });
+
+    document.addEventListener("mouseout", (e) => {
+      const btn = e.target.closest(".bf-info-btn[data-tip]");
+      if (btn && !btn.contains(e.relatedTarget) && !openedByClick) hideTip();
+    });
+
+    document.addEventListener("focusin", (e) => {
+      const btn = e.target.closest(".bf-info-btn[data-tip]");
+      if (btn) showTip(btn, false);
+    });
+
+    document.addEventListener("focusout", (e) => {
+      const btn = e.target.closest(".bf-info-btn[data-tip]");
+      if (btn && !openedByClick) hideTip();
+    });
+
+    document.addEventListener(
+      "click",
+      (e) => {
+        const btn = e.target.closest(".bf-info-btn[data-tip]");
+        if (btn) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (activeBtn === btn && openedByClick && !tipEl.hidden) {
+            hideTip();
+          } else {
+            showTip(btn, true);
+          }
+          return;
+        }
+        if (activeBtn) hideTip();
+      },
+      true
+    );
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && activeBtn) hideTip();
+    });
+
+    window.addEventListener("scroll", hideTip, { passive: true });
+    window.addEventListener("resize", hideTip, { passive: true });
+  }
+
+  function registerServiceWorker() {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+  }
+
   async function init() {
     const page = document.body?.dataset?.page || "comparador";
     initTheme();
+    initTooltips();
+    registerServiceWorker();
     BF.initTicker();
 
     const ok = await loadBcraData();
