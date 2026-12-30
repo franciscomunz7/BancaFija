@@ -1309,8 +1309,10 @@
 
     const cheapestByBank = new Map();
     paquetes.forEach((r) => {
-      const fee = parseNum(r.comisionMaximaMantenimiento);
-      if (fee === null || fee < 0) return;
+      const rawFee = r?.comisionMaximaMantenimiento;
+      if (rawFee === null || rawFee === undefined || rawFee === "") return;
+      const fee = parseNum(rawFee);
+      if (fee === null || !Number.isFinite(fee) || fee < 0) return;
       const bank = getEntityTitle(r);
       const prev = cheapestByBank.get(bank);
       if (!prev || fee < prev.fee) {
@@ -1322,9 +1324,11 @@
       }
     });
 
-    const topCheapest = [...cheapestByBank.values()]
-      .sort((a, b) => a.fee - b.fee || a.bank.localeCompare(b.bank, "es"))
-      .slice(0, 3);
+    const allCheapest = [...cheapestByBank.values()].sort(
+      (a, b) => a.fee - b.fee || a.bank.localeCompare(b.bank, "es")
+    );
+    const totalZeroBanks = allCheapest.filter((x) => x.fee === 0).length;
+    const topCheapest = allCheapest.slice(0, 3);
 
     function renderSavings() {
       let currentFee = Number(feeInput.value);
@@ -1335,7 +1339,7 @@
       annualEl.textContent = fmtArs(currentFee * 12, 0);
 
       if (!topCheapest.length) {
-        resultsEl.innerHTML = `<div class="bf-card bf-empty" style="grid-column:1/-1;">No hay datos suficientes de paquetes para calcular el ahorro.</div>`;
+        resultsEl.innerHTML = `<div class="bf-card bf-empty" style="grid-column:1/-1;">No hay datos suficientes de paquetes con costo numérico informado para calcular el ahorro.</div>`;
         return;
       }
 
@@ -1344,7 +1348,7 @@
         return;
       }
 
-      resultsEl.innerHTML = topCheapest
+      const cardsHtml = topCheapest
         .map((item) => {
           const monthlySave = Math.max(0, currentFee - item.fee);
           const annualSave = monthlySave * 12;
@@ -1370,6 +1374,13 @@
           </article>`;
         })
         .join("");
+
+      const tieNoteHtml =
+        totalZeroBanks > 1
+          ? `<p class="bf-savings-note" style="grid-column:1/-1;">Hay ${totalZeroBanks} entidades con cuentas o paquetes básicos sin cargo ($0 de mantenimiento); se muestran hasta 3 opciones.</p>`
+          : "";
+
+      resultsEl.innerHTML = cardsHtml + tieNoteHtml;
 
       BF.utils.hydrateBankAvatars(resultsEl);
     }
