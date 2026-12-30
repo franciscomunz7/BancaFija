@@ -18,7 +18,8 @@
       TEA: "Tasa Efectiva Anual. Refleja la ganancia o costo real al reinvertir mes a mes.",
       CFT: "Costo Financiero Total. Es lo que realmente pagás sumando tasa, comisiones y gastos.",
       UVA: "Unidad de Valor Adquisitivo. Su valor se actualiza según la inflación.",
-      MEP: "Dólar Bolsa. Dólar legal que se compra y vende mediante bonos."
+      MEP: "Dólar Bolsa. Dólar legal que se compra y vende mediante bonos.",
+      TASA_REAL: "Compara la tasa efectiva mensual actual contra el último dato de inflación publicado (no garantiza inflación futura)."
     },
 
     DOLAR_ORDER: [
@@ -71,6 +72,7 @@
       beneficiarios: "Quién accede",
       productosIntegrantes: "Incluye",
       procesoSimplificadoDebidaDiligencia: "Alta digital",
+      extraccionCajeros: "Extracción cajeros (otra red/entidad)",
       territorioValidez: "Territorio",
       fechaInformacion: "Actualizado",
       __pf_est: "Ganancia est."
@@ -80,6 +82,7 @@
       cajas_ahorro: [
         "descripcionEntidad",
         "procesoSimplificadoDebidaDiligencia",
+        "extraccionCajeros",
         "fechaInformacion"
       ],
       paquetes: [
@@ -679,6 +682,7 @@
     if (!lista || !lista.length) return [];
     const available = new Set(getVisibleKeys(lista[0], false));
     if (sectionId === "plazos_fijos") available.add("__pf_est");
+    if (sectionId === "cajas_ahorro") available.add("extraccionCajeros");
     if (sectionId === "paquetes") available.delete("territorioValidez");
 
     const preferred = BF.CONFIG.SECTION_PRIORITY_COLS[sectionId] || [];

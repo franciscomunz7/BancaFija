@@ -72,6 +72,11 @@
     </div>
   </div>
 
+  <!-- Barra compacta de indicadores macro -->
+  <div id="macro-bar" class="macro-bar" hidden aria-label="Indicadores macroeconómicos">
+    <div id="macro-bar-inner" class="container macro-bar-inner"></div>
+  </div>
+
   <!-- Main -->
   <main class="bf-main">
     <div class="container bf-stack">
@@ -143,6 +148,52 @@
           <div class="bf-calc-stat">
             <span class="bf-calc-stat-k">Total al vencimiento</span>
             <strong id="pf-res-total" class="bf-calc-stat-v tabular-nums">—</strong>
+          </div>
+        </div>
+        <div id="pf-real-row" style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;" hidden></div>
+      </section>
+
+      <!-- Simulador UVA -->
+      <section id="uva-calc" class="bf-card bf-calc" aria-label="Simulador UVA">
+        <div class="bf-calc-header">
+          <div>
+            <h2 class="bf-calc-title">Simulador UVA<span role="button" tabindex="0" class="bf-info-btn" data-tip="UVA" aria-label="Qué es UVA">i</span></h2>
+            <p class="bf-calc-sub">Convertí pesos a UVAs usando la cotización oficial del BCRA (editable para simular escenarios).</p>
+          </div>
+        </div>
+
+        <div class="bf-calc-grid">
+          <label class="bf-field">
+            <span class="bf-label">Valor UVA (ARS)</span>
+            <input id="uva-valor" type="number" min="1" step="0.01" value="2262.32" class="bf-input tabular-nums" />
+          </label>
+
+          <label class="bf-field">
+            <span class="bf-label">Monto a convertir</span>
+            <input id="uva-amount" type="number" min="0" step="10000" value="1000000" class="bf-input tabular-nums" />
+          </label>
+
+          <label class="bf-field">
+            <span class="bf-label">Conversión</span>
+            <select id="uva-direction" class="bf-select">
+              <option value="ars-to-uva" selected>Pesos (ARS) → UVAs</option>
+              <option value="uva-to-ars">UVAs → Pesos (ARS)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="bf-calc-summary" aria-live="polite">
+          <div class="bf-calc-stat">
+            <span class="bf-calc-stat-k">Equivalente</span>
+            <strong id="uva-result" class="bf-calc-stat-v tabular-nums">—</strong>
+          </div>
+          <div class="bf-calc-stat">
+            <span class="bf-calc-stat-k">Fecha UVA BCRA</span>
+            <strong id="uva-fecha" class="bf-calc-stat-v tabular-nums">—</strong>
+          </div>
+          <div class="bf-calc-stat">
+            <span class="bf-calc-stat-k">Proyección 30d (ref. IPC)</span>
+            <strong id="uva-ipc-proj" class="bf-calc-stat-v tabular-nums">—</strong>
           </div>
         </div>
       </section>

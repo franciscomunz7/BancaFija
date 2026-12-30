@@ -529,6 +529,32 @@
       .join("");
   }
 
+  function calcRealMonthlyRate(teaPct) {
+    const ipc = BF.utils.parseNum(dataGlobal?.indicadores_macro?.ipc_mensual?.valor);
+    if (!Number.isFinite(teaPct) || teaPct <= 0 || ipc === null) return null;
+    const tem = (Math.pow(1 + teaPct / 100, 1 / 12) - 1) * 100;
+    const real = ((1 + tem / 100) / (1 + ipc / 100) - 1) * 100;
+    const rem12 = BF.utils.parseNum(dataGlobal?.indicadores_macro?.rem_12m?.valor);
+    const remMensual = rem12 !== null ? (Math.pow(1 + rem12 / 100, 1 / 12) - 1) * 100 : null;
+    const realVsRem = remMensual !== null ? ((1 + tem / 100) / (1 + remMensual / 100) - 1) * 100 : null;
+    return { tem, ipc, real, remMensual, realVsRem };
+  }
+
+  function renderRealRateBadgeHtml(teaPct) {
+    const info = calcRealMonthlyRate(teaPct);
+    if (!info) return "";
+    const absStr = Math.abs(info.real).toLocaleString("es-AR", {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1
+    });
+    const cls = info.real >= 0 ? "bf-badge--real-pos" : "bf-badge--real-neg";
+    const text =
+      info.real >= 0
+        ? `Rinde +${absStr}% real mensual vs. último IPC`
+        : `Pierde -${absStr}% real mensual vs. último IPC`;
+    return `<span class="bf-badge ${cls}">${text}<span role="button" tabindex="0" class="bf-info-btn" data-tip="TASA_REAL" aria-label="Qué es tasa real">i</span></span>`;
+  }
+
   function renderCellContent(row, col) {
     const { fmtVal, calcPlazoFijoYield, parseNum, fmtArs, getEntityTitle } = BF.utils;
     if (col === "descripcionEntidad") {
@@ -536,6 +562,10 @@
     }
     if (col === "productosIntegrantes") {
       return renderPackageChipsHtml(row[col]);
+    }
+    if (col === "extraccionCajeros") {
+      const val = parseNum(row[col]);
+      return val !== null ? fmtArs(val, 0) : `<span style="color:var(--text-muted);">No informado en BCRA</span>`;
     }
     if (col === "__pf_est") {
       const tea = parseNum(row.tasaEfectivaAnualMinima);
@@ -597,6 +627,10 @@
               let content = renderCellContent(row, c);
               if (c === "nombreCompleto" || (c === "descripcionEntidad" && !cols.includes("nombreCompleto"))) {
                 content += renderBadgesHtml(badges);
+                if (seccionActiva === "plazos_fijos") {
+                  const realBadge = renderRealRateBadgeHtml(BF.utils.parseNum(row.tasaEfectivaAnualMinima));
+                  if (realBadge) content += `<div class="bf-badge-row">${realBadge}</div>`;
+                }
               }
               return `<td class="${numCls}">${content}</td>`;
             })
@@ -1181,11 +1215,13 @@
         }
       });
 
+      const realRowEl = document.getElementById("pf-real-row");
       if (!bestRow || bestTea <= 0) {
         if (resBankEl) resBankEl.textContent = "Sin datos";
         if (resRateEl) resRateEl.textContent = "—";
         if (gainEl) gainEl.textContent = "—";
         if (totalEl) totalEl.textContent = "—";
+        if (realRowEl) realRowEl.hidden = true;
       } else {
         const bankLabel = getEntityTitle(bestRow);
         const tna = teaToTna(bestTea);
@@ -1201,6 +1237,21 @@
         }
         if (gainEl) gainEl.textContent = res ? `+${fmtArs(res.ganancia, 0)}` : "—";
         if (totalEl) totalEl.textContent = res ? fmtArs(res.total, 0) : "—";
+
+        if (realRowEl) {
+          const realBadge = renderRealRateBadgeHtml(bestTea);
+          const info = calcRealMonthlyRate(bestTea);
+          if (realBadge && info) {
+            const remTxt =
+              info.realVsRem !== null
+                ? `<span style="font-size:0.74rem;color:var(--text-secondary);">Ref. REM mensualizado (${info.remMensual.toFixed(2)}%): ${info.realVsRem >= 0 ? "+" : ""}${info.realVsRem.toFixed(1)}% real/mes</span>`
+                : "";
+            realRowEl.innerHTML = `${realBadge}${remTxt}`;
+            realRowEl.hidden = false;
+          } else {
+            realRowEl.hidden = true;
+          }
+        }
       }
 
       if (rankingEl) {
@@ -1235,9 +1286,12 @@
                 .map((item, idx) => {
                   const tna = teaToTna(item.tea);
                   const res = calcPlazoFijoYield(pfMonto, pfDias, item.tea);
-                  const badge = idx === 0 ? `<div class="bf-badge-row"><span class="bf-badge bf-badge--best">Mejor opción</span></div>` : "";
+                  const topBadge = idx === 0 ? `<span class="bf-badge bf-badge--best">Mejor opción</span>` : "";
+                  const realBadge = renderRealRateBadgeHtml(item.tea);
+                  const badgesRow =
+                    topBadge || realBadge ? `<div class="bf-badge-row">${topBadge}${realBadge}</div>` : "";
                   return `<tr>
-                    <td>${bankLinkHtml(item.name, "sm")}${badge}</td>
+                    <td>${bankLinkHtml(item.name, "sm")}${badgesRow}</td>
                     <td class="is-num tabular-nums">${tna !== null ? `${tna.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%` : "—"}</td>
                     <td class="is-num tabular-nums">${item.tea.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%</td>
                     <td class="is-num tabular-nums"><strong>${res ? `+${fmtArs(res.ganancia, 0)}` : "—"}</strong></td>
@@ -1295,7 +1349,67 @@
     });
 
     renderCalc();
+    initUvaSimulator();
     initSavingsSimulator();
+  }
+
+  function initUvaSimulator() {
+    const uvaValInp = document.getElementById("uva-valor");
+    const amountInp = document.getElementById("uva-amount");
+    const dirSel = document.getElementById("uva-direction");
+    const resEl = document.getElementById("uva-result");
+    const fechaEl = document.getElementById("uva-fecha");
+    const projEl = document.getElementById("uva-ipc-proj");
+    if (!uvaValInp || !amountInp || !dirSel || !resEl) return;
+
+    const uvaMacro = dataGlobal?.indicadores_macro?.uva;
+    const ipcMacro = BF.utils.parseNum(dataGlobal?.indicadores_macro?.ipc_mensual?.valor);
+
+    if (uvaMacro && BF.utils.parseNum(uvaMacro.valor) > 0) {
+      uvaValInp.value = String(uvaMacro.valor);
+    }
+    if (fechaEl) {
+      fechaEl.textContent = uvaMacro?.fecha ? BF.utils.fmtDate(uvaMacro.fecha) : "—";
+    }
+
+    function updateUva() {
+      const uvaVal = Number(uvaValInp.value);
+      const amt = Number(amountInp.value);
+      if (!Number.isFinite(uvaVal) || uvaVal <= 0 || !Number.isFinite(amt) || amt < 0) {
+        resEl.textContent = "—";
+        if (projEl) projEl.textContent = "—";
+        return;
+      }
+
+      if (dirSel.value === "ars-to-uva") {
+        const uvas = amt / uvaVal;
+        resEl.textContent = `${uvas.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} UVAs`;
+        if (projEl) {
+          if (ipcMacro !== null) {
+            const projArs = amt * (1 + ipcMacro / 100);
+            projEl.textContent = `${BF.utils.fmtArs(projArs, 0)} (+${ipcMacro.toLocaleString("es-AR", { maximumFractionDigits: 2 })}%)`;
+          } else {
+            projEl.textContent = "—";
+          }
+        }
+      } else {
+        const ars = amt * uvaVal;
+        resEl.textContent = BF.utils.fmtArs(ars, 2);
+        if (projEl) {
+          if (ipcMacro !== null) {
+            const projArs = ars * (1 + ipcMacro / 100);
+            projEl.textContent = `${BF.utils.fmtArs(projArs, 0)} (+${ipcMacro.toLocaleString("es-AR", { maximumFractionDigits: 2 })}%)`;
+          } else {
+            projEl.textContent = "—";
+          }
+        }
+      }
+    }
+
+    uvaValInp.addEventListener("input", updateUva);
+    amountInp.addEventListener("input", updateUva);
+    dirSel.addEventListener("change", updateUva);
+    updateUva();
   }
 
   function initSavingsSimulator() {
@@ -1641,6 +1755,58 @@
     }
 
     const oficialVenta = Number(items.find((i) => i.casa === "oficial")?.raw?.venta || 0);
+    const mepVenta = Number(items.find((i) => i.casa === "bolsa")?.raw?.venta || 0);
+    const blueVenta = Number(items.find((i) => i.casa === "blue")?.raw?.venta || 0);
+    const tarjetaVenta = Number(items.find((i) => i.casa === "tarjeta")?.raw?.venta || 0);
+
+    const analysisPanel = document.getElementById("dolar-analysis-panel");
+    const analysisStats = document.getElementById("dolar-analysis-stats");
+    const tarjetaCallout = document.getElementById("dolar-tarjeta-callout");
+
+    if (analysisPanel && analysisStats && tarjetaCallout) {
+      const brechaMep =
+        oficialVenta > 0 && mepVenta > 0 ? ((mepVenta - oficialVenta) / oficialVenta) * 100 : null;
+      const brechaBlue =
+        oficialVenta > 0 && blueVenta > 0 ? ((blueVenta - oficialVenta) / oficialVenta) * 100 : null;
+      const diffTarjetaMepPct =
+        mepVenta > 0 && tarjetaVenta > 0 ? ((tarjetaVenta - mepVenta) / mepVenta) * 100 : null;
+      const diffTarjetaMep100 =
+        mepVenta > 0 && tarjetaVenta > 0 ? (tarjetaVenta - mepVenta) * 100 : null;
+
+      analysisStats.innerHTML = `
+        <div class="bf-calc-stat">
+          <span class="bf-calc-stat-k">Brecha Oficial vs. MEP</span>
+          <strong class="bf-calc-stat-v tabular-nums">${brechaMep !== null ? `${brechaMep >= 0 ? "+" : ""}${brechaMep.toFixed(1)}%` : "Sin dato momentáneo"}</strong>
+        </div>
+        <div class="bf-calc-stat">
+          <span class="bf-calc-stat-k">Brecha Oficial vs. Blue</span>
+          <strong class="bf-calc-stat-v tabular-nums">${brechaBlue !== null ? `${brechaBlue >= 0 ? "+" : ""}${brechaBlue.toFixed(1)}%` : "Sin dato momentáneo"}</strong>
+        </div>
+        <div class="bf-calc-stat">
+          <span class="bf-calc-stat-k">Dólar Tarjeta vs. MEP</span>
+          <strong class="bf-calc-stat-v tabular-nums">${diffTarjetaMepPct !== null ? `${diffTarjetaMepPct >= 0 ? "+" : ""}${diffTarjetaMepPct.toFixed(1)}%` : "Sin dato momentáneo"}</strong>
+        </div>
+        <div class="bf-calc-stat">
+          <span class="bf-calc-stat-k">Diferencia por USD 1</span>
+          <strong class="bf-calc-stat-v tabular-nums">${mepVenta > 0 && tarjetaVenta > 0 ? BF.utils.fmtArs(Math.abs(tarjetaVenta - mepVenta), 2) : "Sin dato momentáneo"}</strong>
+        </div>
+      `;
+
+      if (diffTarjetaMep100 !== null) {
+        if (diffTarjetaMep100 > 0) {
+          tarjetaCallout.innerHTML = `Hoy pagando tus consumos en dólares con <strong>Dólar MEP</strong> ahorrás <strong class="tabular-nums">${BF.utils.fmtArs(diffTarjetaMep100, 0)}</strong> cada <strong>USD 100</strong> frente al Dólar Tarjeta (${diffTarjetaMepPct.toFixed(1)}% menos).`;
+        } else if (diffTarjetaMep100 < 0) {
+          tarjetaCallout.innerHTML = `Hoy el <strong>Dólar Tarjeta</strong> resulta <strong class="tabular-nums">${BF.utils.fmtArs(Math.abs(diffTarjetaMep100), 0)}</strong> más económico cada <strong>USD 100</strong> que el Dólar MEP.`;
+        } else {
+          tarjetaCallout.textContent = "Hoy el Dólar Tarjeta y el Dólar MEP cotizan prácticamente a la par.";
+        }
+      } else {
+        tarjetaCallout.textContent = "Comparativa Tarjeta vs. MEP: Sin dato momentáneo.";
+      }
+
+      analysisPanel.hidden = false;
+    }
+
     let arsToUsd = true;
 
     if (convType) {
@@ -1811,8 +1977,15 @@
             (r) =>
               `<tr>${cols
                 .map((c) => {
-                  const valHtml =
-                    c === "productosIntegrantes" ? renderPackageChipsHtml(r[c]) : fmtVal(r[c], c);
+                  let valHtml = "";
+                  if (c === "productosIntegrantes") {
+                    valHtml = renderPackageChipsHtml(r[c]);
+                  } else if (c === "extraccionCajeros") {
+                    const num = BF.utils.parseNum(r[c]);
+                    valHtml = num !== null ? BF.utils.fmtArs(num, 0) : `<span style="color:var(--text-muted);">No informado en BCRA</span>`;
+                  } else {
+                    valHtml = fmtVal(r[c], c);
+                  }
                   return `<td class="${isNumericKey(c) ? "is-num tabular-nums" : ""}">${valHtml}</td>`;
                 })
                 .join("")}</tr>`
@@ -1938,6 +2111,74 @@
   // =========================================================================
   // Bootstrap global
   // =========================================================================
+  function renderMacroBar() {
+    const bar = document.getElementById("macro-bar");
+    const inner = document.getElementById("macro-bar-inner");
+    const macro = dataGlobal?.indicadores_macro;
+    if (!bar || !inner || !macro || typeof macro !== "object") return;
+
+    const { parseNum, fmtDolarPrice } = BF.utils;
+    const fmtShortDate = (iso) => {
+      const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+      return m ? `${m[3]}/${m[2]}` : "";
+    };
+    const fmtPct = (v) =>
+      `${v.toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 2 })}%`;
+
+    const chips = [];
+
+    const uvaVal = parseNum(macro.uva?.valor);
+    if (uvaVal !== null) {
+      const d = fmtShortDate(macro.uva?.fecha);
+      chips.push(
+        `<span class="macro-chip"><span class="macro-chip-k">UVA<span role="button" tabindex="0" class="bf-info-btn" data-tip="UVA" aria-label="Qué es UVA">i</span></span><span class="macro-chip-v tabular-nums">${fmtDolarPrice(uvaVal)}</span>${d ? `<span class="macro-chip-d tabular-nums">(${d})</span>` : ""}</span>`
+      );
+    }
+
+    const tamarTna = parseNum(macro.tamar_tna?.valor);
+    const tamarTea = parseNum(macro.tamar_tea?.valor);
+    if (tamarTna !== null) {
+      const d = fmtShortDate(macro.tamar_tna?.fecha);
+      const teaPart = tamarTea !== null ? ` / ${fmtPct(tamarTea)} TEA` : "";
+      chips.push(
+        `<span class="macro-chip"><span class="macro-chip-k">TAMAR</span><span class="macro-chip-v tabular-nums">${fmtPct(tamarTna)} TNA${teaPart}</span>${d ? `<span class="macro-chip-d tabular-nums">(${d})</span>` : ""}</span>`
+      );
+    }
+
+    const ipcM = parseNum(macro.ipc_mensual?.valor);
+    const ipcIa = parseNum(macro.ipc_interanual?.valor);
+    if (ipcM !== null || ipcIa !== null) {
+      const d = fmtShortDate(macro.ipc_mensual?.fecha || macro.ipc_interanual?.fecha);
+      const parts = [];
+      if (ipcM !== null) parts.push(`${fmtPct(ipcM)} mens.`);
+      if (ipcIa !== null) parts.push(`${fmtPct(ipcIa)} i.a.`);
+      chips.push(
+        `<span class="macro-chip"><span class="macro-chip-k">IPC</span><span class="macro-chip-v tabular-nums">${parts.join(" · ")}</span>${d ? `<span class="macro-chip-d tabular-nums">(${d})</span>` : ""}</span>`
+      );
+    }
+
+    const rem = parseNum(macro.rem_12m?.valor);
+    if (rem !== null) {
+      const d = fmtShortDate(macro.rem_12m?.fecha);
+      chips.push(
+        `<span class="macro-chip"><span class="macro-chip-k">REM 12m</span><span class="macro-chip-v tabular-nums">${fmtPct(rem)}</span>${d ? `<span class="macro-chip-d tabular-nums">(${d})</span>` : ""}</span>`
+      );
+    }
+
+    const rp = parseNum(macro.riesgo_pais?.valor);
+    if (rp !== null) {
+      const d = fmtShortDate(macro.riesgo_pais?.fecha);
+      chips.push(
+        `<span class="macro-chip"><span class="macro-chip-k">Riesgo País</span><span class="macro-chip-v tabular-nums">${Math.round(rp).toLocaleString("es-AR")} pb</span>${d ? `<span class="macro-chip-d tabular-nums">(${d})</span>` : ""}</span>`
+      );
+    }
+
+    if (chips.length) {
+      inner.innerHTML = chips.join("");
+      bar.hidden = false;
+    }
+  }
+
   async function loadBcraData() {
     const badgeFecha = document.getElementById("badge-fecha");
     const footerFecha = document.getElementById("footer-fecha");
@@ -1970,6 +2211,7 @@
           ? `Datos BCRA actualizados: ${fecha}`
           : "Datos oficiales BCRA (Régimen de Transparencia)";
       }
+      renderMacroBar();
       return true;
     } catch {
       if (badgeFecha) badgeFecha.textContent = "—";

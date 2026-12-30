@@ -76,17 +76,89 @@ def collect_territories(all_sections):
     return sorted(territories)
 
 
+ENDPOINT_MONETARIAS_V4 = "https://api.bcra.gob.ar/estadisticas/v4.0/Monetarias"
+ENDPOINT_RIESGO_PAIS = "https://api.argentinadatos.com/v1/finanzas/indices/riesgo-pais/ultimo"
+
+MACRO_VARS_V4 = {
+    "uva": 31,
+    "ipc_mensual": 27,
+    "ipc_interanual": 28,
+    "rem_12m": 29,
+    "tamar_tna": 44,
+    "tamar_tea": 45,
+}
+
+
+def load_previous_macro(out_path: str) -> dict:
+    try:
+        if os.path.exists(out_path):
+            with open(out_path, "r", encoding="utf-8") as f:
+                prev = json.load(f)
+            if isinstance(prev, dict) and isinstance(prev.get("indicadores_macro"), dict):
+                return prev["indicadores_macro"]
+    except Exception:
+        pass
+    return {}
+
+
+def fetch_macro_indicators(prev_macro: dict) -> dict:
+    macro = dict(prev_macro) if isinstance(prev_macro, dict) else {}
+
+    # 1. BCRA Estadísticas Monetarias v4.0
+    try:
+        payload = fetch_json(ENDPOINT_MONETARIAS_V4)
+        rows = extract_records(payload)
+        by_id = {
+            item.get("idVariable"): item
+            for item in rows
+            if isinstance(item, dict) and item.get("idVariable") is not None
+        }
+        for key, var_id in MACRO_VARS_V4.items():
+            try:
+                item = by_id.get(var_id)
+                if item and item.get("ultValorInformado") is not None:
+                    macro[key] = {
+                        "id_variable": var_id,
+                        "valor": item.get("ultValorInformado"),
+                        "fecha": item.get("ultFechaInformada"),
+                        "descripcion": (item.get("descripcion") or "").strip(),
+                    }
+                    print(f"[OK] macro.{key}: {item.get('ultValorInformado')} ({item.get('ultFechaInformada')})")
+            except Exception as exc:
+                print(f"[WARN] macro.{key} conservando valor previo: {exc}")
+    except Exception as exc:
+        print(f"[WARN] BCRA v4.0 Monetarias fallo ({exc}); se conservan valores previos.")
+
+    # 2. Riesgo País (ArgentinaDatos)
+    try:
+        rp = fetch_json(ENDPOINT_RIESGO_PAIS)
+        if isinstance(rp, dict) and rp.get("valor") is not None:
+            macro["riesgo_pais"] = {
+                "valor": rp.get("valor"),
+                "fecha": rp.get("fecha"),
+            }
+            print(f"[OK] macro.riesgo_pais: {rp.get('valor')} ({rp.get('fecha')})")
+    except Exception as exc:
+        print(f"[WARN] riesgo_pais fallo ({exc}); se conserva valor previo.")
+
+    return macro
+
+
 def main():
     os.makedirs("data", exist_ok=True)
+    out_path = os.path.join("data", "bcra_data.json")
+    prev_macro = load_previous_macro(out_path)
+
     output = {
         "meta": {
-            "fuente": "BCRA - API Régimen de Transparencia v1.0 y Estadísticas Cambiarias v1.0",
+            "fuente": "BCRA - API Régimen de Transparencia v1.0, Estadísticas Cambiarias v1.0 y Monetarias v4.0",
             "actualizado_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "actualizado_fecha": datetime.now(timezone.utc).strftime("%d/%m/%Y"),
             "estado_endpoints": {},
         },
         "territorios_detectados": [],
         "cotizaciones_usd": None,
+        "indicadores_macro": {},
         "datos": {},
     }
 
@@ -134,9 +206,9 @@ def main():
         }
         print(f"[ERROR] cotizaciones: {exc}")
 
+    output["indicadores_macro"] = fetch_macro_indicators(prev_macro)
     output["territorios_detectados"] = collect_territories(output["datos"])
 
-    out_path = os.path.join("data", "bcra_data.json")
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(output, f, ensure_ascii=False, indent=2)
 

@@ -72,6 +72,11 @@
     </div>
   </div>
 
+  <!-- Barra compacta de indicadores macro -->
+  <div id="macro-bar" class="macro-bar" hidden aria-label="Indicadores macroeconómicos">
+    <div id="macro-bar-inner" class="container macro-bar-inner"></div>
+  </div>
+
   <!-- Main -->
   <main class="bf-main">
     <div class="container bf-stack">
@@ -113,6 +118,18 @@
             <strong id="conv-result" class="tabular-nums">—</strong>
           </div>
         </div>
+      </section>
+
+      <!-- Panel técnico: Brecha cambiaria y Dólar Tarjeta vs. Dólar MEP -->
+      <section id="dolar-analysis-panel" class="bf-card bf-calc" aria-label="Brecha cambiaria y comparativa Tarjeta vs MEP" hidden>
+        <div class="bf-calc-header">
+          <div>
+            <h2 class="bf-calc-title">Brecha cambiaria y Dólar Tarjeta vs. Dólar MEP<span role="button" tabindex="0" class="bf-info-btn" data-tip="MEP" aria-label="Qué es MEP">i</span></h2>
+            <p class="bf-calc-sub">Diferencia real en vivo entre el tipo de cambio oficial, los dólares alternativos y pagar consumos con tarjeta.</p>
+          </div>
+        </div>
+        <div id="dolar-analysis-stats" class="bf-calc-summary"></div>
+        <div id="dolar-tarjeta-callout" class="bf-dolar-callout"></div>
       </section>
 
       <!-- Grilla de cotizaciones -->
