@@ -88,7 +88,7 @@
         </div>
         <h1 class="bf-hero-title">Calculadoras financieras</h1>
         <p class="bf-hero-desc">
-          Simulá paso a paso cuánto ganás con un plazo fijo en pesos o dólares, calculá la primera cuota de un préstamo UVA o compará el costo de tu paquete bancario.
+          Simulá paso a paso cuánto ganás con un plazo fijo en pesos o dólares o calculá la primera cuota de un préstamo UVA.
         </p>
         <div class="bf-stamp-wrap">
           <span id="bcra-updated-stamp" class="bf-updated-stamp tabular-nums">BCRA actualizado: —</span>
@@ -100,7 +100,6 @@
         <button type="button" class="bf-tab is-active" role="tab" aria-selected="true" data-calc-tab="pf-ars">Plazo Fijo ARS</button>
         <button type="button" class="bf-tab" role="tab" aria-selected="false" data-calc-tab="pf-usd">Plazo Fijo USD</button>
         <button type="button" class="bf-tab" role="tab" aria-selected="false" data-calc-tab="uva">Simulador UVA</button>
-        <button type="button" class="bf-tab" role="tab" aria-selected="false" data-calc-tab="savings">Comparar costo de paquete</button>
       </div>
 
       <!-- 1. Plazo Fijo en Pesos -->
@@ -254,6 +253,18 @@
             </details>
           </div>
         </section>
+
+        <section class="bf-card" style="overflow:hidden;" aria-label="Ranking Top 5 Plazo Fijo en Dólares">
+          <div style="padding:0.95rem 1.15rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
+            <div>
+              <h2 style="margin:0;font-size:0.98rem;font-weight:600;">Top 5 Plazo Fijo en Dólares</h2>
+              <span style="font-size:0.76rem;color:var(--text-secondary);">Bancos comerciales y digitales ordenados de mayor a menor TNA en USD</span>
+            </div>
+          </div>
+          <div id="pf-usd-ranking-container" style="overflow-x:auto;">
+            <div style="padding:1.25rem;"><div class="bf-skeleton" style="height:160px"></div></div>
+          </div>
+        </section>
       </div>
 
       <!-- 3. Simulador de Préstamos UVA -->
@@ -336,44 +347,17 @@
             </details>
           </div>
         </section>
-      </div>
 
-      <!-- 4. Comparar costo de paquete -->
-      <div id="panel-savings" class="bf-stack" data-calc-panel="savings" hidden>
-        <section id="savings-calc" class="bf-card bf-calc" aria-label="Comparar costo de paquete bancario">
-          <div class="bf-calc-steps">
-            <div class="bf-step-box">
-              <div class="bf-step-head"><span class="bf-step-num">1</span><span>¿Cuánto pagás hoy por mes de mantenimiento?</span></div>
-              <input id="sav-current-fee" type="number" min="0" step="500" value="25000" placeholder="Ej: 25000" inputmode="numeric" class="bf-input tabular-nums" />
-            </div>
-
-            <div class="bf-step-box">
-              <div class="bf-step-head"><span class="bf-step-num">2</span><span>Filtrá y elegí el banco a comparar</span></div>
-              <div class="bf-step-inputs">
-                <select id="sav-filter" class="bf-select" aria-label="Filtro de paquetes">
-                  <option value="with-card" selected>Con tarjeta de crédito</option>
-                  <option value="all">Todos los paquetes</option>
-                  <option value="similar">Rango de precio similar (±40%)</option>
-                </select>
-                <select id="sav-bank" class="bf-select" aria-label="Elegir banco a comparar"></select>
-              </div>
-            </div>
-
-            <div class="bf-step-box">
-              <div class="bf-step-head"><span class="bf-step-num">3</span><span>Elegí el paquete puntual de ese banco</span></div>
-              <select id="sav-package" class="bf-select" aria-label="Elegir paquete"></select>
+        <section class="bf-card" style="overflow:hidden;" aria-label="Ranking Top 5 Crédito Hipotecario UVA">
+          <div style="padding:0.95rem 1.15rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
+            <div>
+              <h2 style="margin:0;font-size:0.98rem;font-weight:600;">Top 5 Crédito Hipotecario UVA</h2>
+              <span style="font-size:0.76rem;color:var(--text-secondary);">Bancos de acceso general ordenados de menor a mayor TNA para hipotecarios UVA</span>
             </div>
           </div>
-
-          <div id="sav-error" class="bf-friendly-warn" hidden></div>
-
-          <div id="sav-results" class="bf-hero-result" aria-live="polite">
-            <div class="bf-skeleton" style="height:120px"></div>
+          <div id="uva-ranking-container" style="overflow-x:auto;">
+            <div style="padding:1.25rem;"><div class="bf-skeleton" style="height:160px"></div></div>
           </div>
-
-          <p class="bf-savings-note">
-            Comparación calculada sobre tarifario máximo sin bonificaciones (IVA incl.) informado al BCRA. Los valores faltantes o sin dato nunca se muestran como $0.
-          </p>
         </section>
       </div>
 

@@ -2768,3 +2768,22 @@ html.theme-light .bf-friendly-warn {
     grid-template-columns: 1fr;
   }
 }
+
+.bf-ranking-table {
+  width: 100%;
+  min-width: 640px;
+  table-layout: fixed;
+}
+
+.bf-ranking-table th,
+.bf-ranking-table td {
+  vertical-align: middle;
+}
+
+.bf-ranking-table .bf-ranking-denom {
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
