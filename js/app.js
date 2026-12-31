@@ -1833,7 +1833,7 @@
   // =========================================================================
   // Página 4: Monedas y Conversor Global (dolar.html)
   // =========================================================================
-  async function fetchFrankfurterData() {
+  async function fetchFrankfurterData(forceRefresh = false) {
     const {
       FRANKFURTER_RATES_URL,
       FRANKFURTER_CURRENCIES_URL,
@@ -1848,7 +1848,7 @@
         const parsed = JSON.parse(raw);
         if (parsed && parsed.rates && typeof parsed.rates === "object") {
           staleCache = parsed;
-          if (Date.now() - parsed.ts < FX_CACHE_TTL_MS) {
+          if (!forceRefresh && Date.now() - parsed.ts < FX_CACHE_TTL_MS) {
             return parsed;
           }
         }
@@ -1953,71 +1953,10 @@
       grid.innerHTML = `<div class="bf-card bf-empty" style="grid-column:1/-1;">No pudimos obtener las cotizaciones de DolarApi en este momento. Intentá nuevamente en unos instantes.</div>`;
     }
 
+    const dolarLiveStampEl = document.getElementById("dolar-live-stamp");
     const dolarStampEl = document.getElementById("dolar-updated-stamp");
-    if (dolarStampEl && items.length) {
-      const latestIso = items
-        .map((i) => i.raw?.fechaActualizacion)
-        .filter(Boolean)
-        .sort()
-        .pop();
-      const ts = latestIso ? BF.utils.fmtDolarTimestamp(latestIso) : "";
-      dolarStampEl.textContent = ts ? `Cotizaciones actualizadas: ${ts}` : "Cotizaciones en tiempo real";
-    }
+    const refreshBtn = document.getElementById("dolar-refresh-btn");
 
-    const oficialVenta = Number(items.find((i) => i.casa === "oficial")?.raw?.venta || 0);
-    const mepVenta = Number(items.find((i) => i.casa === "bolsa")?.raw?.venta || 0);
-    const blueVenta = Number(items.find((i) => i.casa === "blue")?.raw?.venta || 0);
-    const tarjetaVenta = Number(items.find((i) => i.casa === "tarjeta")?.raw?.venta || 0);
-
-    const analysisPanel = document.getElementById("dolar-analysis-panel");
-    const analysisStats = document.getElementById("dolar-analysis-stats");
-    const tarjetaCallout = document.getElementById("dolar-tarjeta-callout");
-
-    if (analysisPanel && analysisStats && tarjetaCallout && items.length) {
-      const brechaMep =
-        oficialVenta > 0 && mepVenta > 0 ? ((mepVenta - oficialVenta) / oficialVenta) * 100 : null;
-      const brechaBlue =
-        oficialVenta > 0 && blueVenta > 0 ? ((blueVenta - oficialVenta) / oficialVenta) * 100 : null;
-      const diffTarjetaMepPct =
-        mepVenta > 0 && tarjetaVenta > 0 ? ((tarjetaVenta - mepVenta) / mepVenta) * 100 : null;
-      const diffTarjetaMep100 =
-        mepVenta > 0 && tarjetaVenta > 0 ? (tarjetaVenta - mepVenta) * 100 : null;
-
-      analysisStats.innerHTML = `
-        <div class="bf-calc-stat">
-          <span class="bf-calc-stat-k">Brecha Oficial vs. MEP</span>
-          <strong class="bf-calc-stat-v tabular-nums">${brechaMep !== null ? `${brechaMep >= 0 ? "+" : ""}${brechaMep.toFixed(1)}%` : "Sin dato momentáneo"}</strong>
-        </div>
-        <div class="bf-calc-stat">
-          <span class="bf-calc-stat-k">Brecha Oficial vs. Blue</span>
-          <strong class="bf-calc-stat-v tabular-nums">${brechaBlue !== null ? `${brechaBlue >= 0 ? "+" : ""}${brechaBlue.toFixed(1)}%` : "Sin dato momentáneo"}</strong>
-        </div>
-        <div class="bf-calc-stat">
-          <span class="bf-calc-stat-k">Dólar Tarjeta vs. MEP</span>
-          <strong class="bf-calc-stat-v tabular-nums">${diffTarjetaMepPct !== null ? `${diffTarjetaMepPct >= 0 ? "+" : ""}${diffTarjetaMepPct.toFixed(1)}%` : "Sin dato momentáneo"}</strong>
-        </div>
-        <div class="bf-calc-stat">
-          <span class="bf-calc-stat-k">Diferencia por USD 1</span>
-          <strong class="bf-calc-stat-v tabular-nums">${mepVenta > 0 && tarjetaVenta > 0 ? BF.utils.fmtArs(Math.abs(tarjetaVenta - mepVenta), 2) : "Sin dato momentáneo"}</strong>
-        </div>
-      `;
-
-      if (diffTarjetaMep100 !== null) {
-        if (diffTarjetaMep100 > 0) {
-          tarjetaCallout.innerHTML = `Hoy pagando tus consumos en dólares con <strong>Dólar MEP</strong> ahorrás <strong class="tabular-nums">${BF.utils.fmtArs(diffTarjetaMep100, 0)}</strong> cada <strong>USD 100</strong> frente al Dólar Tarjeta (${diffTarjetaMepPct.toFixed(1)}% menos).`;
-        } else if (diffTarjetaMep100 < 0) {
-          tarjetaCallout.innerHTML = `Hoy el <strong>Dólar Tarjeta</strong> resulta <strong class="tabular-nums">${BF.utils.fmtArs(Math.abs(diffTarjetaMep100), 0)}</strong> más económico cada <strong>USD 100</strong> que el Dólar MEP.`;
-        } else {
-          tarjetaCallout.textContent = "Hoy el Dólar Tarjeta y el Dólar MEP cotizan prácticamente a la par.";
-        }
-      } else {
-        tarjetaCallout.textContent = "Comparativa Tarjeta vs. MEP: Sin dato momentáneo.";
-      }
-
-      analysisPanel.hidden = false;
-    }
-
-    // Conversor Universal de Monedas
     const PRIORITY_NAMES = {
       ARS: "Peso argentino",
       USD: "Dólar estadounidense",
@@ -2034,6 +1973,141 @@
       CNY: "Yuan chino"
     };
 
+    const DOLAR_CONVERTER_CASAS = ["oficial", "blue", "bolsa", "contadoconliqui", "tarjeta", "cripto"];
+    let dolarConvItems = [];
+    let eurDolarApi = null;
+    let oficialVenta = 0;
+
+    function updateLiveStamps() {
+      if (dolarLiveStampEl) {
+        const dt = BF.dolarFetchedAt instanceof Date ? BF.dolarFetchedAt : new Date();
+        const hhmmss = new Intl.DateTimeFormat("es-AR", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false
+        }).format(dt);
+        const spanText = dolarLiveStampEl.querySelector("span:last-child");
+        if (spanText) spanText.textContent = `En vivo · ${hhmmss}`;
+      }
+      if (dolarStampEl && items.length) {
+        const latestIso = items
+          .map((i) => i.raw?.fechaActualizacion)
+          .filter(Boolean)
+          .sort()
+          .pop();
+        const ts = latestIso ? BF.utils.fmtDolarTimestamp(latestIso) : "";
+        dolarStampEl.textContent = ts
+          ? `Última cotización informada por DolarApi: ${ts}`
+          : "Cotización informada por DolarApi";
+      }
+    }
+
+    function renderDolarPanelsAndGrid() {
+      oficialVenta = Number(items.find((i) => i.casa === "oficial")?.raw?.venta || 0);
+      const mepVenta = Number(items.find((i) => i.casa === "bolsa")?.raw?.venta || 0);
+      const blueVenta = Number(items.find((i) => i.casa === "blue")?.raw?.venta || 0);
+      const tarjetaVenta = Number(items.find((i) => i.casa === "tarjeta")?.raw?.venta || 0);
+
+      dolarConvItems = items.filter((i) => DOLAR_CONVERTER_CASAS.includes(i.casa));
+      eurDolarApi = cotizacionesExtra.find(
+        (c) => String(c?.moneda || "").toUpperCase() === "EUR" && String(c?.casa || "").toLowerCase() === "oficial"
+      );
+
+      updateLiveStamps();
+
+      const analysisPanel = document.getElementById("dolar-analysis-panel");
+      const analysisStats = document.getElementById("dolar-analysis-stats");
+      const tarjetaCallout = document.getElementById("dolar-tarjeta-callout");
+
+      if (analysisPanel && analysisStats && tarjetaCallout && items.length) {
+        const brechaMep =
+          oficialVenta > 0 && mepVenta > 0 ? ((mepVenta - oficialVenta) / oficialVenta) * 100 : null;
+        const brechaBlue =
+          oficialVenta > 0 && blueVenta > 0 ? ((blueVenta - oficialVenta) / oficialVenta) * 100 : null;
+        const diffTarjetaMepPct =
+          mepVenta > 0 && tarjetaVenta > 0 ? ((tarjetaVenta - mepVenta) / mepVenta) * 100 : null;
+        const diffTarjetaMep100 =
+          mepVenta > 0 && tarjetaVenta > 0 ? (tarjetaVenta - mepVenta) * 100 : null;
+
+        analysisStats.innerHTML = `
+          <div class="bf-calc-stat">
+            <span class="bf-calc-stat-k">Brecha Oficial vs. MEP</span>
+            <strong class="bf-calc-stat-v tabular-nums">${brechaMep !== null ? `${brechaMep >= 0 ? "+" : ""}${brechaMep.toFixed(1)}%` : "Sin dato momentáneo"}</strong>
+          </div>
+          <div class="bf-calc-stat">
+            <span class="bf-calc-stat-k">Brecha Oficial vs. Blue</span>
+            <strong class="bf-calc-stat-v tabular-nums">${brechaBlue !== null ? `${brechaBlue >= 0 ? "+" : ""}${brechaBlue.toFixed(1)}%` : "Sin dato momentáneo"}</strong>
+          </div>
+          <div class="bf-calc-stat">
+            <span class="bf-calc-stat-k">Dólar Tarjeta vs. MEP</span>
+            <strong class="bf-calc-stat-v tabular-nums">${diffTarjetaMepPct !== null ? `${diffTarjetaMepPct >= 0 ? "+" : ""}${diffTarjetaMepPct.toFixed(1)}%` : "Sin dato momentáneo"}</strong>
+          </div>
+          <div class="bf-calc-stat">
+            <span class="bf-calc-stat-k">Diferencia por USD 1</span>
+            <strong class="bf-calc-stat-v tabular-nums">${mepVenta > 0 && tarjetaVenta > 0 ? BF.utils.fmtArs(Math.abs(tarjetaVenta - mepVenta), 2) : "Sin dato momentáneo"}</strong>
+          </div>
+        `;
+
+        if (diffTarjetaMep100 !== null) {
+          if (diffTarjetaMep100 > 0) {
+            tarjetaCallout.innerHTML = `Hoy pagando tus consumos en dólares con <strong>Dólar MEP</strong> ahorrás <strong class="tabular-nums">${BF.utils.fmtArs(diffTarjetaMep100, 0)}</strong> cada <strong>USD 100</strong> frente al Dólar Tarjeta (${diffTarjetaMepPct.toFixed(1)}% menos).`;
+          } else if (diffTarjetaMep100 < 0) {
+            tarjetaCallout.innerHTML = `Hoy el <strong>Dólar Tarjeta</strong> resulta <strong class="tabular-nums">${BF.utils.fmtArs(Math.abs(diffTarjetaMep100), 0)}</strong> más económico cada <strong>USD 100</strong> que el Dólar MEP.`;
+          } else {
+            tarjetaCallout.textContent = "Hoy el Dólar Tarjeta y el Dólar MEP cotizan prácticamente a la par.";
+          }
+        } else {
+          tarjetaCallout.textContent = "Comparativa Tarjeta vs. MEP: Sin dato momentáneo.";
+        }
+
+        analysisPanel.hidden = false;
+      }
+
+      if (grid && items.length) {
+        grid.innerHTML = items
+          .map((item) => {
+            const compra = Number(item.raw.compra);
+            const venta = Number(item.raw.venta);
+            const spread = Number.isFinite(compra) && Number.isFinite(venta) && compra > 0 ? venta - compra : null;
+            const brecha =
+              item.casa !== "oficial" && oficialVenta > 0 && Number.isFinite(venta) && venta > 0
+                ? ((venta - oficialVenta) / oficialVenta) * 100
+                : null;
+            const ts = BF.utils.fmtDolarTimestamp(item.raw.fechaActualizacion);
+
+            return `<article class="bf-card bf-dolar-card">
+              <div class="bf-dolar-head">
+                <div>
+                  <h2 style="margin:0;font-size:1.05rem;font-weight:700;">Dólar ${withAcronymInfo(BF.utils.escapeHtml(item.label))}</h2>
+                  <span style="font-size:0.74rem;color:var(--text-muted);">${BF.utils.escapeHtml(item.sub)}</span>
+                </div>
+                ${
+                  brecha !== null
+                    ? `<span class="bf-badge bf-badge--muted tabular-nums">Brecha ${brecha >= 0 ? "+" : ""}${brecha.toFixed(1)}%</span>`
+                    : `<span class="bf-badge bf-badge--strong">Base</span>`
+                }
+              </div>
+              <div class="bf-dolar-prices">
+                <div>
+                  <div class="bf-metric-k">Compra</div>
+                  <div class="bf-kpi-value tabular-nums">${BF.utils.fmtDolarPrice(compra)}</div>
+                </div>
+                <div>
+                  <div class="bf-metric-k">Venta</div>
+                  <div class="bf-kpi-value tabular-nums">${BF.utils.fmtDolarPrice(venta)}</div>
+                </div>
+              </div>
+              <div class="bf-dolar-meta tabular-nums">
+                <span>Spread: ${spread !== null ? BF.utils.fmtDolarPrice(spread) : "—"}</span>
+                <span>${ts ? `Act. ${ts}` : ""}</span>
+              </div>
+            </article>`;
+          })
+          .join("");
+      }
+    }
+
     const priorityList = BF.CONFIG.FX_PRIORITY_CURRENCIES || Object.keys(PRIORITY_NAMES);
     const availableSet = new Set([...(fxData.fiatCodes || []), "ARS", "USD"]);
     const priorityCodes = priorityList.filter((c) => availableSet.has(c));
@@ -2041,26 +2115,118 @@
       .filter((c) => !priorityCodes.includes(c))
       .sort((a, b) => a.localeCompare(b, "en"));
 
-    const buildCurrencyOptions = (selectedCode) => {
-      const { escapeHtml } = BF.utils;
-      const opt = (code) => {
-        const labelName = PRIORITY_NAMES[code] || fxData.names?.[code] || code;
-        return `<option value="${code}" ${code === selectedCode ? "selected" : ""}>${code} — ${escapeHtml(labelName)}</option>`;
+    const getCurrencyName = (code) => PRIORITY_NAMES[code] || fxData.names?.[code] || code;
+
+    function closeAllPickers(except = null) {
+      document.querySelectorAll(".bf-fx-picker").forEach((pk) => {
+        if (pk === except) return;
+        const menu = pk.querySelector(".bf-fx-menu");
+        const trig = pk.querySelector(".bf-fx-trigger");
+        if (menu) menu.hidden = true;
+        if (trig) trig.setAttribute("aria-expanded", "false");
+      });
+    }
+
+    function createCurrencyPicker(pickerId, initialCode) {
+      const root = document.getElementById(pickerId);
+      if (!root) return null;
+      const hiddenInput = root.querySelector('input[type="hidden"]');
+      const trigger = root.querySelector(".bf-fx-trigger");
+      const menu = root.querySelector(".bf-fx-menu");
+      const search = root.querySelector(".bf-fx-search");
+      const list = root.querySelector(".bf-fx-list");
+      const { escapeHtml, getCurrencyFlagHtml, normalizeText } = BF.utils;
+
+      const renderTrigger = (code) => {
+        if (!trigger) return;
+        const name = getCurrencyName(code);
+        trigger.innerHTML = `
+          ${getCurrencyFlagHtml(code, "md")}
+          <span class="bf-fx-trigger-code">${escapeHtml(code)}</span>
+          <span class="bf-fx-trigger-name">${escapeHtml(name)}</span>
+          <svg class="bf-fx-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        `;
       };
-      return `
-        <optgroup label="Más usadas">${priorityCodes.map(opt).join("")}</optgroup>
-        ${otherCodes.length ? `<optgroup label="Otras monedas del mundo">${otherCodes.map(opt).join("")}</optgroup>` : ""}
-      `;
-    };
 
-    if (convFrom) convFrom.innerHTML = buildCurrencyOptions("USD");
-    if (convTo) convTo.innerHTML = buildCurrencyOptions("ARS");
+      const renderList = (query = "") => {
+        if (!list) return;
+        const q = normalizeText(query).toLowerCase().trim();
+        const selected = hiddenInput?.value || initialCode;
+        const match = (code) => {
+          if (!q) return true;
+          const hay = normalizeText(`${code} ${getCurrencyName(code)}`).toLowerCase();
+          return hay.includes(q);
+        };
+        const pList = priorityCodes.filter(match);
+        const oList = otherCodes.filter(match);
 
-    const DOLAR_CONVERTER_CASAS = ["oficial", "blue", "bolsa", "contadoconliqui", "tarjeta", "cripto"];
-    const dolarConvItems = items.filter((i) => DOLAR_CONVERTER_CASAS.includes(i.casa));
-    const eurDolarApi = cotizacionesExtra.find(
-      (c) => String(c?.moneda || "").toUpperCase() === "EUR" && String(c?.casa || "").toLowerCase() === "oficial"
-    );
+        const renderOpt = (code) => `
+          <button type="button" class="bf-fx-opt ${code === selected ? "is-selected" : ""}" role="option" aria-selected="${code === selected}" data-fx-code="${escapeHtml(code)}">
+            ${getCurrencyFlagHtml(code, "md")}
+            <span class="bf-fx-opt-code">${escapeHtml(code)}</span>
+            <span class="bf-fx-opt-name">${escapeHtml(getCurrencyName(code))}</span>
+          </button>
+        `;
+
+        let html = "";
+        if (pList.length) {
+          html += `<div class="bf-fx-group-label">Más usadas</div>${pList.map(renderOpt).join("")}`;
+        }
+        if (oList.length) {
+          html += `<div class="bf-fx-group-label">Otras monedas del mundo</div>${oList.map(renderOpt).join("")}`;
+        }
+        if (!html) {
+          html = `<div style="padding:0.7rem;font-size:0.78rem;color:var(--text-muted);text-align:center;">Sin coincidencias</div>`;
+        }
+        list.innerHTML = html;
+      };
+
+      const setValue = (code, fireChange = false) => {
+        if (!hiddenInput) return;
+        hiddenInput.value = code;
+        renderTrigger(code);
+        renderList(search?.value || "");
+        if (fireChange) {
+          hiddenInput.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      };
+
+      trigger?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const willOpen = menu?.hidden;
+        closeAllPickers(willOpen ? root : null);
+        if (menu) menu.hidden = !willOpen;
+        trigger.setAttribute("aria-expanded", String(Boolean(willOpen)));
+        if (willOpen) {
+          if (search) search.value = "";
+          renderList("");
+          search?.focus();
+        }
+      });
+
+      search?.addEventListener("input", () => renderList(search.value));
+      search?.addEventListener("click", (e) => e.stopPropagation());
+
+      list?.addEventListener("click", (e) => {
+        const opt = e.target.closest("[data-fx-code]");
+        if (!opt) return;
+        const code = opt.getAttribute("data-fx-code");
+        if (code) setValue(code, true);
+        if (menu) menu.hidden = true;
+        trigger?.setAttribute("aria-expanded", "false");
+      });
+
+      setValue(initialCode, false);
+      return { setValue };
+    }
+
+    const fromPicker = createCurrencyPicker("conv-from-picker", "USD");
+    const toPicker = createCurrencyPicker("conv-to-picker", "ARS");
+
+    document.addEventListener("click", () => closeAllPickers(null));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeAllPickers(null);
+    });
 
     function syncRateSelector() {
       if (!convType || !convRateWrap || !convFrom || !convTo) return;
@@ -2178,7 +2344,6 @@
       const frankDate = fmtIsoDateEs(fxData.date);
       const frankNote = `Tasa de referencia internacional: Frankfurter (bancos centrales)${frankDate ? ` · ${frankDate}` : ""}`;
 
-      // 1) ARS <-> USD por DolarApi
       if (isArsUsd && dolarConvItems.length) {
         const selected = dolarConvItems.find((i) => i.casa === convType?.value) || dolarConvItems[0];
         const compra = Number(selected?.raw?.compra || 0);
@@ -2229,7 +2394,6 @@
         return;
       }
 
-      // 2) ARS <-> EUR por DolarApi Oficial o cruce vía USD
       if (isArsEur && convType?.value !== "frankfurter") {
         const mode = convType?.value || "";
         if (mode === "eur_oficial" && eurDolarApi && Number(eurDolarApi.venta) > 0) {
@@ -2307,7 +2471,6 @@
         }
       }
 
-      // 3) Pares globales vía Frankfurter (base USD)
       const rFrom = Number(fxData.rates?.[from] || 0);
       const rTo = Number(fxData.rates?.[to] || 0);
       if (rFrom > 0 && rTo > 0) {
@@ -2328,6 +2491,7 @@
       }
     }
 
+    renderDolarPanelsAndGrid();
     syncRateSelector();
     updateConverter();
 
@@ -2344,8 +2508,8 @@
     convSwap?.addEventListener("click", () => {
       if (!convFrom || !convTo) return;
       const tmp = convFrom.value;
-      convFrom.value = convTo.value;
-      convTo.value = tmp;
+      fromPicker?.setValue(convTo.value, false);
+      toPicker?.setValue(tmp, false);
       syncRateSelector();
       updateConverter();
     });
@@ -2354,55 +2518,52 @@
       btn.addEventListener("click", () => {
         const pair = (btn.getAttribute("data-fx-pair") || "").split(":");
         if (pair.length !== 2 || !convFrom || !convTo) return;
-        convFrom.value = pair[0];
-        convTo.value = pair[1];
+        fromPicker?.setValue(pair[0], false);
+        toPicker?.setValue(pair[1], false);
         syncRateSelector();
         updateConverter();
       });
     });
 
-    if (grid && items.length) {
-      grid.innerHTML = items
-        .map((item) => {
-          const compra = Number(item.raw.compra);
-          const venta = Number(item.raw.venta);
-          const spread = Number.isFinite(compra) && Number.isFinite(venta) && compra > 0 ? venta - compra : null;
-          const brecha =
-            item.casa !== "oficial" && oficialVenta > 0 && Number.isFinite(venta) && venta > 0
-              ? ((venta - oficialVenta) / oficialVenta) * 100
-              : null;
-          const ts = BF.utils.fmtDolarTimestamp(item.raw.fechaActualizacion);
-
-          return `<article class="bf-card bf-dolar-card">
-            <div class="bf-dolar-head">
-              <div>
-                <h2 style="margin:0;font-size:1.05rem;font-weight:700;">Dólar ${withAcronymInfo(BF.utils.escapeHtml(item.label))}</h2>
-                <span style="font-size:0.74rem;color:var(--text-muted);">${BF.utils.escapeHtml(item.sub)}</span>
-              </div>
-              ${
-                brecha !== null
-                  ? `<span class="bf-badge bf-badge--muted tabular-nums">Brecha ${brecha >= 0 ? "+" : ""}${brecha.toFixed(1)}%</span>`
-                  : `<span class="bf-badge bf-badge--strong">Base</span>`
-              }
-            </div>
-            <div class="bf-dolar-prices">
-              <div>
-                <div class="bf-metric-k">Compra</div>
-                <div class="bf-kpi-value tabular-nums">${BF.utils.fmtDolarPrice(compra)}</div>
-              </div>
-              <div>
-                <div class="bf-metric-k">Venta</div>
-                <div class="bf-kpi-value tabular-nums">${BF.utils.fmtDolarPrice(venta)}</div>
-              </div>
-            </div>
-            <div class="bf-dolar-meta tabular-nums">
-              <span>Spread: ${spread !== null ? BF.utils.fmtDolarPrice(spread) : "—"}</span>
-              <span>${ts ? `Act. ${ts}` : ""}</span>
-            </div>
-          </article>`;
-        })
-        .join("");
+    async function refreshAllMarkets() {
+      if (refreshBtn) {
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = "↻ Actualizando...";
+      }
+      const [dRes, cRes, fxRes2] = await Promise.allSettled([
+        BF.initTicker(true),
+        fetch(BF.CONFIG.DOLAR_COTIZACIONES_URL, { cache: "no-store" }).then((r) => (r.ok ? r.json() : [])),
+        fetchFrankfurterData(true),
+        fetchLiveRiesgoPais()
+      ]);
+      if (dRes.status === "fulfilled" && Array.isArray(dRes.value) && dRes.value.length) {
+        items = dRes.value;
+      }
+      if (cRes.status === "fulfilled" && Array.isArray(cRes.value) && cRes.value.length) {
+        cotizacionesExtra = cRes.value;
+      }
+      if (fxRes2.status === "fulfilled" && fxRes2.value) {
+        fxData = fxRes2.value;
+      }
+      renderDolarPanelsAndGrid();
+      syncRateSelector();
+      updateConverter();
+      if (refreshBtn) {
+        refreshBtn.disabled = false;
+        refreshBtn.textContent = "↻ Actualizar ahora";
+      }
     }
+
+    refreshBtn?.addEventListener("click", refreshAllMarkets);
+
+    window.addEventListener("bf:dolar-loaded", (e) => {
+      if (Array.isArray(e.detail) && e.detail.length) {
+        items = e.detail;
+        renderDolarPanelsAndGrid();
+        syncRateSelector();
+        updateConverter();
+      }
+    });
   }
 
   // =========================================================================
@@ -2920,6 +3081,24 @@
     if (dataGlobal) renderMacroBar();
   });
 
+  async function fetchLiveRiesgoPais() {
+    try {
+      const res = await fetch(BF.CONFIG.RIESGO_PAIS_URL, { cache: "no-store" });
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json && json.valor !== undefined && json.valor !== null && dataGlobal) {
+        dataGlobal.indicadores_macro = dataGlobal.indicadores_macro || {};
+        dataGlobal.indicadores_macro.riesgo_pais = {
+          valor: json.valor,
+          fecha: json.fecha || dataGlobal.indicadores_macro.riesgo_pais?.fecha || ""
+        };
+        renderMacroBar();
+      }
+    } catch {
+      // Mantiene el valor previo de bcra_data.json si falla
+    }
+  }
+
   async function loadBcraData() {
     const badgeFecha = document.getElementById("badge-fecha");
     const footerFecha = document.getElementById("footer-fecha");
@@ -2929,7 +3108,30 @@
       const res = await fetch(BF.CONFIG.DATA_URL, { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       dataGlobal = await res.json();
+
       let fecha = dataGlobal?.meta?.actualizado_fecha || "";
+      let bcraShortStamp = "";
+      const utcIso = dataGlobal?.meta?.actualizado_utc;
+      if (utcIso) {
+        const dt = new Date(utcIso);
+        if (!Number.isNaN(dt.getTime())) {
+          bcraShortStamp = new Intl.DateTimeFormat("es-AR", {
+            day: "2-digit",
+            month: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false
+          }).format(dt);
+          if (!fecha) {
+            fecha = new Intl.DateTimeFormat("es-AR", {
+              day: "2-digit",
+              month: "2-digit",
+              year: "numeric"
+            }).format(dt);
+          }
+        }
+      }
+
       if (!fecha) {
         const lm = res.headers.get("Last-Modified");
         if (lm) {
@@ -2944,19 +3146,21 @@
         }
       }
       const fechaLabel = fecha || "s/d";
-      if (badgeFecha) badgeFecha.textContent = fechaLabel;
-      if (footerFecha) footerFecha.textContent = `BCRA · Actualizado: ${fechaLabel}`;
+      if (badgeFecha) badgeFecha.textContent = bcraShortStamp || fechaLabel;
+      if (footerFecha) footerFecha.textContent = `BCRA actualizado: ${bcraShortStamp || fechaLabel}`;
       if (legalUpdated) legalUpdated.textContent = fechaLabel;
       if (bcraStamp) {
-        bcraStamp.textContent = fecha
-          ? `Datos BCRA actualizados: ${fecha}`
-          : "Datos oficiales BCRA (Régimen de Transparencia)";
+        bcraStamp.textContent = bcraShortStamp
+          ? `BCRA actualizado: ${bcraShortStamp}`
+          : fecha
+            ? `BCRA actualizado: ${fecha}`
+            : "Datos oficiales BCRA (Régimen de Transparencia)";
       }
       renderMacroBar();
       return true;
     } catch {
       if (badgeFecha) badgeFecha.textContent = "—";
-      if (footerFecha) footerFecha.textContent = "BCRA · Actualizado: —";
+      if (footerFecha) footerFecha.textContent = "BCRA actualizado: —";
       if (bcraStamp) bcraStamp.textContent = "Datos BCRA no disponibles";
       return false;
     }
@@ -3082,14 +3286,53 @@
     }
   }
 
+  function initFlagFallbacks() {
+    document.addEventListener(
+      "error",
+      (e) => {
+        const img = e.target;
+        if (!(img instanceof HTMLImageElement) || !img.classList.contains("bf-flag")) return;
+        const code = (img.dataset.flagCode || img.alt || "FX").slice(0, 3);
+        const span = document.createElement("span");
+        span.className = "bf-flag-fallback";
+        span.textContent = code;
+        img.replaceWith(span);
+      },
+      true
+    );
+  }
+
+  function startLiveRefreshLoop() {
+    const intervalMs = BF.CONFIG.LIVE_REFRESH_MS || 60000;
+    let lastRefreshTs = Date.now();
+
+    const triggerRefresh = () => {
+      if (document.visibilityState !== "visible") return;
+      lastRefreshTs = Date.now();
+      BF.initTicker(true);
+      fetchLiveRiesgoPais();
+    };
+
+    setInterval(triggerRefresh, intervalMs);
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && Date.now() - lastRefreshTs >= intervalMs) {
+        triggerRefresh();
+      }
+    });
+  }
+
   async function init() {
     const page = document.body?.dataset?.page || "comparador";
     initTheme();
     initTooltips();
+    initFlagFallbacks();
     registerServiceWorker();
     BF.initTicker();
 
     const ok = await loadBcraData();
+    if (ok) fetchLiveRiesgoPais();
+    startLiveRefreshLoop();
 
     if (page === "comparador") {
       if (!ok) {

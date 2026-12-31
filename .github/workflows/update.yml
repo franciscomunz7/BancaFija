@@ -2,8 +2,8 @@ name: Actualizar datos BCRA
 
 on:
   schedule:
-    # Todos los lunes a las 09:00 UTC (06:00 AM hora Argentina)
-    - cron: "0 9 * * 1"
+    # Cada 2 horas en horario hábil argentino (09:00 a 19:00 ART / 12:00 a 22:00 UTC, lunes a viernes)
+    - cron: "0 12,14,16,18,20,22 * * 1-5"
   workflow_dispatch: # Permite correrlo manualmente desde la pestaña Actions
 
 permissions:

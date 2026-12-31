@@ -90,8 +90,15 @@
         <p class="bf-hero-desc">
           Convertí entre pesos argentinos, dólares (Oficial, Blue, MEP, CCL, Tarjeta, Cripto) y más de 150 monedas del mundo en tiempo real.
         </p>
-        <div class="bf-stamp-wrap">
-          <span id="dolar-updated-stamp" class="bf-updated-stamp tabular-nums">Cotizaciones actualizadas: —</span>
+        <div class="bf-stamp-wrap bf-live-bar">
+          <span id="dolar-live-stamp" class="bf-updated-stamp bf-live-stamp tabular-nums">
+            <span class="dolar-pulse-dot" aria-hidden="true"></span>
+            <span>En vivo · —</span>
+          </span>
+          <span id="dolar-updated-stamp" class="bf-updated-stamp tabular-nums">Última cotización informada por DolarApi: —</span>
+          <button id="dolar-refresh-btn" type="button" class="bf-btn bf-btn-sm" title="Actualizar cotizaciones ahora">
+            ↻ Actualizar ahora
+          </button>
         </div>
       </section>
 
@@ -100,7 +107,7 @@
         <div class="bf-fx-head">
           <div>
             <h2 class="bf-calc-title">Conversor de monedas</h2>
-            <p class="bf-calc-sub">Elegí origen, destino y monto. Para ARS ⇄ USD o ARS ⇄ EUR podés seleccionar el tipo de cambio argentino.</p>
+            <p class="bf-calc-sub">Buscá por país, nombre o código. Para ARS ⇄ USD o ARS ⇄ EUR podés elegir el tipo de cambio argentino.</p>
           </div>
         </div>
 
@@ -110,10 +117,17 @@
             <input id="conv-amount" type="number" min="0" step="any" value="1000" inputmode="decimal" class="bf-input tabular-nums" placeholder="Ej. 1000" />
           </label>
 
-          <label class="bf-field">
+          <div class="bf-field">
             <span class="bf-label">De</span>
-            <select id="conv-from" class="bf-select"></select>
-          </label>
+            <div id="conv-from-picker" class="bf-fx-picker">
+              <input id="conv-from" type="hidden" value="USD" />
+              <button type="button" class="bf-fx-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Moneda de origen"></button>
+              <div class="bf-fx-menu" hidden>
+                <input type="search" class="bf-input bf-fx-search" placeholder="Buscar moneda o país..." aria-label="Buscar moneda de origen" />
+                <div class="bf-fx-list" role="listbox"></div>
+              </div>
+            </div>
+          </div>
 
           <div class="bf-fx-swap-wrap">
             <button id="conv-swap" type="button" class="bf-btn bf-fx-swap-btn" title="Invertir monedas" aria-label="Invertir moneda origen y destino">
@@ -121,10 +135,17 @@
             </button>
           </div>
 
-          <label class="bf-field">
+          <div class="bf-field">
             <span class="bf-label">A</span>
-            <select id="conv-to" class="bf-select"></select>
-          </label>
+            <div id="conv-to-picker" class="bf-fx-picker">
+              <input id="conv-to" type="hidden" value="ARS" />
+              <button type="button" class="bf-fx-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Moneda de destino"></button>
+              <div class="bf-fx-menu" hidden>
+                <input type="search" class="bf-input bf-fx-search" placeholder="Buscar moneda o país..." aria-label="Buscar moneda de destino" />
+                <div class="bf-fx-list" role="listbox"></div>
+              </div>
+            </div>
+          </div>
 
           <label id="conv-rate-wrap" class="bf-field">
             <span class="bf-label">Tipo de cambio</span>
@@ -147,13 +168,38 @@
           </div>
         </div>
 
-        <div class="bf-fx-quick" aria-label="Pares más buscados">
+        <div class="bf-fx-quick" id="conv-quick-chips" aria-label="Pares más buscados">
           <span class="bf-fx-quick-label">Accesos rápidos:</span>
-          <button type="button" class="bf-btn bf-btn-sm bf-fx-quick-btn" data-fx-pair="USD:ARS">USD → ARS</button>
-          <button type="button" class="bf-btn bf-btn-sm bf-fx-quick-btn" data-fx-pair="ARS:USD">ARS → USD</button>
-          <button type="button" class="bf-btn bf-btn-sm bf-fx-quick-btn" data-fx-pair="EUR:ARS">EUR → ARS</button>
-          <button type="button" class="bf-btn bf-btn-sm bf-fx-quick-btn" data-fx-pair="EUR:USD">EUR → USD</button>
-          <button type="button" class="bf-btn bf-btn-sm bf-fx-quick-btn" data-fx-pair="BRL:ARS">BRL → ARS</button>
+          <button type="button" class="bf-btn bf-btn-sm bf-fx-quick-btn" data-fx-pair="USD:ARS">
+            <img class="bf-flag" src="https://flagcdn.com/24x18/us.png" width="18" height="14" alt="USD" loading="lazy" />
+            <span>USD →</span>
+            <img class="bf-flag" src="https://flagcdn.com/24x18/ar.png" width="18" height="14" alt="ARS" loading="lazy" />
+            <span>ARS</span>
+          </button>
+          <button type="button" class="bf-btn bf-btn-sm bf-fx-quick-btn" data-fx-pair="ARS:USD">
+            <img class="bf-flag" src="https://flagcdn.com/24x18/ar.png" width="18" height="14" alt="ARS" loading="lazy" />
+            <span>ARS →</span>
+            <img class="bf-flag" src="https://flagcdn.com/24x18/us.png" width="18" height="14" alt="USD" loading="lazy" />
+            <span>USD</span>
+          </button>
+          <button type="button" class="bf-btn bf-btn-sm bf-fx-quick-btn" data-fx-pair="EUR:ARS">
+            <img class="bf-flag" src="https://flagcdn.com/24x18/eu.png" width="18" height="14" alt="EUR" loading="lazy" />
+            <span>EUR →</span>
+            <img class="bf-flag" src="https://flagcdn.com/24x18/ar.png" width="18" height="14" alt="ARS" loading="lazy" />
+            <span>ARS</span>
+          </button>
+          <button type="button" class="bf-btn bf-btn-sm bf-fx-quick-btn" data-fx-pair="EUR:USD">
+            <img class="bf-flag" src="https://flagcdn.com/24x18/eu.png" width="18" height="14" alt="EUR" loading="lazy" />
+            <span>EUR →</span>
+            <img class="bf-flag" src="https://flagcdn.com/24x18/us.png" width="18" height="14" alt="USD" loading="lazy" />
+            <span>USD</span>
+          </button>
+          <button type="button" class="bf-btn bf-btn-sm bf-fx-quick-btn" data-fx-pair="BRL:ARS">
+            <img class="bf-flag" src="https://flagcdn.com/24x18/br.png" width="18" height="14" alt="BRL" loading="lazy" />
+            <span>BRL →</span>
+            <img class="bf-flag" src="https://flagcdn.com/24x18/ar.png" width="18" height="14" alt="ARS" loading="lazy" />
+            <span>ARS</span>
+          </button>
         </div>
       </section>
 

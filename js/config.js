@@ -13,9 +13,34 @@
     DOLAR_CACHE_TTL_MS: 3 * 60 * 1000,
     FRANKFURTER_RATES_URL: "https://api.frankfurter.dev/v2/rates?base=USD",
     FRANKFURTER_CURRENCIES_URL: "https://api.frankfurter.dev/v2/currencies",
+    RIESGO_PAIS_URL: "https://api.argentinadatos.com/v1/finanzas/indices/riesgo-pais/ultimo",
+    LIVE_REFRESH_MS: 60 * 1000,
     FX_CACHE_KEY: "bf_fx_frankfurter_v2",
-    FX_CACHE_TTL_MS: 60 * 60 * 1000,
+    FX_CACHE_TTL_MS: 10 * 60 * 1000,
     FX_PRIORITY_CURRENCIES: ["ARS", "USD", "EUR", "BRL", "UYU", "CLP", "PYG", "GBP", "JPY", "CAD", "CHF", "MXN", "CNY"],
+    CURRENCY_TO_ISO2: {
+      ARS: "ar", USD: "us", EUR: "eu", BRL: "br", UYU: "uy", CLP: "cl", PYG: "py",
+      GBP: "gb", JPY: "jp", CAD: "ca", CHF: "ch", MXN: "mx", CNY: "cn", AUD: "au",
+      NZD: "nz", KRW: "kr", INR: "in", RUB: "ru", ZAR: "za", TRY: "tr", SEK: "se",
+      NOK: "no", DKK: "dk", PLN: "pl", CZK: "cz", HUF: "hu", ILS: "il", THB: "th",
+      SGD: "sg", HKD: "hk", TWD: "tw", PHP: "ph", IDR: "id", MYR: "my", VND: "vn",
+      COP: "co", PEN: "pe", BOB: "bo", VES: "ve", CRC: "cr", DOP: "do", GTQ: "gt",
+      HNL: "hn", NIO: "ni", PAB: "pa", AED: "ae", SAR: "sa", EGP: "eg", MAD: "ma",
+      NGN: "ng", KES: "ke", ISK: "is", RON: "ro", BGN: "bg", RSD: "rs", UAH: "ua",
+      XAF: "cm", XOF: "sn", XCD: "ag", XPF: "pf", ANG: "cw", AWG: "aw", BBD: "bb",
+      BHD: "bh", BIF: "bi", BMD: "bm", BND: "bn", BSD: "bs", BWP: "bw", BYN: "by",
+      BZD: "bz", CDF: "cd", CUP: "cu", CVE: "cv", DJF: "dj", DZD: "dz", ERN: "er",
+      ETB: "et", FJD: "fj", GEL: "ge", GHS: "gh", GIP: "gi", GMD: "gm", GNF: "gn",
+      GYD: "gy", HTG: "ht", IQD: "iq", IRR: "ir", JMD: "jm", JOD: "jo", KGS: "kg",
+      KHR: "kh", KMF: "km", KWD: "kw", KYD: "ky", KZT: "kz", LAK: "la", LBP: "lb",
+      LKR: "lk", LRD: "lr", LSL: "ls", LYD: "ly", MDL: "md", MGA: "mg", MKD: "mk",
+      MMK: "mm", MNT: "mn", MOP: "mo", MRU: "mr", MUR: "mu", MVR: "mv", MWK: "mw",
+      MZN: "mz", NAD: "na", NPR: "np", OMR: "om", PGK: "pg", PKR: "pk", QAR: "qa",
+      RWF: "rw", SBD: "sb", SCR: "sc", SDG: "sd", SHP: "sh", SLE: "sl", SOS: "so",
+      SRD: "sr", SSP: "ss", STN: "st", SYP: "sy", SZL: "sz", TJS: "tj", TMT: "tm",
+      TND: "tn", TOP: "to", TTD: "tt", TZS: "tz", UGX: "ug", UZS: "uz", VUV: "vu",
+      WST: "ws", YER: "ye", ZMW: "zm", ZWG: "zw"
+    },
     VIEW_STORAGE_KEY: "bf_view_mode",
     THEME_STORAGE_KEY: "bf_theme",
     PAGE_SIZE: 60,
@@ -749,6 +774,15 @@
     );
   }
 
+  function getCurrencyFlagHtml(code, size = "md") {
+    const c = String(code || "").toUpperCase();
+    const map = BF.CONFIG.CURRENCY_TO_ISO2 || {};
+    const iso2 = map[c] || c.slice(0, 2).toLowerCase();
+    const w = size === "sm" ? 18 : 20;
+    const h = size === "sm" ? 14 : 15;
+    return `<img class="bf-flag" src="https://flagcdn.com/24x18/${escapeHtml(iso2)}.png" width="${w}" height="${h}" alt="${escapeHtml(c)}" data-flag-code="${escapeHtml(c)}" loading="lazy" />`;
+  }
+
   BF.utils = {
     escapeHtml,
     normalizeText,
@@ -778,6 +812,7 @@
     getBankWebsiteUrl,
     renderBankAvatarHtml,
     hydrateBankAvatars,
+    getCurrencyFlagHtml,
     getVisibleKeys,
     getCols
   };

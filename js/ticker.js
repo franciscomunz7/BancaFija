@@ -21,29 +21,34 @@
       .filter((item) => item.raw !== null);
   }
 
-  async function fetchDolarData() {
+  async function fetchDolarData(forceRefresh = false) {
     const { DOLAR_API_URL, DOLAR_CACHE_KEY, DOLAR_CACHE_TTL_MS } = BF.CONFIG;
 
-    try {
-      const cachedRaw = sessionStorage.getItem(DOLAR_CACHE_KEY);
-      if (cachedRaw) {
-        const cached = JSON.parse(cachedRaw);
-        if (cached && Date.now() - cached.ts < DOLAR_CACHE_TTL_MS && Array.isArray(cached.data)) {
-          return mapDolarItems(cached.data);
+    if (!forceRefresh) {
+      try {
+        const cachedRaw = sessionStorage.getItem(DOLAR_CACHE_KEY);
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw);
+          if (cached && Date.now() - cached.ts < DOLAR_CACHE_TTL_MS && Array.isArray(cached.data)) {
+            BF.dolarFetchedAt = new Date(cached.ts);
+            return mapDolarItems(cached.data);
+          }
         }
+      } catch {
+        // Ignora errores de sessionStorage
       }
-    } catch {
-      // Ignora errores de sessionStorage
     }
 
     const res = await fetch(DOLAR_API_URL, { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const rawList = await res.json();
+    const nowTs = Date.now();
+    BF.dolarFetchedAt = new Date(nowTs);
 
     try {
       sessionStorage.setItem(
         DOLAR_CACHE_KEY,
-        JSON.stringify({ ts: Date.now(), data: rawList })
+        JSON.stringify({ ts: nowTs, data: rawList })
       );
     } catch {
       // Ignora cuota de almacenamiento
@@ -218,7 +223,7 @@
     requestAnimationFrame(step);
   }
 
-  async function initTicker() {
+  async function initTicker(forceRefresh = false) {
     const dot = document.querySelector(".dolar-pulse-dot");
     const viewport = document.getElementById("dolar-ticker-viewport");
     const track = document.getElementById("dolar-ticker-track");
@@ -227,7 +232,7 @@
     if (!viewport || !track) return [];
 
     try {
-      const items = await fetchDolarData();
+      const items = await fetchDolarData(forceRefresh);
       if (!items.length) throw new Error("Sin cotizaciones");
 
       const groupHtml = renderTickerGroup(items);
