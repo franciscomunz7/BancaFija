@@ -2924,6 +2924,7 @@
       normalizeText,
       getBankWebsiteUrl,
       renderBankAvatarHtml,
+      parseNum,
       escapeHtml
     } = BF.utils;
 
@@ -2981,8 +2982,70 @@
       return a.name.localeCompare(b.name, "es");
     });
 
+    // Calcular Ranking objetivo (Índice BancaFija) con datos reales de BCRA + Promociones
+    const pfBestMap = new Map();
+    (dataGlobal?.datos?.plazos_fijos || []).forEach((r) => {
+      const txt = `${r?.denominacion || ""} ${r?.nombreCompleto || ""}`;
+      if (/d[oó]lar|usd|\buva\b/i.test(txt)) return;
+      const tea = parseNum(r?.tasaEfectivaAnualMinima);
+      if (tea === null || tea <= 0) return;
+      const entKey = getEntityKey(getEntityTitle(r));
+      const prev = pfBestMap.get(entKey);
+      if (prev === undefined || tea > prev) pfBestMap.set(entKey, tea);
+    });
+
+    const pkgMinFeeMap = new Map();
+    (dataGlobal?.datos?.paquetes || []).forEach((r) => {
+      const rawFee = r?.comisionMaximaMantenimiento;
+      if (rawFee === null || rawFee === undefined || rawFee === "") return;
+      const fee = parseNum(rawFee);
+      if (fee === null || !Number.isFinite(fee) || fee < 0) return;
+      const entKey = getEntityKey(getEntityTitle(r));
+      const prev = pkgMinFeeMap.get(entKey);
+      if (prev === undefined || fee < prev) pkgMinFeeMap.set(entKey, fee);
+    });
+
+    const promoCountMap = new Map();
+    getActivePromociones().forEach((p) => {
+      const entKey = getEntityKey(p.entidad);
+      promoCountMap.set(entKey, (promoCountMap.get(entKey) || 0) + 1);
+    });
+
+    const maxPfTea = pfBestMap.size ? Math.max(...pfBestMap.values()) : 1;
+    const maxPkgFee = pkgMinFeeMap.size ? Math.max(1, ...pkgMinFeeMap.values()) : 1;
+
+    const scoredList = [];
+    allEntities.forEach((item) => {
+      const key = getEntityKey(item.bcraName || item.name);
+      const pfTea = pfBestMap.get(key) ?? null;
+      const minFee = pkgMinFeeMap.get(key) ?? null;
+      const promos = promoCountMap.get(key) ?? 0;
+
+      if (pfTea === null && minFee === null) {
+        item.rank = null;
+        item.score = -1;
+        return;
+      }
+
+      const pfScore = pfTea !== null ? (pfTea / maxPfTea) * 50 : 0;
+      const feeScore = minFee !== null ? Math.max(0, 1 - minFee / maxPkgFee) * 30 : 0;
+      const promoScore = Math.min(promos, 4) * 5;
+      item.score = pfScore + feeScore + promoScore;
+      item.pfTea = pfTea;
+      scoredList.push(item);
+    });
+
+    scoredList.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      if ((b.pfTea || 0) !== (a.pfTea || 0)) return (b.pfTea || 0) - (a.pfTea || 0);
+      return a.name.localeCompare(b.name, "es", { sensitivity: "base" });
+    });
+    scoredList.forEach((item, idx) => {
+      item.rank = idx + 1;
+    });
+
     let activeCategory = "all";
-    let sortDir = "az";
+    let sortMode = "az";
     let viewMode = "cards";
     try {
       const saved = localStorage.getItem("bancafija_bancos_view");
@@ -3023,8 +3086,14 @@
           return true;
         })
         .sort((a, b) => {
+          if (sortMode === "ranking") {
+            if (a.rank !== null && b.rank !== null) return a.rank - b.rank;
+            if (a.rank !== null) return -1;
+            if (b.rank !== null) return 1;
+            return a.name.localeCompare(b.name, "es", { sensitivity: "base" });
+          }
           const cmp = a.name.localeCompare(b.name, "es", { sensitivity: "base" });
-          return sortDir === "za" ? -cmp : cmp;
+          return sortMode === "za" ? -cmp : cmp;
         });
 
       if (countEl) {
@@ -3054,14 +3123,17 @@
       }
 
       if (viewMode === "table") {
+        const rankTip = "Orden objetivo según tasa de Plazo Fijo, comisiones informadas al BCRA y promociones vigentes";
+        const rankArrow = sortMode === "ranking" ? " ▲" : "";
+        const nameArrow = sortMode === "az" ? " ▲" : sortMode === "za" ? " ▼" : "";
         grid.innerHTML = `<div class="bf-card bf-table-wrap">
           <div class="bf-table-scroll">
             <table class="bf-table" style="min-width:640px;">
               <thead>
                 <tr>
-                  <th>Entidad</th>
+                  <th class="is-center" data-bank-sort="ranking" style="width:92px;cursor:pointer;">Ranking${rankArrow}<span role="button" tabindex="0" class="bf-info-btn" data-tip="RANKING_BF" data-tip-text="${rankTip}" aria-label="Cómo se calcula el Ranking" title="${rankTip}">i</span></th>
+                  <th data-bank-sort="name" style="cursor:pointer;">Entidad${nameArrow}</th>
                   <th>Tipo</th>
-                  <th class="is-num">Productos BCRA</th>
                   <th class="is-center">Sitio oficial</th>
                   <th class="is-center">Ficha</th>
                 </tr>
@@ -3073,15 +3145,16 @@
                     const fichaParam = item.bcraName || item.name;
                     const fichaUrl = `banco.html?entidad=${encodeURIComponent(fichaParam)}`;
                     const typeLabel = getEntityCategoryLabel(item.categoria, item.extra);
+                    const rankDisplay = item.rank !== null ? `#${item.rank}` : "—";
                     return `<tr>
+                      <td class="is-center tabular-nums"><strong>${rankDisplay}</strong></td>
                       <td>
                         <div class="bf-bank-cell">
                           ${renderBankAvatarHtml(item.name, "sm")}
-                          <span style="font-weight:600;">${escapeHtml(item.name)}</span>
+                          <span class="bf-bank-cell-name">${escapeHtml(item.name)}</span>
                         </div>
                       </td>
                       <td><span class="bf-badge">${escapeHtml(typeLabel)}</span></td>
-                      <td class="is-num tabular-nums">${item.count > 0 ? item.count.toLocaleString("es-AR") : "—"}</td>
                       <td class="is-center">${
                         siteUrl
                           ? `<a href="${escapeHtml(siteUrl)}" target="_blank" rel="noopener" class="bf-btn bf-btn-sm">Sitio oficial ↗</a>`
@@ -3108,14 +3181,10 @@
           const typeClass = item.categoria === "wallet" ? "bf-entity-type bf-entity-type--wallet" : "bf-entity-type";
 
           let subText = "";
-          if (item.categoria === "wallet") {
-            subText = item.count > 0
-              ? `${item.count.toLocaleString("es-AR")} ${item.count === 1 ? "producto informado" : "productos informados"} en BCRA`
-              : "Sin paquetes informados en BCRA";
-          } else if (item.count > 0) {
-            subText = `${item.count.toLocaleString("es-AR")} ${item.count === 1 ? "producto informado" : "productos informados"}`;
+          if (item.rank !== null) {
+            subText = `Ranking #${item.rank}`;
           } else {
-            subText = "Sin paquetes informados en BCRA";
+            subText = "Sin datos comparables en BCRA";
           }
 
           return `<article class="bf-card bf-bank-card">
@@ -3142,6 +3211,21 @@
       BF.utils.hydrateBankAvatars(grid);
     }
 
+    grid.addEventListener("click", (e) => {
+      if (e.target.closest(".bf-info-btn")) return;
+      const th = e.target.closest("th[data-bank-sort]");
+      if (!th) return;
+      const mode = th.getAttribute("data-bank-sort");
+      if (mode === "ranking") {
+        sortMode = "ranking";
+      } else if (mode === "name") {
+        sortMode = sortMode === "az" ? "za" : "az";
+      }
+      if (sortSel) sortSel.value = sortMode;
+      bankLimit = BANKS_PAGE_SIZE;
+      renderBanks();
+    });
+
     tabsEl?.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-bank-cat]");
       if (!btn) return;
@@ -3156,7 +3240,8 @@
     });
 
     sortSel?.addEventListener("change", () => {
-      sortDir = sortSel.value === "za" ? "za" : "az";
+      const v = sortSel.value;
+      sortMode = v === "ranking" || v === "za" ? v : "az";
       bankLimit = BANKS_PAGE_SIZE;
       renderBanks();
     });
@@ -4776,7 +4861,7 @@
     } else if (page === "calculadora") {
       if (ok) initCalculadoraPage();
     } else if (page === "bancos") {
-      await loadExtraDatasets();
+      await Promise.all([loadExtraDatasets(), loadPromocionesData()]);
       if (ok) initBancosPage();
     } else if (page === "dolar") {
       await initDolarPage();

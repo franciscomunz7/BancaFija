@@ -3015,6 +3015,24 @@ html.theme-light .bf-friendly-warn {
   font-weight: 600;
 }
 
+.bf-bank-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bf-bank-cell .bank-avatar {
+  flex-shrink: 0;
+}
+
+.bf-bank-cell-name {
+  min-width: 0;
+  line-height: 1.25;
+  white-space: normal;
+  font-weight: 600;
+}
+
+
 
 
 
