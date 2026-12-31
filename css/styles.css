@@ -2908,5 +2908,25 @@ html.theme-light .bf-friendly-warn {
   }
 }
 
+.macro-delta {
+  font-size: 0.68rem;
+  font-weight: 700;
+  margin-left: 0.25rem;
+  cursor: help;
+}
+
+.macro-delta--good {
+  color: #22c55e;
+}
+
+.macro-delta--bad {
+  color: #ef4444;
+}
+
+.macro-delta--flat {
+  color: var(--text-muted);
+}
+
+
 
 

@@ -43,7 +43,7 @@
     },
     VIEW_STORAGE_KEY: "bf_view_mode",
     THEME_STORAGE_KEY: "bf_theme",
-    PAGE_SIZE: 60,
+    PAGE_SIZE: 12,
     MAX_COMPARE: 3,
 
     ACRONYM_TIPS: {

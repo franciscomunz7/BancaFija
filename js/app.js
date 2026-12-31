@@ -790,15 +790,29 @@
         .join("");
     }
 
-    if (pagination) pagination.hidden = true;
+    const visibles = filtered.slice(0, limiteVisible);
+    if (pagination) {
+      if (filtered.length > visibles.length) {
+        pagination.hidden = false;
+        pagination.innerHTML = `<span class="bf-pagination-info tabular-nums">Mostrando ${visibles.length.toLocaleString("es-AR")} de ${filtered.length.toLocaleString("es-AR")}</span>
+          <button type="button" id="btn-load-more-promos" class="bf-btn bf-btn-sm">Ver más</button>`;
+        pagination.querySelector("#btn-load-more-promos")?.addEventListener("click", () => {
+          limiteVisible += BF.CONFIG.PAGE_SIZE;
+          renderPromocionesSection();
+        });
+      } else {
+        pagination.hidden = true;
+        pagination.innerHTML = "";
+      }
+    }
 
     const counterHtml = `<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;font-size:0.8rem;color:var(--text-secondary);">
-      <span>Mostrando <strong class="tabular-nums" style="color:var(--text-primary);">${filtered.length}</strong> promociones y <strong class="tabular-nums" style="color:var(--text-primary);">${portales.length}</strong> portales oficiales</span>
+      <span>Mostrando <strong class="tabular-nums" style="color:var(--text-primary);">${visibles.length}</strong> de <strong class="tabular-nums" style="color:var(--text-primary);">${filtered.length}</strong> promociones y <strong class="tabular-nums" style="color:var(--text-primary);">${portales.length}</strong> portales oficiales</span>
     </div>`;
 
-    const cardsHtml = filtered.length
+    const cardsHtml = visibles.length
       ? `<div class="bf-cards-grid">
-          ${filtered
+          ${visibles
             .map((p) => {
               const vigStr = p.vigencia_hasta ? fmtDate(p.vigencia_hasta) : "Ver portal oficial";
               return `<article class="bf-card bf-product-card">
@@ -2752,6 +2766,10 @@
     };
     syncBankViewButtons();
 
+    const BANKS_PAGE_SIZE = 12;
+    let bankLimit = BANKS_PAGE_SIZE;
+    const banksPagEl = document.getElementById("banks-pagination");
+
     function renderBanks() {
       const q = normalizeText(searchInp ? searchInp.value : "").toLowerCase();
 
@@ -2775,7 +2793,24 @@
 
       if (!filtered.length) {
         grid.innerHTML = `<div class="bf-card bf-empty" style="grid-column:1/-1;">No encontramos entidades en esta categoría con esa búsqueda.</div>`;
+        if (banksPagEl) banksPagEl.hidden = true;
         return;
+      }
+
+      const visibles = filtered.slice(0, bankLimit);
+      if (banksPagEl) {
+        if (filtered.length > visibles.length) {
+          banksPagEl.hidden = false;
+          banksPagEl.innerHTML = `<span class="bf-pagination-info tabular-nums">Mostrando ${visibles.length.toLocaleString("es-AR")} de ${filtered.length.toLocaleString("es-AR")}</span>
+            <button type="button" id="btn-load-more-banks" class="bf-btn bf-btn-sm">Ver más bancos</button>`;
+          banksPagEl.querySelector("#btn-load-more-banks")?.addEventListener("click", () => {
+            bankLimit += BANKS_PAGE_SIZE;
+            renderBanks();
+          });
+        } else {
+          banksPagEl.hidden = true;
+          banksPagEl.innerHTML = "";
+        }
       }
 
       if (viewMode === "table") {
@@ -2792,7 +2827,7 @@
                 </tr>
               </thead>
               <tbody>
-                ${filtered
+                ${visibles
                   .map((item) => {
                     const siteUrl = item.extra?.url || getBankWebsiteUrl(item.bcraName) || getBankWebsiteUrl(item.name);
                     const fichaParam = item.bcraName || item.name;
@@ -2824,7 +2859,7 @@
         return;
       }
 
-      grid.innerHTML = filtered
+      grid.innerHTML = visibles
         .map((item) => {
           const siteUrl = item.extra?.url || getBankWebsiteUrl(item.bcraName) || getBankWebsiteUrl(item.name);
           const fichaParam = item.bcraName || item.name;
@@ -2871,6 +2906,7 @@
       const btn = e.target.closest("[data-bank-cat]");
       if (!btn) return;
       activeCategory = btn.getAttribute("data-bank-cat") || "all";
+      bankLimit = BANKS_PAGE_SIZE;
       tabsEl.querySelectorAll("[data-bank-cat]").forEach((el) => {
         const isOn = el === btn;
         el.classList.toggle("is-active", isOn);
@@ -2881,6 +2917,7 @@
 
     sortSel?.addEventListener("change", () => {
       sortDir = sortSel.value === "za" ? "za" : "az";
+      bankLimit = BANKS_PAGE_SIZE;
       renderBanks();
     });
 
@@ -2898,7 +2935,10 @@
       renderBanks();
     });
 
-    searchInp?.addEventListener("input", renderBanks);
+    searchInp?.addEventListener("input", () => {
+      bankLimit = BANKS_PAGE_SIZE;
+      renderBanks();
+    });
     renderBanks();
   }
 
@@ -4045,42 +4085,60 @@
       return `<span role="button" tabindex="0" class="bf-info-btn" data-tip="${tipKey}" data-tip-text="${escapeHtml(fullTip)}" aria-label="Detalle ${tipKey}">i</span>`;
     };
 
+    const renderDeltaArrow = (curr, prev, upIsGood, tipText) => {
+      if (curr === null || prev === null || !Number.isFinite(curr) || !Number.isFinite(prev)) return "";
+      let sym = "=";
+      let cls = "macro-delta--flat";
+      if (curr > prev) {
+        sym = "▲";
+        cls = upIsGood ? "macro-delta--good" : "macro-delta--bad";
+      } else if (curr < prev) {
+        sym = "▼";
+        cls = upIsGood ? "macro-delta--bad" : "macro-delta--good";
+      }
+      return ` <span class="macro-delta ${cls}" title="${escapeHtml(tipText)}" aria-label="${escapeHtml(tipText)}">${sym}</span>`;
+    };
+
     const chips = [];
 
-    // 1. IPC (mensual e interanual)
+    // 1. Inflación (IPC mensual)
     const ipcM = parseNum(macro.ipc_mensual?.valor);
+    const ipcMPrev = parseNum(macro.ipc_mensual?.valor_anterior);
+    if (ipcM !== null) {
+      const arrow = renderDeltaArrow(ipcM, ipcMPrev, false, "vs. mes anterior");
+      chips.push(
+        `<span class="macro-chip"><span class="macro-chip-k">Inflación (IPC)${tipBtn("IPC", "Variación mensual del Índice de Precios al Consumidor (INDEC / BCRA).", macro.ipc_mensual?.fecha)}</span><span class="macro-chip-v tabular-nums">${fmtPct(ipcM)}${arrow}</span></span>`
+      );
+    }
+
+    // 2. Inflación i.a. (interanual)
     const ipcIa = parseNum(macro.ipc_interanual?.valor);
-    if (ipcM !== null || ipcIa !== null) {
-      const parts = [];
-      if (ipcM !== null) parts.push(`${fmtPct(ipcM)} mens.`);
-      if (ipcIa !== null) parts.push(`${fmtPct(ipcIa)} i.a.`);
+    const ipcIaPrev = parseNum(macro.ipc_interanual?.valor_anterior);
+    if (ipcIa !== null) {
+      const arrow = renderDeltaArrow(ipcIa, ipcIaPrev, false, "vs. mes anterior");
       chips.push(
-        `<span class="macro-chip"><span class="macro-chip-k">IPC${tipBtn("IPC", "Índice de Precios al Consumidor (INDEC / BCRA).", macro.ipc_mensual?.fecha || macro.ipc_interanual?.fecha)}</span><span class="macro-chip-v tabular-nums">${parts.join(" · ")}</span></span>`
+        `<span class="macro-chip"><span class="macro-chip-k">Inflación i.a.${tipBtn("IPC_IA", "Variación interanual del Índice de Precios al Consumidor (INDEC / BCRA).", macro.ipc_interanual?.fecha)}</span><span class="macro-chip-v tabular-nums">${fmtPct(ipcIa)}${arrow}</span></span>`
       );
     }
 
-    // 2. Riesgo País
+    // 3. Riesgo País
     const rp = parseNum(macro.riesgo_pais?.valor);
+    const rpPrev = parseNum(macro.riesgo_pais?.valor_anterior);
     if (rp !== null) {
+      const arrow = renderDeltaArrow(rp, rpPrev, false, "vs. cierre previo");
       chips.push(
-        `<span class="macro-chip"><span class="macro-chip-k">Riesgo País${tipBtn("RIESGO_PAIS", "Índice EMBI+ de J.P. Morgan medido en puntos básicos (pb).", macro.riesgo_pais?.fecha)}</span><span class="macro-chip-v tabular-nums">${Math.round(rp).toLocaleString("es-AR")} pb</span></span>`
-      );
-    }
-
-    // 3. UVA
-    const uvaVal = parseNum(macro.uva?.valor);
-    if (uvaVal !== null) {
-      chips.push(
-        `<span class="macro-chip"><span class="macro-chip-k">UVA${tipBtn("UVA", "Unidad de Valor Adquisitivo.", macro.uva?.fecha)}</span><span class="macro-chip-v tabular-nums">${fmtDolarPrice(uvaVal)}</span></span>`
+        `<span class="macro-chip"><span class="macro-chip-k">Riesgo País${tipBtn("RIESGO_PAIS", "Índice EMBI+ de J.P. Morgan medido en puntos básicos (pb).", macro.riesgo_pais?.fecha)}</span><span class="macro-chip-v tabular-nums">${Math.round(rp).toLocaleString("es-AR")} pb${arrow}</span></span>`
       );
     }
 
     // 4. Reservas BCRA (en millones USD)
     const resVal = parseNum(macro.reservas_bcra?.valor);
+    const resPrev = parseNum(macro.reservas_bcra?.valor_anterior);
     if (resVal !== null) {
       const resStr = `USD ${Math.round(resVal).toLocaleString("es-AR")} M`;
+      const arrow = renderDeltaArrow(resVal, resPrev, true, "vs. cierre previo");
       chips.push(
-        `<span class="macro-chip"><span class="macro-chip-k">Reservas BCRA${tipBtn("RESERVAS_BCRA", "Reservas internacionales brutas del BCRA (en millones de USD).", macro.reservas_bcra?.fecha)}</span><span class="macro-chip-v tabular-nums">${resStr}</span></span>`
+        `<span class="macro-chip"><span class="macro-chip-k">Reservas BCRA${tipBtn("RESERVAS_BCRA", "Reservas internacionales brutas del BCRA (en millones de USD).", macro.reservas_bcra?.fecha)}</span><span class="macro-chip-v tabular-nums">${resStr}${arrow}</span></span>`
       );
     }
 
