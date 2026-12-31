@@ -176,7 +176,22 @@
       nacion: "img/logos/nacion.svg",
       bnamas: "img/logos/nacion.svg",
       formosa: "img/logos/banco-formosa.svg",
-      claropay: "img/logos/claropay.svg"
+      claropay: "img/logos/claropay.svg",
+      columbia: "img/logos/columbia.svg",
+      bse: "img/logos/bse.svg",
+      bmr: "img/logos/bmr.svg",
+      bind: "img/logos/bind.svg",
+      finansur: "img/logos/finansur.svg",
+      bibank: "img/logos/bibank.svg",
+      masventas: "img/logos/masventas.svg",
+      julio: "img/logos/julio.svg",
+      cmf: "img/logos/cmf.svg",
+      bst: "img/logos/bst.svg",
+      sucredito: "img/logos/sucredito.svg",
+      brou: "img/logos/brou.svg",
+      cfa: "img/logos/cfa.svg",
+      naldo: "img/logos/naldo.svg",
+      personalpay: "img/logos/personalpay.svg"
     },
 
     // Mapa exhaustivo de entidades de Argentina (domain = favicon verificado, url = sitio oficial opcional)

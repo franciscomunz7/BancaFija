@@ -2728,18 +2728,46 @@
     });
 
     let activeCategory = "all";
+    let sortDir = "az";
+    let viewMode = "cards";
+    try {
+      const saved = localStorage.getItem("bancafija_bancos_view");
+      if (saved === "table" || saved === "cards") viewMode = saved;
+    } catch {}
+
+    const sortSel = document.getElementById("banks-sort");
+    const viewCardsBtn = document.getElementById("banks-view-cards");
+    const viewTableBtn = document.getElementById("banks-view-table");
+
+    const syncBankViewButtons = () => {
+      if (viewCardsBtn) {
+        viewCardsBtn.classList.toggle("is-active", viewMode === "cards");
+        viewCardsBtn.setAttribute("aria-pressed", String(viewMode === "cards"));
+      }
+      if (viewTableBtn) {
+        viewTableBtn.classList.toggle("is-active", viewMode === "table");
+        viewTableBtn.setAttribute("aria-pressed", String(viewMode === "table"));
+      }
+      grid.classList.toggle("bf-banks-grid", viewMode === "cards");
+    };
+    syncBankViewButtons();
 
     function renderBanks() {
       const q = normalizeText(searchInp ? searchInp.value : "").toLowerCase();
 
-      const filtered = allEntities.filter((item) => {
-        if (activeCategory !== "all" && item.categoria !== activeCategory) return false;
-        if (q) {
-          const hay = normalizeText(`${item.name} ${item.bcraName} ${item.extra?.subtitulo || ""}`).toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
+      const filtered = allEntities
+        .filter((item) => {
+          if (activeCategory !== "all" && item.categoria !== activeCategory) return false;
+          if (q) {
+            const hay = normalizeText(`${item.name} ${item.bcraName} ${item.extra?.subtitulo || ""}`).toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => {
+          const cmp = a.name.localeCompare(b.name, "es", { sensitivity: "base" });
+          return sortDir === "za" ? -cmp : cmp;
+        });
 
       if (countEl) {
         countEl.textContent = `${filtered.length.toLocaleString("es-AR")} entidades`;
@@ -2747,6 +2775,52 @@
 
       if (!filtered.length) {
         grid.innerHTML = `<div class="bf-card bf-empty" style="grid-column:1/-1;">No encontramos entidades en esta categoría con esa búsqueda.</div>`;
+        return;
+      }
+
+      if (viewMode === "table") {
+        grid.innerHTML = `<div class="bf-card bf-table-wrap">
+          <div class="bf-table-scroll">
+            <table class="bf-table" style="min-width:640px;">
+              <thead>
+                <tr>
+                  <th>Entidad</th>
+                  <th>Tipo</th>
+                  <th class="is-num">Productos BCRA</th>
+                  <th class="is-center">Sitio oficial</th>
+                  <th class="is-center">Ficha</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered
+                  .map((item) => {
+                    const siteUrl = item.extra?.url || getBankWebsiteUrl(item.bcraName) || getBankWebsiteUrl(item.name);
+                    const fichaParam = item.bcraName || item.name;
+                    const fichaUrl = `banco.html?entidad=${encodeURIComponent(fichaParam)}`;
+                    const typeLabel = getEntityCategoryLabel(item.categoria, item.extra);
+                    return `<tr>
+                      <td>
+                        <div class="bf-bank-cell">
+                          ${renderBankAvatarHtml(item.name, "sm")}
+                          <span style="font-weight:600;">${escapeHtml(item.name)}</span>
+                        </div>
+                      </td>
+                      <td><span class="bf-badge">${escapeHtml(typeLabel)}</span></td>
+                      <td class="is-num tabular-nums">${item.count > 0 ? item.count.toLocaleString("es-AR") : "—"}</td>
+                      <td class="is-center">${
+                        siteUrl
+                          ? `<a href="${escapeHtml(siteUrl)}" target="_blank" rel="noopener" class="bf-btn bf-btn-sm">Sitio oficial ↗</a>`
+                          : "—"
+                      }</td>
+                      <td class="is-center"><a href="${fichaUrl}" class="bf-btn bf-btn-sm">Ver ficha</a></td>
+                    </tr>`;
+                  })
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+        BF.utils.hydrateBankAvatars(grid);
         return;
       }
 
@@ -2802,6 +2876,25 @@
         el.classList.toggle("is-active", isOn);
         el.setAttribute("aria-selected", String(isOn));
       });
+      renderBanks();
+    });
+
+    sortSel?.addEventListener("change", () => {
+      sortDir = sortSel.value === "za" ? "za" : "az";
+      renderBanks();
+    });
+
+    viewCardsBtn?.addEventListener("click", () => {
+      viewMode = "cards";
+      try { localStorage.setItem("bancafija_bancos_view", "cards"); } catch {}
+      syncBankViewButtons();
+      renderBanks();
+    });
+
+    viewTableBtn?.addEventListener("click", () => {
+      viewMode = "table";
+      try { localStorage.setItem("bancafija_bancos_view", "table"); } catch {}
+      syncBankViewButtons();
       renderBanks();
     });
 
