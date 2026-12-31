@@ -7,10 +7,90 @@
   let nextRowSeq = 1;
 
   let dataGlobal = null;
+  let historicoData = { series: {} };
   let promocionesData = { promociones: [], portales_oficiales: [] };
   let entidadesExtra = [];
   let entidadesInfoMap = {};
   let seccionActiva = "plazos_fijos";
+
+  async function loadHistoricoData() {
+    try {
+      const res = await fetch("data/historico.json", { cache: "no-store" });
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json && typeof json === "object" && json.series) {
+        historicoData = json;
+      }
+    } catch {
+      // Mantiene vacío si falla
+    }
+  }
+
+  const MY_ENTITIES_KEY = "bancafija_mis_entidades";
+  let misEntidades = [];
+  let soloMisEntidades = false;
+
+  function getEntityKey(name) {
+    const entry = BF.utils.getBankEntry ? BF.utils.getBankEntry(name) : null;
+    if (entry?.key) return entry.key;
+    return BF.utils.normalizeText(String(name || "")).toLowerCase().trim();
+  }
+
+  function loadMyEntities() {
+    try {
+      const raw = localStorage.getItem(MY_ENTITIES_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      misEntidades = Array.isArray(arr) ? arr.filter((x) => typeof x === "string" && x) : [];
+    } catch {
+      misEntidades = [];
+    }
+  }
+
+  function saveMyEntities() {
+    try {
+      localStorage.setItem(MY_ENTITIES_KEY, JSON.stringify(misEntidades));
+    } catch {}
+  }
+
+  function matchesMyEntities(name) {
+    if (!misEntidades.length) return true;
+    const key = getEntityKey(name);
+    return misEntidades.includes(key);
+  }
+
+  function renderSparklineSvg(points, opts = {}) {
+    if (!Array.isArray(points) || points.length < 2) return "";
+    const w = opts.width || 140;
+    const h = opts.height || 34;
+    const pad = 3;
+    const vals = points.map((p) => Number(p.valor)).filter((v) => Number.isFinite(v));
+    if (vals.length < 2) return "";
+    const min = Math.min(...vals);
+    const max = Math.max(...vals);
+    const range = max - min || 1;
+    const coords = points.map((p, idx) => {
+      const x = pad + (idx / (points.length - 1)) * (w - pad * 2);
+      const y = h - pad - ((Number(p.valor) - min) / range) * (h - pad * 2);
+      return { x: x.toFixed(1), y: y.toFixed(1), fecha: p.fecha || "", valor: Number(p.valor) };
+    });
+    const polyPts = coords.map((c) => `${c.x},${c.y}`).join(" ");
+    const last = coords[coords.length - 1];
+    const first = coords[0];
+    const trendUp = last.valor >= first.valor;
+    const stroke = opts.color || (opts.semantic ? (trendUp === opts.upIsGood ? "#22c55e" : "#ef4444") : "#D4AF37");
+    const fmtVal = (v) =>
+      opts.unit === "$"
+        ? `$${v.toLocaleString("es-AR", { maximumFractionDigits: 2 })}`
+        : opts.unit === "%"
+          ? `${v.toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 2 })}%`
+          : v.toLocaleString("es-AR", { maximumFractionDigits: 0 });
+    const titleStr = `${opts.label || "Evolución"}: ${first.fecha} (${fmtVal(first.valor)}) → ${last.fecha} (${fmtVal(last.valor)})`;
+    return `<svg class="bf-sparkline" viewBox="0 0 ${w} ${h}" width="100%" height="${h}" role="img" aria-label="${BF.utils.escapeHtml(titleStr)}">
+      <title>${BF.utils.escapeHtml(titleStr)}</title>
+      <polyline fill="none" stroke="${stroke}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" points="${polyPts}" />
+      <circle cx="${last.x}" cy="${last.y}" r="2.4" fill="${stroke}" />
+    </svg>`;
+  }
 
   function getTodayIsoDate() {
     const d = new Date();
@@ -463,6 +543,7 @@
     }
 
     const filtered = lista.filter((item) => {
+      if (soloMisEntidades && misEntidades.length && !matchesMyEntities(getEntityTitle(item))) return false;
       if (bankFilter && getEntityTitle(item) !== bankFilter) return false;
 
       if (extraFilter.startsWith("curr:")) {
@@ -632,11 +713,12 @@
   function calcRealMonthlyRate(teaPct) {
     const ipc = BF.utils.parseNum(dataGlobal?.indicadores_macro?.ipc_mensual?.valor);
     if (!Number.isFinite(teaPct) || teaPct <= 0 || ipc === null) return null;
-    const tem = (Math.pow(1 + teaPct / 100, 1 / 12) - 1) * 100;
-    const real = ((1 + tem / 100) / (1 + ipc / 100) - 1) * 100;
+    const tna = BF.utils.teaToTna(teaPct);
+    const tem = tna !== null ? (tna / 100 / 12) * 100 : (Math.pow(1 + teaPct / 100, 1 / 12) - 1) * 100;
+    const real = tem - ipc;
     const rem12 = BF.utils.parseNum(dataGlobal?.indicadores_macro?.rem_12m?.valor);
-    const remMensual = rem12 !== null ? (Math.pow(1 + rem12 / 100, 1 / 12) - 1) * 100 : null;
-    const realVsRem = remMensual !== null ? ((1 + tem / 100) / (1 + remMensual / 100) - 1) * 100 : null;
+    const remMensual = rem12 !== null ? (rem12 / 100 / 12) * 100 : null;
+    const realVsRem = remMensual !== null ? tem - remMensual : null;
     return { tem, ipc, real, remMensual, realVsRem };
   }
 
@@ -648,11 +730,10 @@
       maximumFractionDigits: 1
     });
     const cls = info.real >= 0 ? "bf-badge--real-pos" : "bf-badge--real-neg";
-    const text =
-      info.real >= 0
-        ? `Rinde +${absStr}% real mensual vs. último IPC`
-        : `Pierde -${absStr}% real mensual vs. último IPC`;
-    return `<span class="bf-badge ${cls}">${text}<span role="button" tabindex="0" class="bf-info-btn" data-tip="TASA_REAL" aria-label="Qué es tasa real">i</span></span>`;
+    const sign = info.real > 0 ? "+" : info.real < 0 ? "-" : "";
+    const text = `${sign}${absStr} p.p. vs. inflación`;
+    const tip = "Rendimiento mensual estimado (TNA/12) vs. última inflación mensual informada";
+    return `<span class="bf-badge ${cls}" title="${tip}">${text}<span role="button" tabindex="0" class="bf-info-btn" data-tip="TASA_REAL" data-tip-text="${tip}" aria-label="Qué es tasa real">i</span></span>`;
   }
 
   function getCaTypeLabel(row) {
@@ -710,6 +791,7 @@
 
     const activePromos = getActivePromociones();
     const filtered = activePromos.filter((p) => {
+      if (soloMisEntidades && misEntidades.length && !matchesMyEntities(p.entidad)) return false;
       if (bankFilter && p.entidad !== bankFilter) return false;
       if (rubroFilter && p.rubro !== rubroFilter) return false;
       if (medioFilter && p.medio_pago !== medioFilter) return false;
@@ -1766,6 +1848,151 @@
     document.getElementById("btn-compare-link")?.addEventListener("click", (e) => copyCompareLink(e.currentTarget));
     document.getElementById("btn-compare-modal-link")?.addEventListener("click", (e) => copyCompareLink(e.currentTarget));
 
+    // Mis bancos y billeteras (localStorage)
+    loadMyEntities();
+    const btnMyEnt = document.getElementById("btn-my-entities");
+    const btnFilterMyEnt = document.getElementById("btn-filter-my-entities");
+    const myEntModal = document.getElementById("my-entities-modal");
+    const myEntSearch = document.getElementById("my-entities-search");
+    const myEntList = document.getElementById("my-entities-list");
+    const btnMyEntClear = document.getElementById("btn-my-entities-clear");
+    const btnMyEntClose = document.getElementById("btn-my-entities-close");
+
+    const buildEntityCatalog = () => {
+      const { getEntityTitle, normalizeText, renderBankAvatarHtml } = BF.utils;
+      const map = new Map();
+      const addEnt = (displayName) => {
+        const clean = String(displayName || "").trim();
+        if (!clean) return;
+        const key = getEntityKey(clean);
+        if (!key) return;
+        if (!map.has(key)) {
+          map.set(key, { key, label: clean, search: normalizeText(clean).toLowerCase() });
+        }
+      };
+      [
+        "Banco Nación / BNA+",
+        "Banco Galicia",
+        "Santander",
+        "BBVA",
+        "Banco Macro",
+        "Banco Provincia / Cuenta DNI",
+        "Banco Ciudad",
+        "ICBC",
+        "Banco Patagonia",
+        "Banco Supervielle",
+        "Banco Credicoop",
+        "Banco Hipotecario",
+        "Banco Comafi",
+        "Brubank",
+        "Mercado Pago",
+        "MODO",
+        "Naranja X",
+        "Ualá",
+        "Personal Pay",
+        "Prex",
+        "Claro Pay"
+      ].forEach(addEnt);
+      (BF.CONFIG.SECCIONES || []).forEach((s) => {
+        (dataGlobal?.datos?.[s.id] || []).forEach((r) => addEnt(getEntityTitle(r)));
+      });
+      (promocionesData?.promociones || []).forEach((p) => addEnt(p.entidad));
+      (entidadesExtra || []).forEach((e) => addEnt(e.nombre));
+      return [...map.values()].sort((a, b) => a.label.localeCompare(b.label, "es"));
+    };
+
+    const syncMyEntButtons = () => {
+      if (btnMyEnt) btnMyEnt.textContent = `Mis entidades (${misEntidades.length})`;
+      if (btnFilterMyEnt) {
+        if (!misEntidades.length) soloMisEntidades = false;
+        btnFilterMyEnt.classList.toggle("is-active", soloMisEntidades);
+        btnFilterMyEnt.setAttribute("aria-pressed", String(soloMisEntidades));
+      }
+    };
+
+    const renderMyEntitiesModalList = () => {
+      if (!myEntList) return;
+      const { normalizeText, escapeHtml, renderBankAvatarHtml } = BF.utils;
+      const q = normalizeText(myEntSearch ? myEntSearch.value : "").toLowerCase();
+      const catalog = buildEntityCatalog().filter((e) => !q || e.search.includes(q));
+      myEntList.innerHTML = catalog.length
+        ? catalog
+            .map((e) => {
+              const active = misEntidades.includes(e.key);
+              return `<button type="button" class="bf-my-ent-chip ${active ? "is-active" : ""}" data-my-ent-key="${escapeHtml(e.key)}" aria-pressed="${active}">
+                ${renderBankAvatarHtml(e.label, "sm")}
+                <span>${escapeHtml(e.label)}</span>
+              </button>`;
+            })
+            .join("")
+        : `<div class="bf-empty">No encontramos entidades con ese nombre.</div>`;
+      BF.utils.hydrateBankAvatars(myEntList);
+    };
+
+    btnMyEnt?.addEventListener("click", () => {
+      if (!myEntModal) return;
+      renderMyEntitiesModalList();
+      myEntModal.hidden = false;
+      myEntSearch?.focus();
+    });
+
+    btnFilterMyEnt?.addEventListener("click", () => {
+      if (!misEntidades.length) {
+        if (myEntModal) {
+          renderMyEntitiesModalList();
+          myEntModal.hidden = false;
+          myEntSearch?.focus();
+        }
+        return;
+      }
+      soloMisEntidades = !soloMisEntidades;
+      limiteVisible = BF.CONFIG.PAGE_SIZE;
+      syncMyEntButtons();
+      renderResults();
+    });
+
+    myEntSearch?.addEventListener("input", renderMyEntitiesModalList);
+
+    myEntList?.addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-my-ent-key]");
+      if (!chip) return;
+      const key = chip.dataset.myEntKey;
+      if (!key) return;
+      const idx = misEntidades.indexOf(key);
+      if (idx >= 0) {
+        misEntidades.splice(idx, 1);
+      } else {
+        misEntidades.push(key);
+      }
+      saveMyEntities();
+      syncMyEntButtons();
+      renderMyEntitiesModalList();
+      if (soloMisEntidades) renderResults();
+    });
+
+    btnMyEntClear?.addEventListener("click", () => {
+      misEntidades = [];
+      soloMisEntidades = false;
+      saveMyEntities();
+      syncMyEntButtons();
+      renderMyEntitiesModalList();
+      renderResults();
+    });
+
+    btnMyEntClose?.addEventListener("click", () => {
+      if (myEntModal) myEntModal.hidden = true;
+      renderResults();
+    });
+
+    myEntModal?.addEventListener("click", (e) => {
+      if (e.target === myEntModal) {
+        myEntModal.hidden = true;
+        renderResults();
+      }
+    });
+
+    syncMyEntButtons();
+
     const modal = document.getElementById("compare-modal");
     document.getElementById("btn-compare-close")?.addEventListener("click", () => {
       if (modal) modal.hidden = true;
@@ -2098,7 +2325,20 @@
 
       arsHeadEl.innerHTML = `En <strong class="tabular-nums">${dias} días</strong> ganás <strong class="tabular-nums">+${fmtArs(res.ganancia, 0)}</strong> y retirás <strong class="tabular-nums">${fmtArs(res.total, 0)}</strong>`;
       if (arsRealEl) {
-        arsRealEl.innerHTML = renderRealRateBadgeHtml(tea);
+        const realInfo = calcRealMonthlyRate(tea);
+        if (realInfo) {
+          const absStr = Math.abs(realInfo.real).toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+          const cls = realInfo.real > 0 ? "bf-badge--real-pos" : realInfo.real < 0 ? "bf-badge--real-neg" : "";
+          const msg =
+            realInfo.real > 0.05
+              ? `Le gana a la última inflación mensual por +${absStr} p.p.`
+              : realInfo.real < -0.05
+                ? `Queda -${absStr} p.p. por debajo de la última inflación mensual`
+                : `Empata con la última inflación mensual (${fmtPct(realInfo.ipc)})`;
+          arsRealEl.innerHTML = `<span class="bf-badge ${cls}" title="Rendimiento mensual estimado (TNA/12) vs. última inflación mensual informada">${msg}</span>`;
+        } else {
+          arsRealEl.innerHTML = "";
+        }
       }
     };
 
@@ -3175,6 +3415,19 @@
                 ? ((venta - oficialVenta) / oficialVenta) * 100
                 : null;
             const ts = BF.utils.fmtDolarTimestamp(item.raw.fechaActualizacion);
+            const histKey =
+              item.casa === "oficial"
+                ? "dolar_oficial"
+                : item.casa === "blue"
+                  ? "dolar_blue"
+                  : item.casa === "bolsa"
+                    ? "dolar_mep"
+                    : "";
+            const sparkPts = histKey ? historicoData?.series?.[histKey] : null;
+            const sparkHtml =
+              Array.isArray(sparkPts) && sparkPts.length >= 2
+                ? `<div class="bf-spark-wrap" title="Tendencia últimos ${sparkPts.length} días">${renderSparklineSvg(sparkPts, { label: `Dólar ${item.label}`, unit: "$", height: 34 })}</div>`
+                : "";
 
             return `<article class="bf-card bf-dolar-card">
               <div class="bf-dolar-head">
@@ -3198,6 +3451,7 @@
                   <div class="bf-kpi-value tabular-nums">${BF.utils.fmtDolarPrice(venta)}</div>
                 </div>
               </div>
+              ${sparkHtml}
               <div class="bf-dolar-meta tabular-nums">
                 <span>Spread: ${spread !== null ? BF.utils.fmtDolarPrice(spread) : "—"}</span>
                 <span>${ts ? `Act. ${ts}` : ""}</span>
@@ -4085,6 +4339,16 @@
       return `<span role="button" tabindex="0" class="bf-info-btn" data-tip="${tipKey}" data-tip-text="${escapeHtml(fullTip)}" aria-label="Detalle ${tipKey}">i</span>`;
     };
 
+    const getLastTwo = (seriesKey, currVal, prevFallback) => {
+      const arr = historicoData?.series?.[seriesKey];
+      if (Array.isArray(arr) && arr.length >= 2) {
+        const last = parseNum(arr[arr.length - 1]?.valor);
+        const prev = parseNum(arr[arr.length - 2]?.valor);
+        if (last !== null && prev !== null) return { curr: currVal ?? last, prev };
+      }
+      return { curr: currVal, prev: prevFallback };
+    };
+
     const renderDeltaArrow = (curr, prev, upIsGood, tipText) => {
       if (curr === null || prev === null || !Number.isFinite(curr) || !Number.isFinite(prev)) return "";
       let sym = "=";
@@ -4096,49 +4360,45 @@
         sym = "▼";
         cls = upIsGood ? "macro-delta--bad" : "macro-delta--good";
       }
-      return ` <span class="macro-delta ${cls}" title="${escapeHtml(tipText)}" aria-label="${escapeHtml(tipText)}">${sym}</span>`;
+      return `<span class="macro-delta ${cls}" title="${escapeHtml(tipText)}" aria-label="${escapeHtml(tipText)}">${sym}</span>`;
     };
 
     const chips = [];
 
-    // 1. Inflación (IPC mensual)
-    const ipcM = parseNum(macro.ipc_mensual?.valor);
-    const ipcMPrev = parseNum(macro.ipc_mensual?.valor_anterior);
-    if (ipcM !== null) {
-      const arrow = renderDeltaArrow(ipcM, ipcMPrev, false, "vs. mes anterior");
+    // 1. Inflación mensual
+    const ipcPair = getLastTwo("inflacion_mensual", parseNum(macro.ipc_mensual?.valor), parseNum(macro.ipc_mensual?.valor_anterior));
+    if (ipcPair.curr !== null) {
+      const arrow = renderDeltaArrow(ipcPair.curr, ipcPair.prev, false, "vs. mes anterior");
       chips.push(
-        `<span class="macro-chip"><span class="macro-chip-k">Inflación (IPC)${tipBtn("IPC", "Variación mensual del Índice de Precios al Consumidor (INDEC / BCRA).", macro.ipc_mensual?.fecha)}</span><span class="macro-chip-v tabular-nums">${fmtPct(ipcM)}${arrow}</span></span>`
+        `<span class="macro-chip"><span class="macro-chip-k">Inflación mensual${arrow}${tipBtn("IPC", "Variación mensual del Índice de Precios al Consumidor (INDEC / BCRA).", macro.ipc_mensual?.fecha)}</span><span class="macro-chip-v tabular-nums">${fmtPct(ipcPair.curr)}</span></span>`
       );
     }
 
-    // 2. Inflación i.a. (interanual)
-    const ipcIa = parseNum(macro.ipc_interanual?.valor);
-    const ipcIaPrev = parseNum(macro.ipc_interanual?.valor_anterior);
-    if (ipcIa !== null) {
-      const arrow = renderDeltaArrow(ipcIa, ipcIaPrev, false, "vs. mes anterior");
+    // 2. Inflación interanual
+    const ipcIaPair = getLastTwo("inflacion_interanual", parseNum(macro.ipc_interanual?.valor), parseNum(macro.ipc_interanual?.valor_anterior));
+    if (ipcIaPair.curr !== null) {
+      const arrow = renderDeltaArrow(ipcIaPair.curr, ipcIaPair.prev, false, "vs. mes anterior");
       chips.push(
-        `<span class="macro-chip"><span class="macro-chip-k">Inflación i.a.${tipBtn("IPC_IA", "Variación interanual del Índice de Precios al Consumidor (INDEC / BCRA).", macro.ipc_interanual?.fecha)}</span><span class="macro-chip-v tabular-nums">${fmtPct(ipcIa)}${arrow}</span></span>`
+        `<span class="macro-chip"><span class="macro-chip-k">Inflación interanual${arrow}${tipBtn("IPC_IA", "Variación interanual del Índice de Precios al Consumidor (INDEC / BCRA).", macro.ipc_interanual?.fecha)}</span><span class="macro-chip-v tabular-nums">${fmtPct(ipcIaPair.curr)}</span></span>`
       );
     }
 
     // 3. Riesgo País
-    const rp = parseNum(macro.riesgo_pais?.valor);
-    const rpPrev = parseNum(macro.riesgo_pais?.valor_anterior);
-    if (rp !== null) {
-      const arrow = renderDeltaArrow(rp, rpPrev, false, "vs. cierre previo");
+    const rpPair = getLastTwo("riesgo_pais", parseNum(macro.riesgo_pais?.valor), parseNum(macro.riesgo_pais?.valor_anterior));
+    if (rpPair.curr !== null) {
+      const arrow = renderDeltaArrow(rpPair.curr, rpPair.prev, false, "vs. cierre previo");
       chips.push(
-        `<span class="macro-chip"><span class="macro-chip-k">Riesgo País${tipBtn("RIESGO_PAIS", "Índice EMBI+ de J.P. Morgan medido en puntos básicos (pb).", macro.riesgo_pais?.fecha)}</span><span class="macro-chip-v tabular-nums">${Math.round(rp).toLocaleString("es-AR")} pb${arrow}</span></span>`
+        `<span class="macro-chip"><span class="macro-chip-k">Riesgo País${arrow}${tipBtn("RIESGO_PAIS", "Índice EMBI+ de J.P. Morgan medido en puntos básicos (pb).", macro.riesgo_pais?.fecha)}</span><span class="macro-chip-v tabular-nums">${Math.round(rpPair.curr).toLocaleString("es-AR")} pb</span></span>`
       );
     }
 
-    // 4. Reservas BCRA (en millones USD)
-    const resVal = parseNum(macro.reservas_bcra?.valor);
-    const resPrev = parseNum(macro.reservas_bcra?.valor_anterior);
-    if (resVal !== null) {
-      const resStr = `USD ${Math.round(resVal).toLocaleString("es-AR")} M`;
-      const arrow = renderDeltaArrow(resVal, resPrev, true, "vs. cierre previo");
+    // 4. Reservas
+    const resPair = getLastTwo("reservas_bcra", parseNum(macro.reservas_bcra?.valor), parseNum(macro.reservas_bcra?.valor_anterior));
+    if (resPair.curr !== null) {
+      const resStr = `USD ${Math.round(resPair.curr).toLocaleString("es-AR")} M`;
+      const arrow = renderDeltaArrow(resPair.curr, resPair.prev, true, "vs. cierre previo");
       chips.push(
-        `<span class="macro-chip"><span class="macro-chip-k">Reservas BCRA${tipBtn("RESERVAS_BCRA", "Reservas internacionales brutas del BCRA (en millones de USD).", macro.reservas_bcra?.fecha)}</span><span class="macro-chip-v tabular-nums">${resStr}${arrow}</span></span>`
+        `<span class="macro-chip"><span class="macro-chip-k">Reservas${arrow}${tipBtn("RESERVAS_BCRA", "Reservas internacionales brutas del BCRA (en millones de USD).", macro.reservas_bcra?.fecha)}</span><span class="macro-chip-v tabular-nums">${resStr}</span></span>`
       );
     }
 
@@ -4149,8 +4409,17 @@
     if (ofVenta > 0 && mepVenta > 0) {
       const brecha = ((mepVenta - ofVenta) / ofVenta) * 100;
       const sign = brecha >= 0 ? "+" : "";
+      const ofHist = historicoData?.series?.dolar_oficial;
+      const mepHist = historicoData?.series?.dolar_mep;
+      let prevBrecha = null;
+      if (Array.isArray(ofHist) && ofHist.length >= 2 && Array.isArray(mepHist) && mepHist.length >= 2) {
+        const pOf = Number(ofHist[ofHist.length - 2]?.valor);
+        const pMep = Number(mepHist[mepHist.length - 2]?.valor);
+        if (pOf > 0 && pMep > 0) prevBrecha = ((pMep - pOf) / pOf) * 100;
+      }
+      const arrow = renderDeltaArrow(Number(brecha.toFixed(1)), prevBrecha !== null ? Number(prevBrecha.toFixed(1)) : null, false, "vs. cierre previo");
       chips.push(
-        `<span class="macro-chip"><span class="macro-chip-k">Brecha MEP${tipBtn("BRECHA_MEP", "Diferencia porcentual en vivo entre Dólar MEP y Dólar Oficial (DolarApi).")}</span><span class="macro-chip-v tabular-nums">${sign}${brecha.toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</span></span>`
+        `<span class="macro-chip"><span class="macro-chip-k">Brecha MEP${arrow}${tipBtn("BRECHA_MEP", "Diferencia porcentual en vivo entre Dólar MEP y Dólar Oficial (DolarApi).")}</span><span class="macro-chip-v tabular-nums">${sign}${brecha.toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</span></span>`
       );
     }
 
@@ -4178,15 +4447,79 @@
       );
     }
 
+    const isComparador = document.body?.dataset?.page === "comparador";
+    const hasMacroSparks =
+      isComparador &&
+      ((historicoData?.series?.inflacion_mensual?.length || 0) >= 2 ||
+        (historicoData?.series?.riesgo_pais?.length || 0) >= 2 ||
+        (historicoData?.series?.reservas_bcra?.length || 0) >= 2);
+
+    if (hasMacroSparks) {
+      chips.push(
+        `<button type="button" id="macro-spark-toggle" class="bf-btn bf-btn-sm" aria-expanded="false" style="padding:0.18rem 0.55rem;font-size:0.72rem;">Evolución ▾</button>`
+      );
+    }
+
     if (chips.length) {
       inner.innerHTML = chips.join("");
       bar.hidden = false;
 
+      if (hasMacroSparks) {
+        let drawer = document.getElementById("macro-spark-drawer");
+        if (!drawer) {
+          drawer = document.createElement("div");
+          drawer.id = "macro-spark-drawer";
+          drawer.className = "macro-spark-drawer container";
+          drawer.hidden = true;
+          bar.appendChild(drawer);
+        }
+        const sparkCards = [
+          {
+            title: "Inflación mensual",
+            pts: historicoData?.series?.inflacion_mensual,
+            unit: "%",
+            semantic: true,
+            upIsGood: false
+          },
+          {
+            title: "Riesgo País (pb)",
+            pts: historicoData?.series?.riesgo_pais,
+            unit: "",
+            semantic: true,
+            upIsGood: false
+          },
+          {
+            title: "Reservas BCRA (M USD)",
+            pts: historicoData?.series?.reservas_bcra,
+            unit: "",
+            semantic: true,
+            upIsGood: true
+          }
+        ]
+          .filter((c) => Array.isArray(c.pts) && c.pts.length >= 2)
+          .map(
+            (c) => `<div class="macro-spark-card">
+              <div class="macro-spark-title">${escapeHtml(c.title)}</div>
+              ${renderSparklineSvg(c.pts, { label: c.title, unit: c.unit, semantic: c.semantic, upIsGood: c.upIsGood, height: 32 })}
+            </div>`
+          )
+          .join("");
+        drawer.innerHTML = `<div class="macro-spark-grid">${sparkCards}</div>`;
+
+        const toggleBtn = document.getElementById("macro-spark-toggle");
+        toggleBtn?.addEventListener("click", () => {
+          const isHidden = drawer.hidden;
+          drawer.hidden = !isHidden;
+          toggleBtn.setAttribute("aria-expanded", String(isHidden));
+          toggleBtn.textContent = isHidden ? "Evolución ▴" : "Evolución ▾";
+        });
+      }
+
       const pfLink = document.getElementById("macro-best-pf-link");
-      if (pfLink && document.body?.dataset?.page === "comparador") {
+      if (pfLink && isComparador) {
         pfLink.addEventListener("click", (e) => {
           e.preventDefault();
-          const pfTab = document.querySelector('#category-tabs [data-section="plazos_fijos"]');
+          const pfTab = document.querySelector('#tabs [data-section="plazos_fijos"]');
           if (pfTab) pfTab.click();
           const target = document.getElementById("results-container");
           target?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -4425,7 +4758,8 @@
     registerServiceWorker();
     BF.initTicker();
 
-    const ok = await loadBcraData();
+    const [ok] = await Promise.all([loadBcraData(), loadHistoricoData()]);
+    if (ok) renderMacroBar();
     if (ok) fetchLiveRiesgoPais();
     startLiveRefreshLoop();
 
