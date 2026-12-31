@@ -2931,7 +2931,6 @@
       grid.innerHTML = `<div class="bf-card bf-empty" style="grid-column:1/-1;">No pudimos obtener las cotizaciones de DolarApi en este momento. Intentá nuevamente en unos instantes.</div>`;
     }
 
-    const dolarLiveStampEl = document.getElementById("dolar-live-stamp");
     const dolarStampEl = document.getElementById("dolar-updated-stamp");
     const refreshBtn = document.getElementById("dolar-refresh-btn");
 
@@ -2957,17 +2956,6 @@
     let oficialVenta = 0;
 
     function updateLiveStamps() {
-      if (dolarLiveStampEl) {
-        const dt = BF.dolarFetchedAt instanceof Date ? BF.dolarFetchedAt : new Date();
-        const hhmmss = new Intl.DateTimeFormat("es-AR", {
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-          hour12: false
-        }).format(dt);
-        const spanText = dolarLiveStampEl.querySelector("span:last-child");
-        if (spanText) spanText.textContent = `En vivo · ${hhmmss}`;
-      }
       if (dolarStampEl && items.length) {
         const latestIso = items
           .map((i) => i.raw?.fechaActualizacion)
@@ -4080,7 +4068,6 @@
   async function loadBcraData() {
     const badgeFecha = document.getElementById("badge-fecha");
     const legalUpdated = document.getElementById("legal-updated");
-    const bcraStamp = document.getElementById("bcra-updated-stamp");
     try {
       const res = await fetch(BF.CONFIG.DATA_URL, { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -4114,16 +4101,10 @@
       const fechaLabel = fecha || "s/d";
       if (badgeFecha) badgeFecha.textContent = fechaLabel;
       if (legalUpdated) legalUpdated.textContent = fechaLabel;
-      if (bcraStamp) {
-        bcraStamp.textContent = fecha
-          ? `BCRA actualizado: ${fecha}`
-          : "Datos oficiales BCRA (Régimen de Transparencia)";
-      }
       renderMacroBar();
       return true;
     } catch {
       if (badgeFecha) badgeFecha.textContent = "—";
-      if (bcraStamp) bcraStamp.textContent = "Datos BCRA no disponibles";
       return false;
     }
   }

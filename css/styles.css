@@ -2860,4 +2860,53 @@ html.theme-light .bf-friendly-warn {
   color: var(--text-secondary);
 }
 
+/* ==========================================================================
+   Micro-interacciones y accesibilidad (v4.9)
+   ========================================================================== */
+.bf-bank-card,
+.bf-product-card,
+.bf-btn,
+.bf-tab {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.bf-table tbody tr {
+  transition: background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+@media (hover: hover) {
+  .bf-bank-card:hover,
+  .bf-product-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  }
+
+  html.theme-light .bf-bank-card:hover,
+  html.theme-light .bf-product-card:hover {
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+  }
+
+  .bf-table tbody tr:hover {
+    background-color: rgba(212, 175, 55, 0.05);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+
+  .bf-btn:hover {
+    transform: translateY(-1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
 

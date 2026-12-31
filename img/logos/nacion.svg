@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Banco Nación">
+  <rect width="64" height="64" rx="12" fill="#005596"/>
+  <path d="M14 44h36v4H14zm3-22h30v3H17zm3 5h5v15h-5zm10 0h4v15h-4zm9 0h5v15h-5zM32 11l18 9H14l18-9z" fill="#FFFFFF"/>
+  <rect x="14" y="49" width="36" height="3" rx="1.5" fill="#75AADB"/>
+</svg>

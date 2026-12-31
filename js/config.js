@@ -172,7 +172,10 @@
     },
 
     // Respaldo local opcional en assets/bancos/ (ej: galicia: "assets/bancos/galicia.svg")
-    LOCAL_BANK_LOGOS: {},
+    LOCAL_BANK_LOGOS: {
+      nacion: "img/logos/nacion.svg",
+      claropay: "img/logos/claropay.svg"
+    },
 
     // Mapa exhaustivo de entidades de Argentina (domain = favicon verificado, url = sitio oficial opcional)
     BANK_LOGO_DOMAINS: [
@@ -268,7 +271,8 @@
       { re: /lemon\s?cash|\blemon\b/i, key: "lemon", domain: "lemon.me", url: "https://www.lemon.me" },
       { re: /astropay/i, key: "astropay", domain: "astropay.com", url: "https://www.astropay.com" },
       { re: /cuenta\s?dni/i, key: "cuentadni", domain: "bancoprovincia.com.ar", url: "https://www.bancoprovincia.com.ar/cuentadni" },
-      { re: /bna\+/i, key: "bnamas", domain: "bna.com.ar", url: "https://www.bna.com.ar/Personas/bnamas" }
+      { re: /bna\+/i, key: "bnamas", domain: "bna.com.ar", url: "https://www.bna.com.ar/Personas/bnamas" },
+      { re: /claro\s?pay/i, key: "claropay", domain: "claropay.com.ar", url: "https://www.claropay.com.ar" }
     ]
   };
 
