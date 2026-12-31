@@ -108,15 +108,15 @@
       extraccionCajeros: "Extracción cajeros (otra red/entidad)",
       territorioValidez: "Territorio",
       fechaInformacion: "Actualizado",
+      __ca_tipo: "Tipo y moneda",
       __pf_est: "Ganancia est."
     },
 
     SECTION_PRIORITY_COLS: {
       cajas_ahorro: [
         "descripcionEntidad",
-        "procesoSimplificadoDebidaDiligencia",
-        "extraccionCajeros",
-        "fechaInformacion"
+        "__ca_tipo",
+        "procesoSimplificadoDebidaDiligencia"
       ],
       paquetes: [
         "descripcionEntidad",
@@ -742,7 +742,7 @@
     if (!lista || !lista.length) return [];
     const available = new Set(getVisibleKeys(lista[0], false));
     if (sectionId === "plazos_fijos") available.add("__pf_est");
-    if (sectionId === "cajas_ahorro") available.add("extraccionCajeros");
+    if (sectionId === "cajas_ahorro") available.add("__ca_tipo");
     if (sectionId === "paquetes") available.delete("territorioValidez");
 
     const preferred = BF.CONFIG.SECTION_PRIORITY_COLS[sectionId] || [];

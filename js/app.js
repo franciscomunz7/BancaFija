@@ -299,13 +299,6 @@
     const extraSel = document.getElementById("filter-extra");
     if (!bankSel || !extraSel || !dataGlobal) return;
 
-    if (seccionActiva === "paquetes") {
-      extraSel.value = "";
-      extraSel.hidden = true;
-    } else {
-      extraSel.hidden = false;
-    }
-
     const lista = dataGlobal?.datos?.[seccionActiva] || [];
 
     const prevBank = bankSel.value;
@@ -318,33 +311,25 @@
     if (banks.includes(prevBank)) bankSel.value = prevBank;
 
     const prevExtra = extraSel.value;
-    const territories = (dataGlobal?.territorios_detectados || []).filter(
-      (t) => t && !/^\d+$/.test(String(t).trim())
-    );
     const currencies = [
       ...new Set(lista.map((r) => String(r.denominacion || "").trim()).filter(Boolean))
     ].sort((a, b) => a.localeCompare(b, "es"));
 
-    let opts = `<option value="">Todos los territorios / monedas</option>`;
-    if (currencies.length) {
-      opts += `<optgroup label="Moneda">${currencies
+    if (!currencies.length || seccionActiva === "paquetes" || seccionActiva === "cajas_ahorro" || seccionActiva === "tarjetas_credito") {
+      extraSel.value = "";
+      extraSel.hidden = true;
+      extraSel.innerHTML = `<option value="">Todas las monedas</option>`;
+    } else {
+      extraSel.hidden = false;
+      extraSel.innerHTML = `<option value="">Todas las monedas</option>${currencies
         .map(
           (c) =>
             `<option value="curr:${BF.utils.escapeHtml(normalizeText(c).toLowerCase())}">${BF.utils.escapeHtml(c)}</option>`
         )
-        .join("")}</optgroup>`;
-    }
-    if (territories.length) {
-      opts += `<optgroup label="Territorio">${territories
-        .map(
-          (t) =>
-            `<option value="terr:${BF.utils.escapeHtml(normalizeText(t).toLowerCase())}">${BF.utils.escapeHtml(t)}</option>`
-        )
-        .join("")}</optgroup>`;
-    }
-    extraSel.innerHTML = opts;
-    if ([...extraSel.options].some((o) => o.value === prevExtra)) {
-      extraSel.value = prevExtra;
+        .join("")}`;
+      if ([...extraSel.options].some((o) => o.value === prevExtra)) {
+        extraSel.value = prevExtra;
+      }
     }
   }
 
@@ -367,7 +352,7 @@
 
     const q = normalizeText(searchInput ? searchInput.value : "").toLowerCase();
     const bankFilter = bankSel ? bankSel.value : "";
-    const extraFilter = extraSel ? extraSel.value : "";
+    const extraFilter = extraSel && !extraSel.hidden ? extraSel.value : "";
 
     if (clearBtn) {
       clearBtn.hidden = !(q || bankFilter || extraFilter);
@@ -379,10 +364,6 @@
       if (extraFilter.startsWith("curr:")) {
         const target = extraFilter.slice(5);
         if (normalizeText(item.denominacion).toLowerCase() !== target) return false;
-      } else if (extraFilter.startsWith("terr:")) {
-        const target = extraFilter.slice(5);
-        const terr = normalizeText(item.territorioValidez).toLowerCase();
-        if (terr && terr !== target && !terr.includes("todo el territorio")) return false;
       }
 
       if (q) {
@@ -567,10 +548,21 @@
     return `<span class="bf-badge ${cls}">${text}<span role="button" tabindex="0" class="bf-info-btn" data-tip="TASA_REAL" aria-label="Qué es tasa real">i</span></span>`;
   }
 
+  function getCaTypeLabel(row) {
+    const raw = `${row?.nombreCompleto || ""} ${row?.denominacion || ""}`.trim();
+    if (/d[oó]lar|usd/i.test(raw)) return "Caja de ahorro en dólares";
+    if (/extranjera/i.test(raw)) return "Caja de ahorro en moneda extranjera";
+    if (/corriente/i.test(raw)) return "Cuenta corriente en pesos";
+    return "Caja de ahorro en pesos";
+  }
+
   function renderCellContent(row, col) {
     const { fmtVal, calcPlazoFijoYield, parseNum, fmtArs, getEntityTitle } = BF.utils;
     if (col === "descripcionEntidad") {
       return bankLinkHtml(getEntityTitle(row), "sm");
+    }
+    if (col === "__ca_tipo") {
+      return BF.utils.escapeHtml(getCaTypeLabel(row));
     }
     if (col === "productosIntegrantes") {
       return renderPackageChipsHtml(row[col]);
@@ -613,7 +605,7 @@
 
       const getColAlignCls = (c) => {
         if (BF.utils.isNumericKey(c)) return "is-num";
-        if (c === "canalConstitucion") return "is-center";
+        if (c === "canalConstitucion" || c === "procesoSimplificadoDebidaDiligencia") return "is-center";
         return "";
       };
 
@@ -643,7 +635,7 @@
             .map((c) => {
               const alignCls = BF.utils.isNumericKey(c)
                 ? "is-num tabular-nums"
-                : c === "canalConstitucion"
+                : c === "canalConstitucion" || c === "procesoSimplificadoDebidaDiligencia"
                   ? "is-center"
                   : "";
               let content = renderCellContent(row, c);
@@ -682,8 +674,9 @@
           return `${map[c] || 11}%`;
         }
         if (seccionActiva === "cajas_ahorro") {
-          if (c === "descripcionEntidad") return "45%";
-          return `${Math.floor((89 - 45) / Math.max(1, cols.length - 1))}%`;
+          if (c === "descripcionEntidad") return "46%";
+          if (c === "__ca_tipo") return "28%";
+          return "15%";
         }
         if (cols.length === 5) {
           const w5 = [22, 22, 13, 13, 19];
@@ -791,29 +784,181 @@
       .join("");
   }
 
+  function buildCompareTechnicalRows(item) {
+    const d = item?.data || {};
+    const sec = item?.sectionId || seccionActiva;
+    const {
+      parseNum,
+      fmtArs,
+      fmtDate,
+      fmtVal,
+      formatProductName,
+      formatCanalLabel,
+      teaToTna,
+      cleanDisplayText,
+      escapeHtml,
+      getBankWebsiteUrl
+    } = BF.utils;
+
+    const notInf = `<span style="color:var(--text-muted);">No informado en BCRA</span>`;
+    const fmtPct = (n) =>
+      n !== null
+        ? `${n.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`
+        : notInf;
+    const fmtMoney = (v) => {
+      const n = parseNum(v);
+      return n !== null ? fmtArs(n, 0) : notInf;
+    };
+    const fmtTxt = (v) => {
+      const s = cleanDisplayText(v);
+      return s && !/^[-0.]+$/.test(s) ? escapeHtml(s) : notInf;
+    };
+    const cleanInfoText = (v) => {
+      const s = cleanDisplayText(v);
+      return s && !/^[-0.]+$/.test(s) ? s : "";
+    };
+    const siteUrl = getBankWebsiteUrl(item.entity);
+    const siteHtml = siteUrl
+      ? `<a href="${escapeHtml(siteUrl)}" target="_blank" rel="noopener" class="bf-footer-ext">Sitio oficial ↗</a>`
+      : notInf;
+
+    const rows = [];
+    const add = (label, valHtml) => rows.push({ label, valHtml });
+
+    if (sec === "plazos_fijos") {
+      const tea = parseNum(d.tasaEfectivaAnualMinima);
+      const tna = tea !== null ? teaToTna(tea) : null;
+      const tem = tea !== null && tea > 0 ? (Math.pow(1 + tea / 100, 1 / 12) - 1) * 100 : null;
+      const realBadge = tea !== null ? renderRealRateBadgeHtml(tea) : "";
+      const minDias = parseNum(d.plazoMinimoInvertirDias);
+      const canal = formatCanalLabel(d.canalConstitucion);
+      const infoRaw = cleanDisplayText(d.masInformacion);
+      let reqCliente = "Consultar si exige cuenta previa";
+      if (/no\s+cliente|sin\s+cuenta|web/i.test(infoRaw)) {
+        reqCliente = "Disponible para no clientes / web";
+      } else if (/cliente|cuenta|home\s*banking/i.test(`${infoRaw} ${d.canalConstitucion || ""}`)) {
+        reqCliente = "Requiere cuenta o acceso en la entidad (verificar modalidad no clientes)";
+      }
+
+      add("Denominación / Producto", fmtTxt(formatProductName(d.nombreCompleto) || item.product));
+      add("Moneda", fmtTxt(d.denominacion || (/uva/i.test(d.nombreCompleto || "") ? "UVA" : "Pesos (BCRA)")));
+      add("TNA (estimada)", fmtPct(tna));
+      add("TEA mínima", fmtPct(tea));
+      add("TEM (mensual)", tem !== null ? `${fmtPct(tem)}${realBadge ? ` <div style="margin-top:0.25rem;">${realBadge}</div>` : ""}` : notInf);
+      add("Plazo mínimo / máximo", `${minDias !== null ? `${minDias.toLocaleString("es-AR")} días` : "No informado"} / Máx.: no informado en BCRA`);
+      add("Monto mínimo / máximo", `${fmtMoney(d.montoMinimoInvertir)} / Máx.: no informado en BCRA`);
+      add("Canal de constitución", escapeHtml(canal));
+      add("¿Requiere ser cliente / tener cuenta?", escapeHtml(reqCliente));
+      add("Condiciones / Más información", infoRaw ? escapeHtml(infoRaw) : notInf);
+      add("Sitio oficial", siteHtml);
+    } else if (sec === "cajas_ahorro") {
+      const alta = String(d.procesoSimplificadoDebidaDiligencia || "").trim().toUpperCase();
+      add("Producto", fmtTxt(formatProductName(d.nombreCompleto) || "Caja de ahorro estándar"));
+      add("Tipo y moneda", escapeHtml(getCaTypeLabel(d)));
+      add("Alta digital", alta === "SI" ? "Sí" : alta === "NO" ? "No" : notInf);
+      add("Comisión de mantenimiento", d.comisionMaximaMantenimiento !== undefined ? fmtMoney(d.comisionMaximaMantenimiento) : notInf);
+      add("Comisiones informadas en BCRA", d.masInformacion ? fmtTxt(d.masInformacion) : notInf);
+      add("Canal / Requisitos", d.canalConstitucion || d.beneficiario ? fmtTxt(d.canalConstitucion || d.beneficiario) : notInf);
+      add("Fecha información BCRA", d.fechaInformacion ? fmtDate(d.fechaInformacion) : notInf);
+      add("Sitio oficial", siteHtml);
+    } else if (sec === "paquetes") {
+      const mens = parseNum(d.comisionMaximaMantenimiento);
+      const anual = mens !== null ? mens * 12 : null;
+      const reqs = [];
+      if (parseNum(d.ingresoMinimoMensual) !== null) reqs.push(`Ingreso mín.: ${fmtArs(parseNum(d.ingresoMinimoMensual), 0)}`);
+      if (parseNum(d.antiguedadLaboralMinimaMeses) !== null) reqs.push(`Antigüedad: ${parseNum(d.antiguedadLaboralMinimaMeses)} meses`);
+      if (parseNum(d.edadMaximaSolicitada) !== null) reqs.push(`Edad máx.: ${parseNum(d.edadMaximaSolicitada)} años`);
+
+      add("Nombre del paquete", fmtTxt(formatProductName(d.nombreCompleto) || item.product));
+      add("Comisión máx. mensual (sin bonif., IVA incl.)", fmtMoney(d.comisionMaximaMantenimiento));
+      add("Comisión máx. anual (sin bonif.)", anual !== null ? fmtArs(anual, 0) : notInf);
+      add("Productos incluidos", d.productosIntegrantes ? renderPackageChipsHtml(d.productosIntegrantes) : notInf);
+      add("Beneficiarios / Segmento", [cleanDisplayText(d.segmento), cleanDisplayText(d.beneficiarios)].filter(Boolean).map(escapeHtml).join(" · ") || notInf);
+      add("Requisitos informados", reqs.length ? escapeHtml(reqs.join(" · ")) : notInf);
+      add("Condiciones de bonificación", cleanDisplayText(d.masInformacion) ? escapeHtml(cleanDisplayText(d.masInformacion)) : `<span style="color:var(--text-muted);">BCRA no informa monto mínimo para bonificar</span>`);
+      add("Sitio oficial", siteHtml);
+    } else if (sec === "tarjetas_credito") {
+      const mant = parseNum(d.comisionMaximaAdministracionMantenimiento);
+      const renov = parseNum(d.comisionMaximaRenovacion);
+      const infoTxt = cleanInfoText(d.masInformacion);
+      const zeroContext = infoTxt
+        ? escapeHtml(infoTxt)
+        : "Condición no detallada en BCRA — verificar en tarifario oficial";
+
+      const fmtCardFee = (num, isAnnual = false) => {
+        if (num === null) return notInf;
+        if (num === 0) {
+          return `$0 <div style="font-size:0.74rem;color:var(--text-muted);margin-top:0.2rem;">${zeroContext}</div>`;
+        }
+        return isAnnual ? fmtArs(num, 0) : `${fmtArs(num, 0)} / mes (${fmtArs(num * 12, 0)} / año)`;
+      };
+
+      const reqs = [];
+      if (parseNum(d.ingresoMinimoMensual) !== null) reqs.push(`Ingreso mín.: ${fmtArs(parseNum(d.ingresoMinimoMensual), 0)}`);
+      if (parseNum(d.antiguedadLaboralMinimaMeses) !== null) reqs.push(`Antigüedad: ${parseNum(d.antiguedadLaboralMinimaMeses)} meses`);
+      if (parseNum(d.edadMaximaSolicitada) !== null) reqs.push(`Edad máx.: ${parseNum(d.edadMaximaSolicitada)} años`);
+
+      add("Marca y categoría", [cleanDisplayText(formatProductName(d.nombreCompleto)), cleanDisplayText(d.segmento)].filter(Boolean).map(escapeHtml).join(" · ") || notInf);
+      add("Comisión mantenimiento", fmtCardFee(mant, false));
+      add("Comisión renovación anual", fmtCardFee(renov, true));
+      add("TEA financiación", fmtPct(parseNum(d.tasaEfectivaAnualMaximaFinanciacion)));
+      add("TEA adelanto de efectivo", fmtPct(parseNum(d.tasaEfectivaAnualMaximaAdelantoEfectivo)));
+      add("Requisitos", reqs.length ? escapeHtml(reqs.join(" · ")) : notInf);
+      add("Observaciones / Más información", infoTxt ? escapeHtml(infoTxt) : notInf);
+      add("Sitio oficial", siteHtml);
+    } else {
+      // Préstamos: personales, hipotecarios, prendarios
+      const tea = parseNum(d.tasaEfectivaAnualMaxima);
+      const tna = tea !== null ? teaToTna(tea) : null;
+      const cft = parseNum(d.costoFinancieroEfectivoTotalMaximo);
+      const plazoMax = parseNum(d.plazoMaximoOtorgable);
+      const relCuota = parseNum(d.relacionCuotaIngreso);
+      const relTas = parseNum(d.relacionMontoTasacion);
+      const cancel = parseNum(d.cargoMaximoCancelacionAnticipada);
+      const reqs = [];
+      if (parseNum(d.ingresoMinimoMensual) !== null) reqs.push(`Ingreso mín.: ${fmtArs(parseNum(d.ingresoMinimoMensual), 0)}`);
+      if (parseNum(d.antiguedadLaboralMinimaMeses) !== null) reqs.push(`Antigüedad: ${parseNum(d.antiguedadLaboralMinimaMeses)} meses`);
+      if (parseNum(d.edadMaximaSolicitada) !== null) reqs.push(`Edad máx.: ${parseNum(d.edadMaximaSolicitada)} años`);
+
+      add("Línea / Producto", fmtTxt(formatProductName(d.nombreCompleto) || item.product));
+      add("Moneda / Índice", fmtTxt(d.denominacion));
+      add("TNA (estimada)", fmtPct(tna));
+      add("TEA máxima", fmtPct(tea));
+      add("CFT efectivo anual máx.", fmtPct(cft));
+      add("Tipo de tasa", fmtTxt(d.tipoTasa));
+      if (sec === "prestamos_hipotecarios" || sec === "prestamos_prendarios") {
+        add("% máx. financiación / tasación", relTas !== null ? `${relTas.toLocaleString("es-AR", { maximumFractionDigits: 1 })}%` : notInf);
+      }
+      add("Monto mínimo / máximo", `${d.montoMinimoOtorgable !== undefined ? fmtMoney(d.montoMinimoOtorgable) : notInf} / ${fmtMoney(d.montoMaximoOtorgable)}`);
+      add("Plazo máximo", plazoMax !== null ? `${plazoMax.toLocaleString("es-AR")} meses` : notInf);
+      add("Cuota inicial ref.", fmtMoney(d.cuotaInicial));
+      add("Relación cuota / ingreso", relCuota !== null ? `${relCuota.toLocaleString("es-AR", { maximumFractionDigits: 1 })}%` : notInf);
+      add("Cargo cancelación anticipada", cancel !== null ? `${cancel.toLocaleString("es-AR", { maximumFractionDigits: 2 })}%` : notInf);
+      add("Destino / Beneficiarios", [cleanDisplayText(d.destinoFondos), cleanDisplayText(d.beneficiario)].filter(Boolean).map(escapeHtml).join(" · ") || notInf);
+      add("Requisitos", reqs.length ? escapeHtml(reqs.join(" · ")) : notInf);
+      add("Más información", cleanDisplayText(d.masInformacion) ? escapeHtml(cleanDisplayText(d.masInformacion)) : notInf);
+      add("Sitio oficial", siteHtml);
+    }
+
+    return rows;
+  }
+
   function openCompareModal() {
     const modal = document.getElementById("compare-modal");
     const body = document.getElementById("compare-modal-body");
-    if (!modal || !body || !seleccionados.length) return;
+    const items = seleccionados.filter((s) => s.sectionId === seccionActiva);
+    if (!modal || !body || !items.length) return;
 
-    const unionKeys = [];
-    seleccionados.forEach((item) => {
-      BF.utils.getVisibleKeys(item.data, false).forEach((k) => {
-        if (!unionKeys.includes(k)) unionKeys.push(k);
-      });
-    });
-
-    const colsStyle = `grid-template-columns: repeat(${seleccionados.length}, minmax(220px, 1fr));`;
+    const colsStyle = `grid-template-columns: repeat(${items.length}, minmax(240px, 1fr));`;
     body.innerHTML = `<div class="bf-compare-grid" style="${colsStyle}">
-      ${seleccionados
+      ${items
         .map((item) => {
-          const rowsHtml = unionKeys
-            .filter((k) => k !== "descripcionEntidad" && k !== "nombreCompleto")
-            .slice(0, 12)
+          const rows = buildCompareTechnicalRows(item);
+          const rowsHtml = rows
             .map(
-              (k) => `<div class="bf-compare-row">
-              <span style="color:var(--text-secondary)">${BF.utils.escapeHtml(BF.utils.fmtKey(k, pfDias))}</span>
-              <strong class="tabular-nums">${BF.utils.fmtVal(item.data[k], k)}</strong>
+              (r) => `<div class="bf-compare-row">
+              <span style="color:var(--text-secondary)">${BF.utils.escapeHtml(r.label)}</span>
+              <strong class="tabular-nums">${r.valHtml}</strong>
             </div>`
             )
             .join("");

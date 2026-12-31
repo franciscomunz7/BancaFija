@@ -2561,11 +2561,49 @@ html.theme-light .bf-fx-opt.is-selected {
   text-overflow: ellipsis;
 }
 
+.bf-footer-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.bf-footer-brand {
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.bf-footer-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
 .bf-footer-disclaimer {
-  margin: 0.35rem auto 0;
-  max-width: 720px;
+  margin: 0.25rem 0 0;
+  max-width: none;
   font-size: 0.72rem;
-  line-height: 1.45;
+  line-height: 1.4;
   color: var(--text-muted);
   text-align: center;
+}
+
+@media (min-width: 900px) {
+  .bf-footer-disclaimer {
+    white-space: nowrap;
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 899px) {
+  .bf-footer-top {
+    justify-content: center;
+    text-align: center;
+  }
 }
