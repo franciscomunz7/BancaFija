@@ -671,7 +671,8 @@ html.theme-light .bf-tab:hover {
   font-weight: 600;
 }
 
-.bf-tab.is-active:hover {
+.bf-tab.is-active:hover,
+html.theme-light .bf-tab.is-active:hover {
   background-color: var(--accent-hover);
   border-color: var(--accent-hover);
   color: var(--accent-fg);
@@ -786,9 +787,8 @@ html.theme-light .bf-tab:hover {
   font-size: 0.98rem;
   font-weight: 700;
   color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .bf-calc-result-box {
@@ -2605,5 +2605,166 @@ html.theme-light .bf-fx-opt.is-selected {
   .bf-footer-top {
     justify-content: center;
     text-align: center;
+  }
+}
+
+/* ==========================================================================
+   Calculadoras guiadas (v4.1)
+   ========================================================================== */
+.bf-calc-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.bf-step-box {
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.bf-step-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.bf-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background-color: var(--accent);
+  color: var(--accent-fg);
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bf-step-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.bf-calc .bf-select,
+.bf-calc .bf-input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bf-option-info {
+  padding: 0.75rem 0.95rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.bf-friendly-warn {
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.1);
+  color: #FBBF24;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+html.theme-light .bf-friendly-warn {
+  color: #B45309;
+  border-color: rgba(180, 83, 9, 0.35);
+}
+
+.bf-hero-result {
+  padding: 1.15rem 1.25rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.bf-hero-result-main {
+  margin: 0;
+  font-size: clamp(1.1rem, 2vw, 1.38rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.bf-hero-result-sub {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.bf-hero-result-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.bf-details {
+  margin-top: 0.25rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.6rem;
+}
+
+.bf-details-summary {
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  user-select: none;
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  transition: color 0.18s ease;
+}
+
+.bf-details-summary:hover {
+  color: var(--text-primary);
+}
+
+.bf-details-summary::before {
+  content: "▸";
+  display: inline-block;
+  transition: transform 0.15s ease;
+}
+
+.bf-details[open] .bf-details-summary::before {
+  transform: rotate(90deg);
+}
+
+.bf-details-body {
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 900px) {
+  .bf-calc-steps {
+    grid-template-columns: 1fr;
   }
 }

@@ -84,192 +84,298 @@
       <section class="bf-hero">
         <div class="bf-pill">
           <span class="bf-pill-dot" aria-hidden="true"></span>
-          <span>Simulador de Plazo Fijo · Datos BCRA</span>
+          <span>Calculadoras guiadas · Datos oficiales BCRA</span>
         </div>
-        <h1 class="bf-hero-title">Calculadora de Plazo Fijo</h1>
+        <h1 class="bf-hero-title">Calculadoras financieras</h1>
         <p class="bf-hero-desc">
-          Ingresá monto y plazo para ver cuánto ganás en cada banco con las tasas vigentes informadas al BCRA.
+          Simulá paso a paso cuánto ganás con un plazo fijo en pesos o dólares, calculá la primera cuota de un préstamo UVA o compará el costo de tu paquete bancario.
         </p>
         <div class="bf-stamp-wrap">
-          <span id="bcra-updated-stamp" class="bf-updated-stamp tabular-nums">Datos BCRA actualizados: —</span>
+          <span id="bcra-updated-stamp" class="bf-updated-stamp tabular-nums">BCRA actualizado: —</span>
         </div>
       </section>
 
-      <!-- Calculadora de Plazo Fijo -->
-      <section id="pf-calc" class="bf-card bf-calc" aria-label="Calculadora de Plazo Fijo">
-        <div class="bf-calc-grid">
-          <label class="bf-field">
-            <span class="bf-label">Banco o entidad</span>
-            <select id="pf-bank" class="bf-select">
-              <option value="__best_bank__">Mejor tasa bancaria</option>
-            </select>
-          </label>
+      <!-- Pestañas de la Calculadora -->
+      <div id="calc-mode-tabs" class="bf-tabs" role="tablist" aria-label="Tipo de calculadora">
+        <button type="button" class="bf-tab is-active" role="tab" aria-selected="true" data-calc-tab="pf-ars">Plazo Fijo ARS</button>
+        <button type="button" class="bf-tab" role="tab" aria-selected="false" data-calc-tab="pf-usd">Plazo Fijo USD</button>
+        <button type="button" class="bf-tab" role="tab" aria-selected="false" data-calc-tab="uva">Simulador UVA</button>
+        <button type="button" class="bf-tab" role="tab" aria-selected="false" data-calc-tab="savings">Comparar costo de paquete</button>
+      </div>
 
-          <div class="bf-field">
-            <span class="bf-label">Monto a invertir (ARS)</span>
-            <input id="pf-amount" type="number" min="1000" step="50000" value="1000000" class="bf-input tabular-nums" />
-            <div class="bf-quick-pills" role="group" aria-label="Montos rápidos">
-              <button type="button" class="bf-quick-btn tabular-nums" data-pf-amount="100000">$100.000</button>
-              <button type="button" class="bf-quick-btn tabular-nums" data-pf-amount="500000">$500.000</button>
-              <button type="button" class="bf-quick-btn tabular-nums is-active" data-pf-amount="1000000">$1.000.000</button>
+      <!-- 1. Plazo Fijo en Pesos -->
+      <div id="panel-pf-ars" class="bf-stack" data-calc-panel="pf-ars">
+        <section id="pf-ars-calc" class="bf-card bf-calc" aria-label="Calculadora de Plazo Fijo en Pesos">
+          <div class="bf-calc-steps">
+            <div class="bf-step-box">
+              <div class="bf-step-head"><span class="bf-step-num">1</span><span>Elegí tu banco</span></div>
+              <select id="pf-ars-bank" class="bf-select" aria-label="Banco para Plazo Fijo en pesos"></select>
+            </div>
+
+            <div class="bf-step-box">
+              <div class="bf-step-head"><span class="bf-step-num">2</span><span>Elegí el tipo de plazo fijo</span></div>
+              <select id="pf-ars-option" class="bf-select" aria-label="Opción de Plazo Fijo en pesos"></select>
+            </div>
+
+            <div class="bf-step-box">
+              <div class="bf-step-head"><span class="bf-step-num">3</span><span>Poné cuánta plata y por cuántos días</span></div>
+              <div class="bf-step-inputs">
+                <label class="bf-field">
+                  <span class="bf-label">Monto en pesos (ARS)</span>
+                  <input id="pf-ars-amount" type="number" min="1" step="10000" value="100000" inputmode="numeric" class="bf-input tabular-nums" />
+                  <div class="bf-quick-pills" role="group" aria-label="Montos rápidos en pesos">
+                    <button type="button" class="bf-quick-btn tabular-nums is-active" data-ars-amount="100000">$100.000</button>
+                    <button type="button" class="bf-quick-btn tabular-nums" data-ars-amount="500000">$500.000</button>
+                    <button type="button" class="bf-quick-btn tabular-nums" data-ars-amount="1000000">$1.000.000</button>
+                  </div>
+                </label>
+
+                <label class="bf-field">
+                  <span class="bf-label">Plazo (días)</span>
+                  <input id="pf-ars-days" type="number" min="1" max="1095" step="1" value="30" inputmode="numeric" class="bf-input tabular-nums" />
+                  <div class="bf-quick-pills" role="group" aria-label="Plazos rápidos">
+                    <button type="button" class="bf-quick-btn tabular-nums is-active" data-ars-days="30">30 días</button>
+                    <button type="button" class="bf-quick-btn tabular-nums" data-ars-days="60">60 días</button>
+                    <button type="button" class="bf-quick-btn tabular-nums" data-ars-days="90">90 días</button>
+                    <button type="button" class="bf-quick-btn tabular-nums" data-ars-days="180">180 días</button>
+                  </div>
+                </label>
+              </div>
             </div>
           </div>
 
-          <div class="bf-field">
-            <span class="bf-label">Plazo (días)</span>
-            <select id="pf-days" class="bf-select tabular-nums">
-              <option value="30" selected>30 días</option>
-              <option value="60">60 días</option>
-              <option value="90">90 días</option>
-              <option value="180">180 días</option>
-              <option value="365">365 días</option>
-            </select>
-            <div class="bf-quick-pills" role="group" aria-label="Plazos rápidos">
-              <button type="button" class="bf-quick-btn tabular-nums is-active" data-pf-days="30">30d</button>
-              <button type="button" class="bf-quick-btn tabular-nums" data-pf-days="60">60d</button>
-              <button type="button" class="bf-quick-btn tabular-nums" data-pf-days="90">90d</button>
+          <div id="pf-ars-option-info" class="bf-option-info"></div>
+          <div id="pf-ars-error" class="bf-friendly-warn" hidden></div>
+
+          <div class="bf-hero-result" aria-live="polite">
+            <p id="pf-ars-headline" class="bf-hero-result-main">—</p>
+            <div id="pf-ars-real-row" class="bf-hero-result-badges"></div>
+
+            <details class="bf-details">
+              <summary class="bf-details-summary">Ver detalle técnico</summary>
+              <div class="bf-details-body bf-calc-summary">
+                <div class="bf-calc-stat">
+                  <span class="bf-calc-stat-k">TNA<span role="button" tabindex="0" class="bf-info-btn" data-tip="TNA" aria-label="Qué es TNA">i</span> · Tasa anual (referencia)</span>
+                  <strong id="pf-ars-tna" class="bf-calc-stat-v tabular-nums">—</strong>
+                </div>
+                <div class="bf-calc-stat">
+                  <span class="bf-calc-stat-k">TEA<span role="button" tabindex="0" class="bf-info-btn" data-tip="TEA" aria-label="Qué es TEA">i</span> · Ganancia real en 1 año si reinvertís</span>
+                  <strong id="pf-ars-tea" class="bf-calc-stat-v tabular-nums">—</strong>
+                </div>
+                <div class="bf-calc-stat">
+                  <span class="bf-calc-stat-k">TEM · Lo que rinde por mes</span>
+                  <strong id="pf-ars-tem" class="bf-calc-stat-v tabular-nums">—</strong>
+                </div>
+                <div class="bf-calc-stat">
+                  <span class="bf-calc-stat-k">Último IPC mensual (referencia)</span>
+                  <strong id="pf-ars-ipc" class="bf-calc-stat-v tabular-nums">—</strong>
+                </div>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <!-- Ranking Top 5 de rendimiento por banco -->
+        <section class="bf-card" style="overflow:hidden;">
+          <div style="padding:0.95rem 1.15rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
+            <div>
+              <h2 style="margin:0;font-size:0.98rem;font-weight:600;">Ranking Top 5 de rendimiento por banco</h2>
+              <span style="font-size:0.76rem;color:var(--text-secondary);">Bancos comerciales y digitales de acceso general ordenados por mayor TNA en pesos</span>
             </div>
           </div>
-        </div>
-
-        <div class="bf-calc-summary" aria-live="polite">
-          <div class="bf-calc-stat">
-            <span class="bf-calc-stat-k">Banco seleccionado</span>
-            <strong id="pf-res-bank" class="bf-calc-stat-v">—</strong>
+          <div id="pf-ranking-container" style="overflow-x:auto;">
+            <div style="padding:1.25rem;"><div class="bf-skeleton" style="height:160px"></div></div>
           </div>
-          <div class="bf-calc-stat">
-            <span class="bf-calc-stat-k">TNA<span role="button" tabindex="0" class="bf-info-btn" data-tip="TNA" aria-label="Qué es TNA">i</span> vigente</span>
-            <strong id="pf-res-rate" class="bf-calc-stat-v tabular-nums">—</strong>
+        </section>
+      </div>
+
+      <!-- 2. Plazo Fijo en Dólares -->
+      <div id="panel-pf-usd" class="bf-stack" data-calc-panel="pf-usd" hidden>
+        <section id="pf-usd-calc" class="bf-card bf-calc" aria-label="Calculadora de Plazo Fijo en Dólares">
+          <div class="bf-calc-steps">
+            <div class="bf-step-box">
+              <div class="bf-step-head"><span class="bf-step-num">1</span><span>Elegí tu banco (solo entidades con PF en USD)</span></div>
+              <select id="pf-usd-bank" class="bf-select" aria-label="Banco para Plazo Fijo en dólares"></select>
+            </div>
+
+            <div class="bf-step-box">
+              <div class="bf-step-head"><span class="bf-step-num">2</span><span>Elegí el tipo de plazo fijo en dólares</span></div>
+              <select id="pf-usd-option" class="bf-select" aria-label="Opción de Plazo Fijo en dólares"></select>
+            </div>
+
+            <div class="bf-step-box">
+              <div class="bf-step-head"><span class="bf-step-num">3</span><span>Poné cuántos dólares y por cuántos días</span></div>
+              <div class="bf-step-inputs">
+                <label class="bf-field">
+                  <span class="bf-label">Monto en dólares (USD)</span>
+                  <input id="pf-usd-amount" type="number" min="1" step="100" value="1000" inputmode="numeric" class="bf-input tabular-nums" />
+                  <div class="bf-quick-pills" role="group" aria-label="Montos rápidos en dólares">
+                    <button type="button" class="bf-quick-btn tabular-nums" data-usd-amount="500">USD 500</button>
+                    <button type="button" class="bf-quick-btn tabular-nums is-active" data-usd-amount="1000">USD 1.000</button>
+                    <button type="button" class="bf-quick-btn tabular-nums" data-usd-amount="5000">USD 5.000</button>
+                  </div>
+                </label>
+
+                <label class="bf-field">
+                  <span class="bf-label">Plazo (días)</span>
+                  <input id="pf-usd-days" type="number" min="1" max="1095" step="1" value="30" inputmode="numeric" class="bf-input tabular-nums" />
+                  <div class="bf-quick-pills" role="group" aria-label="Plazos rápidos USD">
+                    <button type="button" class="bf-quick-btn tabular-nums is-active" data-usd-days="30">30 días</button>
+                    <button type="button" class="bf-quick-btn tabular-nums" data-usd-days="60">60 días</button>
+                    <button type="button" class="bf-quick-btn tabular-nums" data-usd-days="90">90 días</button>
+                    <button type="button" class="bf-quick-btn tabular-nums" data-usd-days="180">180 días</button>
+                  </div>
+                </label>
+              </div>
+            </div>
           </div>
-          <div class="bf-calc-stat">
-            <span class="bf-calc-stat-k">Ganancia estimada</span>
-            <strong id="pf-best-gain" class="bf-calc-stat-v tabular-nums">—</strong>
+
+          <div id="pf-usd-option-info" class="bf-option-info"></div>
+          <div id="pf-usd-error" class="bf-friendly-warn" hidden></div>
+
+          <div class="bf-hero-result" aria-live="polite">
+            <p id="pf-usd-headline" class="bf-hero-result-main">—</p>
+            <details class="bf-details">
+              <summary class="bf-details-summary">Ver detalle técnico</summary>
+              <div class="bf-details-body bf-calc-summary">
+                <div class="bf-calc-stat">
+                  <span class="bf-calc-stat-k">TNA<span role="button" tabindex="0" class="bf-info-btn" data-tip="TNA" aria-label="Qué es TNA">i</span> · Tasa anual (referencia)</span>
+                  <strong id="pf-usd-tna" class="bf-calc-stat-v tabular-nums">—</strong>
+                </div>
+                <div class="bf-calc-stat">
+                  <span class="bf-calc-stat-k">TEA<span role="button" tabindex="0" class="bf-info-btn" data-tip="TEA" aria-label="Qué es TEA">i</span> · Ganancia real en 1 año si reinvertís</span>
+                  <strong id="pf-usd-tea" class="bf-calc-stat-v tabular-nums">—</strong>
+                </div>
+                <div class="bf-calc-stat">
+                  <span class="bf-calc-stat-k">TEM · Lo que rinde por mes</span>
+                  <strong id="pf-usd-tem" class="bf-calc-stat-v tabular-nums">—</strong>
+                </div>
+              </div>
+            </details>
           </div>
-          <div class="bf-calc-stat">
-            <span class="bf-calc-stat-k">Total al vencimiento</span>
-            <strong id="pf-res-total" class="bf-calc-stat-v tabular-nums">—</strong>
+        </section>
+      </div>
+
+      <!-- 3. Simulador de Préstamos UVA -->
+      <div id="panel-uva" class="bf-stack" data-calc-panel="uva" hidden>
+        <section id="uva-calc" class="bf-card bf-calc" aria-label="Simulador de Préstamos UVA">
+          <div class="bf-calc-steps">
+            <div class="bf-step-box">
+              <div class="bf-step-head"><span class="bf-step-num">1</span><span>Elegí tu banco</span></div>
+              <select id="uva-bank" class="bf-select" aria-label="Banco para préstamo UVA"></select>
+            </div>
+
+            <div class="bf-step-box">
+              <div class="bf-step-head"><span class="bf-step-num">2</span><span>Elegí la línea de préstamo UVA<span role="button" tabindex="0" class="bf-info-btn" data-tip="UVA" aria-label="Qué es UVA">i</span></span></div>
+              <select id="uva-line" class="bf-select" aria-label="Línea de préstamo UVA"></select>
+            </div>
+
+            <div class="bf-step-box">
+              <div class="bf-step-head"><span class="bf-step-num">3</span><span>¿Cuánta plata necesitás y en cuántos años?</span></div>
+              <div class="bf-step-inputs">
+                <label class="bf-field">
+                  <span class="bf-label">Monto que necesitás en pesos (ARS)</span>
+                  <input id="uva-loan-amount" type="number" min="1000" step="100000" value="30000000" inputmode="numeric" class="bf-input tabular-nums" />
+                  <div class="bf-quick-pills" role="group" aria-label="Montos rápidos UVA">
+                    <button type="button" class="bf-quick-btn tabular-nums" data-uva-amount="5000000">$5.000.000</button>
+                    <button type="button" class="bf-quick-btn tabular-nums" data-uva-amount="15000000">$15.000.000</button>
+                    <button type="button" class="bf-quick-btn tabular-nums is-active" data-uva-amount="30000000">$30.000.000</button>
+                  </div>
+                </label>
+
+                <label class="bf-field">
+                  <span class="bf-label">Plazo en meses (ej. 120 = 10 años, 240 = 20 años)</span>
+                  <input id="uva-loan-months" type="number" min="1" max="360" step="12" value="120" inputmode="numeric" class="bf-input tabular-nums" />
+                  <div class="bf-quick-pills" role="group" aria-label="Plazos rápidos UVA">
+                    <button type="button" class="bf-quick-btn tabular-nums" data-uva-months="24">2 años</button>
+                    <button type="button" class="bf-quick-btn tabular-nums" data-uva-months="60">5 años</button>
+                    <button type="button" class="bf-quick-btn tabular-nums is-active" data-uva-months="120">10 años</button>
+                    <button type="button" class="bf-quick-btn tabular-nums" data-uva-months="240">20 años</button>
+                  </div>
+                </label>
+              </div>
+            </div>
           </div>
-        </div>
-        <div id="pf-real-row" style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;" hidden></div>
-      </section>
 
-      <!-- Simulador UVA -->
-      <section id="uva-calc" class="bf-card bf-calc" aria-label="Simulador UVA">
-        <div class="bf-calc-header">
-          <div>
-            <h2 class="bf-calc-title">Simulador UVA<span role="button" tabindex="0" class="bf-info-btn" data-tip="UVA" aria-label="Qué es UVA">i</span></h2>
-            <p class="bf-calc-sub">Convertí pesos a UVAs usando la cotización oficial del BCRA (editable para simular escenarios).</p>
+          <div id="uva-line-info" class="bf-option-info"></div>
+          <div id="uva-error" class="bf-friendly-warn" hidden></div>
+
+          <div class="bf-hero-result" aria-live="polite">
+            <p id="uva-headline" class="bf-hero-result-main">—</p>
+            <p id="uva-sub-result" class="bf-hero-result-sub tabular-nums">—</p>
+            <p class="bf-savings-note" style="margin-top:0.35rem;">
+              Cuota inicial orientativa (sistema francés). Las cuotas futuras se ajustan según el valor de la UVA (inflación) y la tasa final puede variar según si sos cliente, acreditás sueldo o condiciones del banco.
+            </p>
+
+            <details class="bf-details">
+              <summary class="bf-details-summary">Ver detalle técnico y ajustar valor UVA</summary>
+              <div class="bf-details-body bf-stack" style="gap:0.85rem;">
+                <div class="bf-calc-summary">
+                  <div class="bf-calc-stat">
+                    <span class="bf-calc-stat-k">TNA<span role="button" tabindex="0" class="bf-info-btn" data-tip="TNA" aria-label="Qué es TNA">i</span> · Tasa anual (referencia)</span>
+                    <strong id="uva-tna" class="bf-calc-stat-v tabular-nums">—</strong>
+                  </div>
+                  <div class="bf-calc-stat">
+                    <span class="bf-calc-stat-k">TEA<span role="button" tabindex="0" class="bf-info-btn" data-tip="TEA" aria-label="Qué es TEA">i</span> · Costo anual efectivo</span>
+                    <strong id="uva-tea" class="bf-calc-stat-v tabular-nums">—</strong>
+                  </div>
+                  <div class="bf-calc-stat">
+                    <span class="bf-calc-stat-k">CFT<span role="button" tabindex="0" class="bf-info-btn" data-tip="CFT" aria-label="Qué es CFT">i</span> · Costo total real</span>
+                    <strong id="uva-cft" class="bf-calc-stat-v tabular-nums">—</strong>
+                  </div>
+                  <div class="bf-calc-stat">
+                    <span class="bf-calc-stat-k">Total del préstamo en UVAs</span>
+                    <strong id="uva-total-uvas" class="bf-calc-stat-v tabular-nums">—</strong>
+                  </div>
+                </div>
+                <label class="bf-field" style="max-width:260px;">
+                  <span class="bf-label">Ajustar valor UVA hoy (ARS) · <span id="uva-fecha">—</span></span>
+                  <input id="uva-valor" type="number" min="1" step="0.01" value="2262.32" class="bf-input tabular-nums" />
+                </label>
+              </div>
+            </details>
           </div>
-        </div>
+        </section>
+      </div>
 
-        <div class="bf-calc-grid">
-          <label class="bf-field">
-            <span class="bf-label">Valor UVA (ARS)</span>
-            <input id="uva-valor" type="number" min="1" step="0.01" value="2262.32" class="bf-input tabular-nums" />
-          </label>
+      <!-- 4. Comparar costo de paquete -->
+      <div id="panel-savings" class="bf-stack" data-calc-panel="savings" hidden>
+        <section id="savings-calc" class="bf-card bf-calc" aria-label="Comparar costo de paquete bancario">
+          <div class="bf-calc-steps">
+            <div class="bf-step-box">
+              <div class="bf-step-head"><span class="bf-step-num">1</span><span>¿Cuánto pagás hoy por mes de mantenimiento?</span></div>
+              <input id="sav-current-fee" type="number" min="0" step="500" value="25000" placeholder="Ej: 25000" inputmode="numeric" class="bf-input tabular-nums" />
+            </div>
 
-          <label class="bf-field">
-            <span class="bf-label">Monto a convertir</span>
-            <input id="uva-amount" type="number" min="0" step="10000" value="1000000" class="bf-input tabular-nums" />
-          </label>
+            <div class="bf-step-box">
+              <div class="bf-step-head"><span class="bf-step-num">2</span><span>Filtrá y elegí el banco a comparar</span></div>
+              <div class="bf-step-inputs">
+                <select id="sav-filter" class="bf-select" aria-label="Filtro de paquetes">
+                  <option value="with-card" selected>Con tarjeta de crédito</option>
+                  <option value="all">Todos los paquetes</option>
+                  <option value="similar">Rango de precio similar (±40%)</option>
+                </select>
+                <select id="sav-bank" class="bf-select" aria-label="Elegir banco a comparar"></select>
+              </div>
+            </div>
 
-          <label class="bf-field">
-            <span class="bf-label">Conversión</span>
-            <select id="uva-direction" class="bf-select">
-              <option value="ars-to-uva" selected>Pesos (ARS) → UVAs</option>
-              <option value="uva-to-ars">UVAs → Pesos (ARS)</option>
-            </select>
-          </label>
-        </div>
-
-        <div class="bf-calc-summary" aria-live="polite">
-          <div class="bf-calc-stat">
-            <span class="bf-calc-stat-k">Equivalente</span>
-            <strong id="uva-result" class="bf-calc-stat-v tabular-nums">—</strong>
+            <div class="bf-step-box">
+              <div class="bf-step-head"><span class="bf-step-num">3</span><span>Elegí el paquete puntual de ese banco</span></div>
+              <select id="sav-package" class="bf-select" aria-label="Elegir paquete"></select>
+            </div>
           </div>
-          <div class="bf-calc-stat">
-            <span class="bf-calc-stat-k">Fecha UVA BCRA</span>
-            <strong id="uva-fecha" class="bf-calc-stat-v tabular-nums">—</strong>
+
+          <div id="sav-error" class="bf-friendly-warn" hidden></div>
+
+          <div id="sav-results" class="bf-hero-result" aria-live="polite">
+            <div class="bf-skeleton" style="height:120px"></div>
           </div>
-          <div class="bf-calc-stat">
-            <span class="bf-calc-stat-k">Proyección 30d (ref. IPC)</span>
-            <strong id="uva-ipc-proj" class="bf-calc-stat-v tabular-nums">—</strong>
-          </div>
-        </div>
-      </section>
 
-      <!-- Comparador técnico de Paquetes: ¿Cuánto ahorro si cambio de banco? -->
-      <section id="savings-calc" class="bf-card bf-calc" aria-label="Comparador técnico de paquetes y mantenimiento">
-        <div class="bf-calc-header">
-          <div>
-            <h2 class="bf-calc-title">¿Cuánto ahorro si cambio de banco?</h2>
-            <p class="bf-calc-sub">Compará tu cuota mensual contra el tarifario máximo sin bonificación informado por cada entidad al BCRA.</p>
-          </div>
-        </div>
-
-        <div class="bf-savings-controls">
-          <label class="bf-field">
-            <span class="bf-label">Tu mantenimiento mensual actual (ARS)</span>
-            <input id="sav-current-fee" type="number" min="0" step="500" value="25000" placeholder="Ej: 25000" class="bf-input tabular-nums" />
-          </label>
-
-          <label class="bf-field">
-            <span class="bf-label">Tipo de comparación</span>
-            <select id="sav-filter" class="bf-select">
-              <option value="all">Todos los paquetes</option>
-              <option value="with-card" selected>Con tarjeta de crédito</option>
-              <option value="similar">Rango de precio similar (±40%)</option>
-            </select>
-          </label>
-
-          <label class="bf-field">
-            <span class="bf-label">Elegir banco a comparar</span>
-            <select id="sav-bank" class="bf-select">
-              <option value="">Todos los bancos (mejores opciones)</option>
-            </select>
-          </label>
-        </div>
-
-        <!-- Referencia de mercado BCRA -->
-        <div id="sav-market-ref" class="bf-calc-summary" aria-live="polite">
-          <div class="bf-calc-stat">
-            <span class="bf-calc-stat-k">Tu gasto anual actual</span>
-            <strong id="sav-annual-cost" class="bf-calc-stat-v tabular-nums">$300.000</strong>
-          </div>
-          <div class="bf-calc-stat">
-            <span class="bf-calc-stat-k">Promedio mercado BCRA</span>
-            <strong id="sav-market-avg" class="bf-calc-stat-v tabular-nums">—</strong>
-          </div>
-          <div class="bf-calc-stat">
-            <span class="bf-calc-stat-k">Mínimo / Máximo BCRA</span>
-            <strong id="sav-market-range" class="bf-calc-stat-v tabular-nums">—</strong>
-          </div>
-          <div class="bf-calc-stat">
-            <span class="bf-calc-stat-k">Tu posición en el mercado</span>
-            <strong id="sav-market-pos" class="bf-calc-stat-v tabular-nums">—</strong>
-          </div>
-        </div>
-
-        <div id="sav-results" class="bf-savings-tech-grid" aria-live="polite">
-          <div class="bf-skeleton" style="height:180px"></div>
-          <div class="bf-skeleton" style="height:180px"></div>
-        </div>
-
-        <p class="bf-savings-note">
-          Diferencia calculada sobre tarifario máximo sin bonificación (IVA incl.) informado al BCRA. La bonificación real depende del tarifario comercial de cada banco (acreditación de sueldo, inversiones o consumos).
-        </p>
-      </section>
-
-      <!-- Ranking rápido de bancos para el monto y plazo elegidos -->
-      <section class="bf-card" style="overflow:hidden;">
-        <div style="padding:0.95rem 1.15rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
-          <h2 style="margin:0;font-size:0.98rem;font-weight:600;">Ranking de rendimiento por banco</h2>
-          <span style="font-size:0.76rem;color:var(--text-secondary);">Ordenado por mayor tasa vigente</span>
-        </div>
-        <div id="pf-ranking-container" style="overflow-x:auto;">
-          <div style="padding:1.25rem;"><div class="bf-skeleton" style="height:180px"></div></div>
-        </div>
-      </section>
+          <p class="bf-savings-note">
+            Comparación calculada sobre tarifario máximo sin bonificaciones (IVA incl.) informado al BCRA. Los valores faltantes o sin dato nunca se muestran como $0.
+          </p>
+        </section>
+      </div>
 
     </div>
   </main>

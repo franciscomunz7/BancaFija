@@ -1404,286 +1404,676 @@
   // =========================================================================
   function initCalculadoraPage() {
     if (!dataGlobal) return;
-    const allPf = dataGlobal?.datos?.plazos_fijos || [];
     const {
       parseNum,
       getEntityTitle,
+      getProductTitle,
       isBankEntity,
+      isGeneralBankEntity,
       calcPlazoFijoYield,
       teaToTna,
       fmtArs,
+      fmtDate,
+      formatCanalLabel,
+      cleanDisplayText,
       escapeHtml
     } = BF.utils;
 
-    const pfBankSel = document.getElementById("pf-bank");
-    const pfAmountInp = document.getElementById("pf-amount");
-    const pfDaysSel = document.getElementById("pf-days");
-    const resBankEl = document.getElementById("pf-res-bank");
-    const resRateEl = document.getElementById("pf-res-rate");
-    const gainEl = document.getElementById("pf-best-gain");
-    const totalEl = document.getElementById("pf-res-total");
-    const rankingEl = document.getElementById("pf-ranking-container");
+    // Cambio de pestañas de calculadora
+    const tabsEl = document.getElementById("calc-mode-tabs");
+    const panels = document.querySelectorAll("[data-calc-panel]");
+    const switchCalcTab = (tabId) => {
+      tabsEl?.querySelectorAll("[data-calc-tab]").forEach((btn) => {
+        const isOn = btn.getAttribute("data-calc-tab") === tabId;
+        btn.classList.toggle("is-active", isOn);
+        btn.setAttribute("aria-selected", String(isOn));
+      });
+      panels.forEach((p) => {
+        p.hidden = p.getAttribute("data-calc-panel") !== tabId;
+      });
+    };
 
-    if (pfBankSel) {
-      const uniqueBanks = [...new Set(allPf.map((r) => getEntityTitle(r)).filter(Boolean))].sort((a, b) =>
+    tabsEl?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-calc-tab]");
+      if (!btn) return;
+      switchCalcTab(btn.getAttribute("data-calc-tab"));
+    });
+
+    const allPf = dataGlobal?.datos?.plazos_fijos || [];
+    const isUsdPfRow = (r) =>
+      /d[oó]lar|usd/i.test(`${r?.denominacion || ""} ${r?.nombreCompleto || ""}`);
+    const pfArsRows = allPf.filter((r) => !isUsdPfRow(r) && parseNum(r.tasaEfectivaAnualMinima) > 0);
+    const pfUsdRows = allPf.filter((r) => isUsdPfRow(r) && parseNum(r.tasaEfectivaAnualMinima) > 0);
+
+    const fmtPct = (v) =>
+      v !== null && Number.isFinite(v)
+        ? `${v.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`
+        : "—";
+
+    const fmtUsd = (v, dec = 2) =>
+      `USD ${v.toLocaleString("es-AR", { minimumFractionDigits: dec, maximumFractionDigits: dec })}`;
+
+    const buildBankOptionsHtml = (rows) => {
+      const names = [...new Set(rows.map((r) => getEntityTitle(r)).filter(Boolean))].sort((a, b) =>
         a.localeCompare(b, "es")
       );
-      const onlyBanks = uniqueBanks.filter((b) => isBankEntity(b));
-      const nonBanks = uniqueBanks.filter((b) => !isBankEntity(b));
-
-      let optionsHtml = `<option value="__best_bank__">Mejor tasa bancaria</option>`;
-      optionsHtml += `<option value="__best_all__">Mejor tasa general (incl. mutuales y financieras)</option>`;
-      if (onlyBanks.length) {
-        optionsHtml += `<optgroup label="Bancos y billeteras">${onlyBanks
+      const gen = names.filter((b) => isGeneralBankEntity(b));
+      const others = names.filter((b) => !isGeneralBankEntity(b));
+      let html = "";
+      if (gen.length) {
+        html += `<optgroup label="Bancos comerciales y digitales">${gen
           .map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`)
           .join("")}</optgroup>`;
       }
-      if (nonBanks.length) {
-        optionsHtml += `<optgroup label="Otras entidades (mutuales / financieras)">${nonBanks
+      if (others.length) {
+        html += `<optgroup label="Otras entidades (mutuales / financieras)">${others
           .map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`)
           .join("")}</optgroup>`;
       }
-      pfBankSel.innerHTML = optionsHtml;
-      pfBankSel.value = pfBank;
-    }
-
-    const syncQuickAmountPills = () => {
-      document.querySelectorAll("[data-pf-amount]").forEach((btn) => {
-        btn.classList.toggle("is-active", Number(btn.dataset.pfAmount) === pfMonto);
-      });
+      return html;
     };
 
-    const syncQuickDayPills = () => {
-      document.querySelectorAll("[data-pf-days]").forEach((btn) => {
-        btn.classList.toggle("is-active", Number(btn.dataset.pfDays) === pfDias);
-      });
-    };
-
-    function renderCalc() {
-      let pool = allPf;
-      if (pfBank === "__best_bank__") {
-        pool = allPf.filter((r) => BF.utils.isGeneralBankEntity(getEntityTitle(r)));
-      } else if (pfBank !== "__best_all__") {
-        pool = allPf.filter((r) => getEntityTitle(r) === pfBank);
+    const renderPfOptionInfo = (row) => {
+      if (!row) return "";
+      const prod = getProductTitle(row) || "Plazo Fijo";
+      const canal = formatCanalLabel(row.canalConstitucion);
+      const minDias = parseNum(row.plazoMinimoInvertirDias);
+      const minMonto = parseNum(row.montoMinimoInvertir);
+      const infoRaw = cleanDisplayText(row.masInformacion);
+      const isUsd = isUsdPfRow(row);
+      const minMontoStr =
+        minMonto !== null ? (isUsd ? fmtUsd(minMonto, 0) : fmtArs(minMonto, 0)) : "No informado";
+      let reqCli = "Consultar si exige cuenta previa";
+      if (/no\s+cliente|sin\s+cuenta|web/i.test(infoRaw)) {
+        reqCli = "Disponible para no clientes / web";
+      } else if (/cliente|cuenta|home\s*banking/i.test(`${infoRaw} ${row.canalConstitucion || ""}`)) {
+        reqCli = "Requiere cuenta o acceso en la entidad";
       }
+      return `
+        <div><strong>${escapeHtml(prod)}</strong> · Canal: <strong>${escapeHtml(canal)}</strong> · Plazo mín.: <strong class="tabular-nums">${minDias !== null ? `${minDias} días` : "No informado"}</strong> · Mínimo: <strong class="tabular-nums">${minMontoStr}</strong></div>
+        <div style="margin-top:0.2rem;color:var(--text-secondary);">${escapeHtml(reqCli)}${infoRaw && !/^[-0.]+$/.test(infoRaw) ? ` · ${escapeHtml(infoRaw)}` : ""}</div>
+      `;
+    };
 
-      let bestRow = null;
-      let bestTea = -1;
-      pool.forEach((r) => {
+    // -----------------------------------------------------------------------
+    // 1. Plazo Fijo en Pesos + Top 5
+    // -----------------------------------------------------------------------
+    const arsBankSel = document.getElementById("pf-ars-bank");
+    const arsOptSel = document.getElementById("pf-ars-option");
+    const arsAmtInp = document.getElementById("pf-ars-amount");
+    const arsDaysInp = document.getElementById("pf-ars-days");
+    const arsInfoEl = document.getElementById("pf-ars-option-info");
+    const arsErrEl = document.getElementById("pf-ars-error");
+    const arsHeadEl = document.getElementById("pf-ars-headline");
+    const arsRealEl = document.getElementById("pf-ars-real-row");
+    const arsTnaEl = document.getElementById("pf-ars-tna");
+    const arsTeaEl = document.getElementById("pf-ars-tea");
+    const arsTemEl = document.getElementById("pf-ars-tem");
+    const arsIpcEl = document.getElementById("pf-ars-ipc");
+    const rankingEl = document.getElementById("pf-ranking-container");
+
+    // Ranking Top 5 bancos de acceso general
+    const bestGeneralByBank = new Map();
+    pfArsRows
+      .filter((r) => isGeneralBankEntity(getEntityTitle(r)))
+      .forEach((r) => {
+        const name = getEntityTitle(r);
         const tea = parseNum(r.tasaEfectivaAnualMinima);
-        if (tea !== null && tea > bestTea) {
-          bestTea = tea;
-          bestRow = r;
+        if (tea === null || tea <= 0) return;
+        const prev = bestGeneralByBank.get(name);
+        if (!prev || tea > prev.tea) {
+          bestGeneralByBank.set(name, { name, tea, row: r });
         }
       });
+    const top5Banks = [...bestGeneralByBank.values()].sort((a, b) => b.tea - a.tea).slice(0, 5);
 
-      const realRowEl = document.getElementById("pf-real-row");
-      if (!bestRow || bestTea <= 0) {
-        if (resBankEl) resBankEl.textContent = "Sin datos";
-        if (resRateEl) resRateEl.textContent = "—";
-        if (gainEl) gainEl.textContent = "—";
-        if (totalEl) totalEl.textContent = "—";
-        if (realRowEl) realRowEl.hidden = true;
-      } else {
-        const bankLabel = getEntityTitle(bestRow);
-        const tna = teaToTna(bestTea);
-        const res = calcPlazoFijoYield(pfMonto, pfDias, bestTea);
+    const getArsOptionsForBank = (bankName) =>
+      pfArsRows
+        .filter((r) => getEntityTitle(r) === bankName)
+        .sort((a, b) => (parseNum(b.tasaEfectivaAnualMinima) || 0) - (parseNum(a.tasaEfectivaAnualMinima) || 0));
 
-        if (resBankEl) {
-          resBankEl.textContent = isBankEntity(bankLabel) ? bankLabel : `${bankLabel} (entidad no bancaria)`;
-        }
-        if (resRateEl) {
-          const tnaTxt = tna !== null ? `${tna.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%` : "—";
-          const teaTxt = `${bestTea.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
-          resRateEl.textContent = `${tnaTxt} (TEA ${teaTxt})`;
-        }
-        if (gainEl) gainEl.textContent = res ? `+${fmtArs(res.ganancia, 0)}` : "—";
-        if (totalEl) totalEl.textContent = res ? fmtArs(res.total, 0) : "—";
-
-        if (realRowEl) {
-          const realBadge = renderRealRateBadgeHtml(bestTea);
-          const info = calcRealMonthlyRate(bestTea);
-          if (realBadge && info) {
-            const remTxt =
-              info.realVsRem !== null
-                ? `<span style="font-size:0.74rem;color:var(--text-secondary);">Ref. REM mensualizado (${info.remMensual.toFixed(2)}%): ${info.realVsRem >= 0 ? "+" : ""}${info.realVsRem.toFixed(1)}% real/mes</span>`
-                : "";
-            realRowEl.innerHTML = `${realBadge}${remTxt}`;
-            realRowEl.hidden = false;
-          } else {
-            realRowEl.hidden = true;
-          }
-        }
+    const populateArsOptions = (bankName, selectRow = null) => {
+      if (!arsOptSel) return [];
+      const opts = getArsOptionsForBank(bankName);
+      arsOptSel.innerHTML = opts
+        .map((r, i) => {
+          const tea = parseNum(r.tasaEfectivaAnualMinima);
+          const tna = teaToTna(tea);
+          const label = `${getProductTitle(r) || "Plazo Fijo"} · ${formatCanalLabel(r.canalConstitucion)} (${fmtPct(tna)} TNA)`;
+          return `<option value="${i}">${escapeHtml(label)}</option>`;
+        })
+        .join("");
+      if (selectRow) {
+        const idx = opts.indexOf(selectRow);
+        if (idx >= 0) arsOptSel.value = String(idx);
       }
+      return opts;
+    };
 
-      if (rankingEl) {
-        const bestByBank = new Map();
-        allPf
-          .filter((r) => isBankEntity(getEntityTitle(r)))
-          .forEach((r) => {
-            const name = getEntityTitle(r);
-            const tea = parseNum(r.tasaEfectivaAnualMinima);
-            if (tea === null || tea <= 0) return;
-            const prev = bestByBank.get(name);
-            if (!prev || tea > prev.tea) {
-              bestByBank.set(name, { name, tea, row: r });
-            }
-          });
-
-        const ranked = [...bestByBank.values()].sort((a, b) => b.tea - a.tea).slice(0, 20);
-        rankingEl.innerHTML = `<div class="bf-scroll-hint" style="padding:0.5rem 0.9rem 0;" aria-hidden="true">Deslizá para ver más →</div>
-        <div class="bf-table-scroll">
-          <table class="bf-table">
-            <thead>
-              <tr>
-                <th>Banco</th>
-                <th class="is-num">${withAcronymInfo("TNA est.")}</th>
-                <th class="is-num">${withAcronymInfo("TEA")}</th>
-                <th class="is-num">Ganancia (${pfDias}d)</th>
-                <th class="is-num">Total al vencimiento</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${ranked
-                .map((item, idx) => {
-                  const tna = teaToTna(item.tea);
-                  const res = calcPlazoFijoYield(pfMonto, pfDias, item.tea);
-                  const topBadge = idx === 0 ? `<span class="bf-badge bf-badge--best">Mejor opción</span>` : "";
-                  const realBadge = renderRealRateBadgeHtml(item.tea);
-                  const badgesRow =
-                    topBadge || realBadge ? `<div class="bf-badge-row">${topBadge}${realBadge}</div>` : "";
-                  return `<tr>
-                    <td>${bankLinkHtml(item.name, "sm")}${badgesRow}</td>
-                    <td class="is-num tabular-nums">${tna !== null ? `${tna.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%` : "—"}</td>
-                    <td class="is-num tabular-nums">${item.tea.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%</td>
-                    <td class="is-num tabular-nums"><strong>${res ? `+${fmtArs(res.ganancia, 0)}` : "—"}</strong></td>
-                    <td class="is-num tabular-nums">${res ? fmtArs(res.total, 0) : "—"}</td>
-                  </tr>`;
-                })
-                .join("")}
-            </tbody>
-          </table>
-        </div>`;
-        BF.utils.hydrateBankAvatars(rankingEl);
-      }
+    if (arsBankSel && pfArsRows.length) {
+      arsBankSel.innerHTML = buildBankOptionsHtml(pfArsRows);
+      const accessibleBest = pfArsRows
+        .filter((r) => {
+          if (!isGeneralBankEntity(getEntityTitle(r))) return false;
+          const m = parseNum(r.montoMinimoInvertir);
+          return m === null || m <= 100000;
+        })
+        .sort((a, b) => (parseNum(b.tasaEfectivaAnualMinima) || 0) - (parseNum(a.tasaEfectivaAnualMinima) || 0))[0];
+      const defaultBank = accessibleBest ? getEntityTitle(accessibleBest) : (top5Banks[0]?.name || getEntityTitle(pfArsRows[0]));
+      arsBankSel.value = defaultBank;
+      populateArsOptions(defaultBank, accessibleBest || top5Banks[0]?.row || null);
     }
 
-    pfBankSel?.addEventListener("change", (e) => {
-      pfBank = e.target.value || "__best_bank__";
-      renderCalc();
-    });
+    const syncArsPills = () => {
+      const m = Number(arsAmtInp?.value);
+      const d = Number(arsDaysInp?.value);
+      document.querySelectorAll("[data-ars-amount]").forEach((b) => {
+        b.classList.toggle("is-active", Number(b.dataset.arsAmount) === m);
+      });
+      document.querySelectorAll("[data-ars-days]").forEach((b) => {
+        b.classList.toggle("is-active", Number(b.dataset.arsDays) === d);
+      });
+    };
 
-    pfAmountInp?.addEventListener("input", (e) => {
-      const n = Number(e.target.value);
-      if (Number.isFinite(n) && n > 0) {
-        pfMonto = n;
-        syncQuickAmountPills();
-        renderCalc();
+    const renderPfArs = () => {
+      if (!arsBankSel || !arsOptSel || !arsHeadEl) return;
+      const opts = getArsOptionsForBank(arsBankSel.value);
+      const row = opts[Number(arsOptSel.value)] || opts[0];
+      if (arsInfoEl) arsInfoEl.innerHTML = renderPfOptionInfo(row);
+
+      const monto = Number(arsAmtInp?.value);
+      const dias = Number(arsDaysInp?.value);
+      const tea = parseNum(row?.tasaEfectivaAnualMinima);
+      const tna = tea !== null ? teaToTna(tea) : null;
+      const tem = tea !== null && tea > 0 ? (Math.pow(1 + tea / 100, 1 / 12) - 1) * 100 : null;
+      const ipc = parseNum(dataGlobal?.indicadores_macro?.ipc_mensual?.valor);
+
+      if (arsTnaEl) arsTnaEl.textContent = fmtPct(tna);
+      if (arsTeaEl) arsTeaEl.textContent = fmtPct(tea);
+      if (arsTemEl) arsTemEl.textContent = fmtPct(tem);
+      if (arsIpcEl) arsIpcEl.textContent = ipc !== null ? fmtPct(ipc) : "—";
+
+      const minMonto = parseNum(row?.montoMinimoInvertir);
+      const minDias = parseNum(row?.plazoMinimoInvertirDias);
+
+      let warn = "";
+      if (!Number.isFinite(monto) || monto <= 0) {
+        warn = "Ingresá un monto mayor a $0 para calcular cuánto ganás.";
+      } else if (minMonto !== null && monto < minMonto) {
+        warn = `Este banco pide al menos ${fmtArs(minMonto, 0)} para esta opción de plazo fijo.`;
+      } else if (!Number.isFinite(dias) || dias < 1) {
+        warn = "Ingresá un plazo en días válido (por ejemplo, 30 días).";
+      } else if (minDias !== null && dias < minDias) {
+        warn = `El plazo mínimo para esta opción es de ${minDias} días.`;
       }
-    });
 
-    pfDaysSel?.addEventListener("change", (e) => {
-      const n = Number(e.target.value);
-      if (Number.isFinite(n) && n > 0) {
-        pfDias = n;
-        syncQuickDayPills();
-        renderCalc();
+      if (arsErrEl) {
+        arsErrEl.textContent = warn;
+        arsErrEl.hidden = !warn;
       }
-    });
 
-    document.getElementById("pf-calc")?.addEventListener("click", (e) => {
-      const amtBtn = e.target.closest("[data-pf-amount]");
-      if (amtBtn) {
-        pfMonto = Number(amtBtn.dataset.pfAmount);
-        if (pfAmountInp) pfAmountInp.value = String(pfMonto);
-        syncQuickAmountPills();
-        renderCalc();
+      if (warn || !row || tea === null) {
+        arsHeadEl.textContent = "Completá un monto y plazo válidos para ver el resultado.";
+        if (arsRealEl) arsRealEl.innerHTML = "";
         return;
       }
 
-      const dayBtn = e.target.closest("[data-pf-days]");
-      if (dayBtn) {
-        pfDias = Number(dayBtn.dataset.pfDays);
-        if (pfDaysSel) pfDaysSel.value = String(pfDias);
-        syncQuickDayPills();
-        renderCalc();
+      const res = calcPlazoFijoYield(monto, dias, tea);
+      if (!res) {
+        arsHeadEl.textContent = "Sin datos suficientes para calcular.";
+        return;
+      }
+
+      arsHeadEl.innerHTML = `En <strong class="tabular-nums">${dias} días</strong> ganás <strong class="tabular-nums">+${fmtArs(res.ganancia, 0)}</strong> y retirás <strong class="tabular-nums">${fmtArs(res.total, 0)}</strong>`;
+      if (arsRealEl) {
+        arsRealEl.innerHTML = renderRealRateBadgeHtml(tea);
+      }
+    };
+
+    arsBankSel?.addEventListener("change", () => {
+      populateArsOptions(arsBankSel.value);
+      renderPfArs();
+    });
+    arsOptSel?.addEventListener("change", renderPfArs);
+    arsAmtInp?.addEventListener("input", () => {
+      syncArsPills();
+      renderPfArs();
+    });
+    arsDaysInp?.addEventListener("input", () => {
+      syncArsPills();
+      renderPfArs();
+    });
+    document.getElementById("pf-ars-calc")?.addEventListener("click", (e) => {
+      const amtBtn = e.target.closest("[data-ars-amount]");
+      if (amtBtn && arsAmtInp) {
+        arsAmtInp.value = amtBtn.dataset.arsAmount;
+        syncArsPills();
+        renderPfArs();
+        return;
+      }
+      const dayBtn = e.target.closest("[data-ars-days]");
+      if (dayBtn && arsDaysInp) {
+        arsDaysInp.value = dayBtn.dataset.arsDays;
+        syncArsPills();
+        renderPfArs();
       }
     });
 
-    renderCalc();
+    if (rankingEl) {
+      rankingEl.innerHTML = `<div class="bf-table-scroll">
+        <table class="bf-table">
+          <thead>
+            <tr>
+              <th style="width:48px;">#</th>
+              <th>Banco</th>
+              <th>Denominación</th>
+              <th class="is-num">TNA / TEA</th>
+              <th class="is-center">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${top5Banks
+              .map((item, idx) => {
+                const tna = teaToTna(item.tea);
+                const prod = getProductTitle(item.row) || "Plazo Fijo";
+                return `<tr>
+                  <td class="tabular-nums"><strong>${idx + 1}</strong></td>
+                  <td>${bankLinkHtml(item.name, "sm")}</td>
+                  <td>${escapeHtml(prod)}</td>
+                  <td class="is-num tabular-nums"><strong>${fmtPct(tna)}</strong> <span style="color:var(--text-secondary);font-size:0.74rem;">(TEA ${fmtPct(item.tea)})</span></td>
+                  <td class="is-center"><button type="button" class="bf-btn bf-btn-sm" data-sim-rank="${idx}">Simular</button></td>
+                </tr>`;
+              })
+              .join("")}
+          </tbody>
+        </table>
+      </div>`;
+      BF.utils.hydrateBankAvatars(rankingEl);
+      rankingEl.addEventListener("click", (e) => {
+        const simBtn = e.target.closest("[data-sim-rank]");
+        if (!simBtn) return;
+        const item = top5Banks[Number(simBtn.dataset.simRank)];
+        if (!item || !arsBankSel) return;
+        arsBankSel.value = item.name;
+        populateArsOptions(item.name, item.row);
+        renderPfArs();
+        document.getElementById("pf-ars-calc")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+
+    syncArsPills();
+    renderPfArs();
+
+    // -----------------------------------------------------------------------
+    // 2. Plazo Fijo en Dólares
+    // -----------------------------------------------------------------------
+    const usdBankSel = document.getElementById("pf-usd-bank");
+    const usdOptSel = document.getElementById("pf-usd-option");
+    const usdAmtInp = document.getElementById("pf-usd-amount");
+    const usdDaysInp = document.getElementById("pf-usd-days");
+    const usdInfoEl = document.getElementById("pf-usd-option-info");
+    const usdErrEl = document.getElementById("pf-usd-error");
+    const usdHeadEl = document.getElementById("pf-usd-headline");
+    const usdTnaEl = document.getElementById("pf-usd-tna");
+    const usdTeaEl = document.getElementById("pf-usd-tea");
+    const usdTemEl = document.getElementById("pf-usd-tem");
+
+    const getUsdOptionsForBank = (bankName) =>
+      pfUsdRows
+        .filter((r) => getEntityTitle(r) === bankName)
+        .sort((a, b) => (parseNum(b.tasaEfectivaAnualMinima) || 0) - (parseNum(a.tasaEfectivaAnualMinima) || 0));
+
+    const populateUsdOptions = (bankName) => {
+      if (!usdOptSel) return [];
+      const opts = getUsdOptionsForBank(bankName);
+      usdOptSel.innerHTML = opts
+        .map((r, i) => {
+          const tea = parseNum(r.tasaEfectivaAnualMinima);
+          const tna = teaToTna(tea);
+          return `<option value="${i}">${escapeHtml(`${getProductTitle(r) || "Plazo Fijo USD"} · ${formatCanalLabel(r.canalConstitucion)} (${fmtPct(tna)} TNA)`)}</option>`;
+        })
+        .join("");
+      return opts;
+    };
+
+    if (usdBankSel) {
+      if (!pfUsdRows.length) {
+        usdBankSel.innerHTML = `<option value="">Sin entidades informadas</option>`;
+        if (usdErrEl) {
+          usdErrEl.textContent = "Por el momento no hay plazos fijos en dólares informados en el BCRA.";
+          usdErrEl.hidden = false;
+        }
+      } else {
+        usdBankSel.innerHTML = buildBankOptionsHtml(pfUsdRows);
+        const topUsd = [...pfUsdRows].sort(
+          (a, b) => (parseNum(b.tasaEfectivaAnualMinima) || 0) - (parseNum(a.tasaEfectivaAnualMinima) || 0)
+        )[0];
+        usdBankSel.value = getEntityTitle(topUsd);
+        populateUsdOptions(usdBankSel.value);
+      }
+    }
+
+    const syncUsdPills = () => {
+      const m = Number(usdAmtInp?.value);
+      const d = Number(usdDaysInp?.value);
+      document.querySelectorAll("[data-usd-amount]").forEach((b) => {
+        b.classList.toggle("is-active", Number(b.dataset.usdAmount) === m);
+      });
+      document.querySelectorAll("[data-usd-days]").forEach((b) => {
+        b.classList.toggle("is-active", Number(b.dataset.usdDays) === d);
+      });
+    };
+
+    const renderPfUsd = () => {
+      if (!usdBankSel || !usdOptSel || !usdHeadEl || !pfUsdRows.length) return;
+      const opts = getUsdOptionsForBank(usdBankSel.value);
+      const row = opts[Number(usdOptSel.value)] || opts[0];
+      if (usdInfoEl) usdInfoEl.innerHTML = renderPfOptionInfo(row);
+
+      const monto = Number(usdAmtInp?.value);
+      const dias = Number(usdDaysInp?.value);
+      const tea = parseNum(row?.tasaEfectivaAnualMinima);
+      const tna = tea !== null ? teaToTna(tea) : null;
+      const tem = tea !== null && tea > 0 ? (Math.pow(1 + tea / 100, 1 / 12) - 1) * 100 : null;
+
+      if (usdTnaEl) usdTnaEl.textContent = fmtPct(tna);
+      if (usdTeaEl) usdTeaEl.textContent = fmtPct(tea);
+      if (usdTemEl) usdTemEl.textContent = fmtPct(tem);
+
+      const minMonto = parseNum(row?.montoMinimoInvertir);
+      const minDias = parseNum(row?.plazoMinimoInvertirDias);
+
+      let warn = "";
+      if (!Number.isFinite(monto) || monto <= 0) {
+        warn = "Ingresá un monto mayor a USD 0 para simular.";
+      } else if (minMonto !== null && monto < minMonto) {
+        warn = `Este banco pide al menos ${fmtUsd(minMonto, 0)} para esta opción.`;
+      } else if (!Number.isFinite(dias) || dias < 1) {
+        warn = "Ingresá un plazo en días válido.";
+      } else if (minDias !== null && dias < minDias) {
+        warn = `El plazo mínimo para esta opción es de ${minDias} días.`;
+      }
+
+      if (usdErrEl) {
+        usdErrEl.textContent = warn;
+        usdErrEl.hidden = !warn;
+      }
+
+      if (warn || !row || tea === null) {
+        usdHeadEl.textContent = "Completá un monto y plazo válidos para ver el resultado.";
+        return;
+      }
+
+      const res = calcPlazoFijoYield(monto, dias, tea);
+      if (!res) return;
+      usdHeadEl.innerHTML = `En <strong class="tabular-nums">${dias} días</strong> ganás <strong class="tabular-nums">+${fmtUsd(res.ganancia, 2)}</strong> y retirás <strong class="tabular-nums">${fmtUsd(res.total, 2)}</strong>`;
+    };
+
+    usdBankSel?.addEventListener("change", () => {
+      populateUsdOptions(usdBankSel.value);
+      renderPfUsd();
+    });
+    usdOptSel?.addEventListener("change", renderPfUsd);
+    usdAmtInp?.addEventListener("input", () => {
+      syncUsdPills();
+      renderPfUsd();
+    });
+    usdDaysInp?.addEventListener("input", () => {
+      syncUsdPills();
+      renderPfUsd();
+    });
+    document.getElementById("pf-usd-calc")?.addEventListener("click", (e) => {
+      const amtBtn = e.target.closest("[data-usd-amount]");
+      if (amtBtn && usdAmtInp) {
+        usdAmtInp.value = amtBtn.dataset.usdAmount;
+        syncUsdPills();
+        renderPfUsd();
+        return;
+      }
+      const dayBtn = e.target.closest("[data-usd-days]");
+      if (dayBtn && usdDaysInp) {
+        usdDaysInp.value = dayBtn.dataset.usdDays;
+        syncUsdPills();
+        renderPfUsd();
+      }
+    });
+    syncUsdPills();
+    renderPfUsd();
+
+    // -----------------------------------------------------------------------
+    // 3. Simulador guiado de Préstamos UVA por banco
+    // -----------------------------------------------------------------------
     initUvaSimulator();
+
+    // -----------------------------------------------------------------------
+    // 4. Comparador de costo de paquete
+    // -----------------------------------------------------------------------
     initSavingsSimulator();
   }
 
   function initUvaSimulator() {
+    const bankSel = document.getElementById("uva-bank");
+    const lineSel = document.getElementById("uva-line");
+    const lineInfoEl = document.getElementById("uva-line-info");
+    const amountInp = document.getElementById("uva-loan-amount");
+    const monthsInp = document.getElementById("uva-loan-months");
     const uvaValInp = document.getElementById("uva-valor");
-    const amountInp = document.getElementById("uva-amount");
-    const dirSel = document.getElementById("uva-direction");
-    const resEl = document.getElementById("uva-result");
+    const errEl = document.getElementById("uva-error");
+    const headEl = document.getElementById("uva-headline");
+    const subEl = document.getElementById("uva-sub-result");
+    const tnaEl = document.getElementById("uva-tna");
+    const teaEl = document.getElementById("uva-tea");
+    const cftEl = document.getElementById("uva-cft");
+    const totalUvasEl = document.getElementById("uva-total-uvas");
     const fechaEl = document.getElementById("uva-fecha");
-    const projEl = document.getElementById("uva-ipc-proj");
-    if (!uvaValInp || !amountInp || !dirSel || !resEl) return;
+    if (!bankSel || !lineSel || !amountInp || !monthsInp || !headEl) return;
+
+    const {
+      parseNum,
+      getEntityTitle,
+      getProductTitle,
+      isGeneralBankEntity,
+      teaToTna,
+      fmtArs,
+      fmtDate,
+      cleanDisplayText,
+      escapeHtml
+    } = BF.utils;
 
     const uvaMacro = dataGlobal?.indicadores_macro?.uva;
-    const ipcMacro = BF.utils.parseNum(dataGlobal?.indicadores_macro?.ipc_mensual?.valor);
-
-    if (uvaMacro && BF.utils.parseNum(uvaMacro.valor) > 0) {
+    if (uvaValInp && uvaMacro && parseNum(uvaMacro.valor) > 0) {
       uvaValInp.value = String(uvaMacro.valor);
     }
     if (fechaEl) {
-      fechaEl.textContent = uvaMacro?.fecha ? BF.utils.fmtDate(uvaMacro.fecha) : "—";
+      fechaEl.textContent = uvaMacro?.fecha ? `BCRA ${fmtDate(uvaMacro.fecha)}` : "BCRA";
     }
 
-    function updateUva() {
-      const uvaVal = Number(uvaValInp.value);
-      const amt = Number(amountInp.value);
-      if (!Number.isFinite(uvaVal) || uvaVal <= 0 || !Number.isFinite(amt) || amt < 0) {
-        resEl.textContent = "—";
-        if (projEl) projEl.textContent = "—";
+    const loanCats = [
+      { id: "prestamos_hipotecarios", label: "Hipotecario" },
+      { id: "prestamos_personales", label: "Personal" },
+      { id: "prestamos_prendarios", label: "Prendario" }
+    ];
+
+    const uvaLines = [];
+    loanCats.forEach((cat) => {
+      (dataGlobal?.datos?.[cat.id] || []).forEach((r) => {
+        if (!/uva/i.test(String(r.denominacion || ""))) return;
+        uvaLines.push({
+          catLabel: cat.label,
+          bank: getEntityTitle(r),
+          row: r
+        });
+      });
+    });
+
+    const banks = [...new Set(uvaLines.map((l) => l.bank))].sort((a, b) => a.localeCompare(b, "es"));
+    const genBanks = banks.filter((b) => isGeneralBankEntity(b));
+    const otherBanks = banks.filter((b) => !isGeneralBankEntity(b));
+    let bankOpts = "";
+    if (genBanks.length) {
+      bankOpts += `<optgroup label="Bancos">${genBanks.map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join("")}</optgroup>`;
+    }
+    if (otherBanks.length) {
+      bankOpts += `<optgroup label="Otras entidades">${otherBanks.map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join("")}</optgroup>`;
+    }
+    bankSel.innerHTML = bankOpts || `<option value="">Sin líneas UVA informadas</option>`;
+    if (genBanks.length) bankSel.value = genBanks[0];
+
+    const getLinesForBank = (b) =>
+      uvaLines
+        .filter((l) => l.bank === b)
+        .sort((a, b2) => (parseNum(a.row.costoFinancieroEfectivoTotalMaximo) || 999) - (parseNum(b2.row.costoFinancieroEfectivoTotalMaximo) || 999));
+
+    const fmtPct = (v) =>
+      v !== null && Number.isFinite(v)
+        ? `${v.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`
+        : "—";
+
+    const populateLines = (b) => {
+      const list = getLinesForBank(b);
+      lineSel.innerHTML = list
+        .map((item, idx) => {
+          const tea = parseNum(item.row.tasaEfectivaAnualMaxima);
+          const tna = tea !== null ? teaToTna(tea) : null;
+          const cft = parseNum(item.row.costoFinancieroEfectivoTotalMaximo);
+          const name = getProductTitle(item.row) || `Préstamo ${item.catLabel} UVA`;
+          return `<option value="${idx}">${escapeHtml(`${item.catLabel} · ${name} (TNA ${fmtPct(tna)} · CFT ${fmtPct(cft)})`)}</option>`;
+        })
+        .join("");
+      return list;
+    };
+
+    const syncUvaPills = () => {
+      const a = Number(amountInp.value);
+      const m = Number(monthsInp.value);
+      document.querySelectorAll("[data-uva-amount]").forEach((b) => {
+        b.classList.toggle("is-active", Number(b.dataset.uvaAmount) === a);
+      });
+      document.querySelectorAll("[data-uva-months]").forEach((b) => {
+        b.classList.toggle("is-active", Number(b.dataset.uvaMonths) === m);
+      });
+    };
+
+    const renderUva = () => {
+      const list = getLinesForBank(bankSel.value);
+      const item = list[Number(lineSel.value)] || list[0];
+      const r = item?.row;
+
+      if (lineInfoEl && r) {
+        const dest = cleanDisplayText(r.destinoFondos) || item.catLabel;
+        const ben = cleanDisplayText(r.beneficiario) || "Consultar requisitos en entidad";
+        const maxMonto = parseNum(r.montoMaximoOtorgable);
+        const maxPlazo = parseNum(r.plazoMaximoOtorgable);
+        lineInfoEl.innerHTML = `
+          <div><strong>${escapeHtml(getProductTitle(r) || item.catLabel)}</strong> · Destino: <strong>${escapeHtml(dest)}</strong> · Máximo: <strong class="tabular-nums">${maxMonto !== null ? fmtArs(maxMonto, 0) : "No informado"}</strong> · Plazo máx.: <strong class="tabular-nums">${maxPlazo !== null ? `${maxPlazo} meses` : "No informado"}</strong></div>
+          <div style="margin-top:0.2rem;color:var(--text-secondary);">Requisitos: ${escapeHtml(ben)}</div>
+        `;
+      }
+
+      const tea = parseNum(r?.tasaEfectivaAnualMaxima);
+      const tna = tea !== null ? teaToTna(tea) : null;
+      const cft = parseNum(r?.costoFinancieroEfectivoTotalMaximo);
+      if (tnaEl) tnaEl.textContent = fmtPct(tna);
+      if (teaEl) teaEl.textContent = fmtPct(tea);
+      if (cftEl) cftEl.textContent = fmtPct(cft);
+
+      const monto = Number(amountInp.value);
+      const meses = Number(monthsInp.value);
+      const uvaVal = Number(uvaValInp?.value || 2262.32);
+      const maxMonto = parseNum(r?.montoMaximoOtorgable);
+      const maxPlazo = parseNum(r?.plazoMaximoOtorgable);
+
+      let warn = "";
+      if (!r) {
+        warn = "No hay líneas UVA disponibles para esa selección.";
+      } else if (!Number.isFinite(monto) || monto <= 0) {
+        warn = "Ingresá el monto en pesos que necesitás simular.";
+      } else if (maxMonto !== null && maxMonto > 0 && monto > maxMonto) {
+        warn = `Esta línea presta hasta ${fmtArs(maxMonto, 0)}. Podés bajar el monto o probar otro banco.`;
+      } else if (!Number.isFinite(meses) || meses < 1) {
+        warn = "Ingresá un plazo en meses válido.";
+      } else if (maxPlazo !== null && maxPlazo > 0 && meses > maxPlazo) {
+        warn = `El plazo máximo informado para esta línea es de ${maxPlazo} meses (${Math.round(maxPlazo / 12)} años).`;
+      } else if (!Number.isFinite(uvaVal) || uvaVal <= 0) {
+        warn = "Ingresá un valor de UVA válido mayor a 0.";
+      }
+
+      if (errEl) {
+        errEl.textContent = warn;
+        errEl.hidden = !warn;
+      }
+
+      if (warn || !r) {
+        headEl.textContent = "Ajustá el monto o plazo para calcular tu primera cuota.";
+        if (subEl) subEl.textContent = "—";
+        if (totalUvasEl) totalUvasEl.textContent = "—";
         return;
       }
 
-      if (dirSel.value === "ars-to-uva") {
-        const uvas = amt / uvaVal;
-        resEl.textContent = `${uvas.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} UVAs`;
-        if (projEl) {
-          if (ipcMacro !== null) {
-            const projArs = amt * (1 + ipcMacro / 100);
-            projEl.textContent = `${BF.utils.fmtArs(projArs, 0)} (+${ipcMacro.toLocaleString("es-AR", { maximumFractionDigits: 2 })}%)`;
-          } else {
-            projEl.textContent = "—";
-          }
-        }
-      } else {
-        const ars = amt * uvaVal;
-        resEl.textContent = BF.utils.fmtArs(ars, 2);
-        if (projEl) {
-          if (ipcMacro !== null) {
-            const projArs = ars * (1 + ipcMacro / 100);
-            projEl.textContent = `${BF.utils.fmtArs(projArs, 0)} (+${ipcMacro.toLocaleString("es-AR", { maximumFractionDigits: 2 })}%)`;
-          } else {
-            projEl.textContent = "—";
-          }
-        }
-      }
-    }
+      const principalUva = monto / uvaVal;
+      const rateBase = tea !== null && tea >= 0 ? tea : 0;
+      const monthlyRate = rateBase > 0 ? Math.pow(1 + rateBase / 100, 1 / 12) - 1 : 0;
+      const cuotaUva =
+        monthlyRate > 0
+          ? (principalUva * monthlyRate) / (1 - Math.pow(1 + monthlyRate, -meses))
+          : principalUva / meses;
+      const cuotaArs = cuotaUva * uvaVal;
 
-    uvaValInp.addEventListener("input", updateUva);
-    amountInp.addEventListener("input", updateUva);
-    dirSel.addEventListener("change", updateUva);
-    updateUva();
+      headEl.innerHTML = `Tu primera cuota sería de <strong class="tabular-nums">~${fmtArs(cuotaArs, 0)} por mes</strong>`;
+      if (subEl) {
+        subEl.textContent = `Equivale a ${cuotaUva.toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} UVAs por mes · Total del préstamo: ${principalUva.toLocaleString("es-AR", { minimumFractionDigits: 0, maximumFractionDigits: 0 })} UVAs (UVA hoy: ${fmtArs(uvaVal, 2)})`;
+      }
+      if (totalUvasEl) {
+        totalUvasEl.textContent = `${principalUva.toLocaleString("es-AR", { minimumFractionDigits: 0, maximumFractionDigits: 0 })} UVAs`;
+      }
+    };
+
+    if (banks.length) {
+      populateLines(bankSel.value);
+    }
+    syncUvaPills();
+    renderUva();
+
+    bankSel.addEventListener("change", () => {
+      populateLines(bankSel.value);
+      renderUva();
+    });
+    lineSel.addEventListener("change", renderUva);
+    amountInp.addEventListener("input", () => {
+      syncUvaPills();
+      renderUva();
+    });
+    monthsInp.addEventListener("input", () => {
+      syncUvaPills();
+      renderUva();
+    });
+    uvaValInp?.addEventListener("input", renderUva);
+
+    document.getElementById("uva-calc")?.addEventListener("click", (e) => {
+      const aBtn = e.target.closest("[data-uva-amount]");
+      if (aBtn) {
+        amountInp.value = aBtn.dataset.uvaAmount;
+        syncUvaPills();
+        renderUva();
+        return;
+      }
+      const mBtn = e.target.closest("[data-uva-months]");
+      if (mBtn) {
+        monthsInp.value = mBtn.dataset.uvaMonths;
+        syncUvaPills();
+        renderUva();
+      }
+    });
   }
 
   function initSavingsSimulator() {
     const feeInput = document.getElementById("sav-current-fee");
     const filterSel = document.getElementById("sav-filter");
     const bankSel = document.getElementById("sav-bank");
-    const annualEl = document.getElementById("sav-annual-cost");
-    const avgEl = document.getElementById("sav-market-avg");
-    const rangeEl = document.getElementById("sav-market-range");
-    const posEl = document.getElementById("sav-market-pos");
+    const pkgSel = document.getElementById("sav-package");
+    const errEl = document.getElementById("sav-error");
     const resultsEl = document.getElementById("sav-results");
-    if (!feeInput || !annualEl || !resultsEl || !dataGlobal) return;
+    if (!feeInput || !bankSel || !pkgSel || !resultsEl || !dataGlobal) return;
 
     const {
       parseNum,
@@ -1697,6 +2087,7 @@
 
     const rawPaquetes = dataGlobal?.datos?.paquetes || [];
     const validPaquetes = [];
+    const seenPkgKeys = new Set();
     rawPaquetes.forEach((r) => {
       const rawFee = r?.comisionMaximaMantenimiento;
       if (rawFee === null || rawFee === undefined || rawFee === "") return;
@@ -1705,6 +2096,10 @@
 
       const bank = getEntityTitle(r);
       const pkg = getProductTitle(r) || "Paquete de productos";
+      const dedupKey = `${bank}|${pkg}|${fee}`;
+      if (seenPkgKeys.has(dedupKey)) return;
+      seenPkgKeys.add(dedupKey);
+
       const hasCard = /tarjeta.*credito|tarjetas/i.test(String(r.productosIntegrantes || ""));
       validPaquetes.push({
         bank,
@@ -1719,156 +2114,122 @@
       });
     });
 
-    if (bankSel) {
-      const banks = [...new Set(validPaquetes.map((p) => p.bank))].sort((a, b) => a.localeCompare(b, "es"));
-      bankSel.innerHTML = `<option value="">Todos los bancos (mejores opciones)</option>${banks
-        .map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`)
-        .join("")}`;
-    }
-
-    const feesSorted = validPaquetes.map((p) => p.fee).sort((a, b) => a - b);
-    const avgFee = feesSorted.length ? feesSorted.reduce((s, v) => s + v, 0) / feesSorted.length : 0;
-    const minFee = feesSorted.length ? feesSorted[0] : 0;
-    const maxFee = feesSorted.length ? feesSorted[feesSorted.length - 1] : 0;
-
-    if (avgEl) avgEl.textContent = feesSorted.length ? `${fmtArs(avgFee, 0)}/mes` : "—";
-    if (rangeEl) rangeEl.textContent = feesSorted.length ? `${fmtArs(minFee, 0)} – ${fmtArs(maxFee, 0)}` : "—";
-
-    function renderSavings() {
+    const getFilteredPool = () => {
+      const mode = filterSel ? filterSel.value : "with-card";
       let currentFee = Number(feeInput.value);
       if (!Number.isFinite(currentFee) || currentFee < 0) currentFee = 0;
 
-      annualEl.textContent = fmtArs(currentFee * 12, 0);
-
-      if (posEl) {
-        if (!feesSorted.length) {
-          posEl.textContent = "—";
-        } else {
-          const cheaperOrEqual = feesSorted.filter((f) => f < currentFee).length;
-          const pct = Math.round((cheaperOrEqual / feesSorted.length) * 100);
-          posEl.textContent =
-            currentFee <= minFee
-              ? "En el tramo más económico"
-              : `Más caro que el ${pct}% del mercado`;
-        }
-      }
-
-      if (!validPaquetes.length) {
-        resultsEl.innerHTML = `<div class="bf-card bf-empty" style="grid-column:1/-1;">No hay datos suficientes de paquetes con costo numérico informado para comparar.</div>`;
-        return;
-      }
-
-      const mode = filterSel ? filterSel.value : "all";
-      const chosenBank = bankSel ? bankSel.value : "";
-
-      let pool = validPaquetes.filter((p) => {
-        if (chosenBank && p.bank !== chosenBank) return false;
+      return validPaquetes.filter((p) => {
         if (mode === "with-card" && !p.hasCard) return false;
         if (mode === "similar") {
-          if (currentFee > 0) {
-            return Math.abs(p.fee - currentFee) <= currentFee * 0.4;
-          }
-          return p.fee === 0;
+          return currentFee > 0 ? Math.abs(p.fee - currentFee) <= currentFee * 0.4 : p.fee === 0;
         }
         return true;
       });
+    };
 
-      if (mode === "similar") {
-        pool.sort((a, b) => Math.abs(a.fee - currentFee) - Math.abs(b.fee - currentFee) || a.fee - b.fee);
-      } else {
-        pool.sort((a, b) => a.fee - b.fee || a.bank.localeCompare(b.bank, "es"));
+    const populateBanksAndPackages = (keepBank = true) => {
+      const pool = getFilteredPool();
+      const prevBank = keepBank ? bankSel.value : "";
+      const banks = [...new Set(pool.map((p) => p.bank))].sort((a, b) => a.localeCompare(b, "es"));
+      bankSel.innerHTML = banks.length
+        ? banks.map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join("")
+        : `<option value="">Sin bancos con este filtro</option>`;
+      if (prevBank && banks.includes(prevBank)) {
+        bankSel.value = prevBank;
       }
+      populatePackages();
+    };
 
-      let displayList = pool;
-      if (!chosenBank) {
-        const byBank = new Map();
-        pool.forEach((p) => {
-          if (!byBank.has(p.bank)) byBank.set(p.bank, p);
-        });
-        displayList = [...byBank.values()].slice(0, 6);
-      } else {
-        displayList = pool.slice(0, 8);
+    const populatePackages = () => {
+      const pool = getFilteredPool()
+        .filter((p) => p.bank === bankSel.value)
+        .sort((a, b) => a.fee - b.fee);
+      pkgSel.innerHTML = pool.length
+        ? pool
+            .map(
+              (p, i) =>
+                `<option value="${i}">${escapeHtml(`${p.pkg} (${fmtArs(p.fee, 0)}/mes máx.)`)}</option>`
+            )
+            .join("")
+        : `<option value="">Sin paquetes disponibles</option>`;
+    };
+
+    const renderComparison = () => {
+      const rawVal = String(feeInput.value || "").trim();
+      const currentFee = Number(rawVal);
+
+      if (rawVal === "" || !Number.isFinite(currentFee) || currentFee < 0) {
+        if (errEl) {
+          errEl.textContent = "Ingresá un monto mensual válido (mayor o igual a $0).";
+          errEl.hidden = false;
+        }
+        resultsEl.innerHTML = `<p class="bf-hero-result-main">Ingresá tu cuota mensual para comparar.</p>`;
+        return;
       }
+      if (errEl) errEl.hidden = true;
 
-      if (!displayList.length) {
-        resultsEl.innerHTML = `<div class="bf-card bf-empty" style="grid-column:1/-1;padding:1.35rem;">No encontramos paquetes para esa combinación de filtros. Probá cambiando el tipo de comparación.</div>`;
+      const pool = getFilteredPool()
+        .filter((p) => p.bank === bankSel.value)
+        .sort((a, b) => a.fee - b.fee);
+      const item = pool[Number(pkgSel.value)] || pool[0];
+
+      if (!item) {
+        resultsEl.innerHTML = `<p class="bf-hero-result-main">No hay paquetes para esa combinación de filtros.</p>`;
         return;
       }
 
-      resultsEl.innerHTML = displayList
-        .map((item) => {
-          const diffMonthly = currentFee - item.fee;
-          const diffAnnual = diffMonthly * 12;
-          const diffPct = currentFee > 0 ? (diffMonthly / currentFee) * 100 : 0;
+      const annualCurrent = currentFee * 12;
+      const annualPkg = item.fee * 12;
+      const diffMonthly = currentFee - item.fee;
+      const diffAnnual = annualCurrent - annualPkg;
+      const diffPct = currentFee > 0 ? (Math.abs(diffMonthly) / currentFee) * 100 : 0;
 
-          let diffLabel = "Igual a tu cuota actual";
-          if (diffMonthly > 0) {
-            diffLabel = `-${fmtArs(diffMonthly, 0)}/mes (-${diffPct.toFixed(1)}%)`;
-          } else if (diffMonthly < 0) {
-            diffLabel = `+${fmtArs(Math.abs(diffMonthly), 0)}/mes (+${Math.abs(diffPct).toFixed(1)}%)`;
-          }
+      let headline = "";
+      if (diffMonthly > 0) {
+        headline = `Ahorrarías <strong class="tabular-nums">${fmtArs(diffMonthly, 0)}/mes</strong> (<strong class="tabular-nums">${fmtArs(diffAnnual, 0)}/año</strong> · -${diffPct.toFixed(1)}%) frente a tu cuota actual`;
+      } else if (diffMonthly < 0) {
+        headline = `Este paquete cuesta <strong class="tabular-nums">+${fmtArs(Math.abs(diffMonthly), 0)}/mes</strong> (<strong class="tabular-nums">+${fmtArs(Math.abs(diffAnnual), 0)}/año</strong>) sobre tu cuota actual`;
+      } else {
+        headline = `Tiene exactamente el mismo costo mensual (<strong class="tabular-nums">${fmtArs(item.fee, 0)}/mes</strong>) que tu cuota actual`;
+      }
 
-          const diffAnnualLabel =
-            diffAnnual > 0
-              ? `-${fmtArs(diffAnnual, 0)}/año`
-              : diffAnnual < 0
-              ? `+${fmtArs(Math.abs(diffAnnual), 0)}/año`
-              : "$0/año";
+      const hasBonifAmount = /\$\s?\d|\d+\s*(pesos|ars|mil|millon)/i.test(item.masInfo);
+      const bonifNote = hasBonifAmount
+        ? escapeHtml(item.masInfo)
+        : "El BCRA no informa el monto mínimo para bonificar este paquete.";
 
-          const hasBonifAmount = /\$\s?\d|\d+\s*(pesos|ars|mil|millon)/i.test(item.masInfo);
-          const bonifTag = hasBonifAmount
-            ? ""
-            : `<span class="bf-badge bf-badge--slate">BCRA no informa monto mínimo de bonificación para este paquete</span>`;
-
-          const condParts = [];
-          if (item.beneficiarios) condParts.push(`<strong>Acceso:</strong> ${escapeHtml(item.beneficiarios)}`);
-          if (item.ingresoMin !== null && item.ingresoMin > 0) {
-            condParts.push(`<strong>Ingreso mín.:</strong> ${fmtArs(item.ingresoMin, 0)}`);
-          }
-          if (item.masInfo) condParts.push(`<strong>Info BCRA:</strong> ${escapeHtml(item.masInfo)}`);
-
-          return `<article class="bf-savings-tech-card">
-            <div class="bf-bank-card-head">
-              ${renderBankAvatarHtml(item.bank, "sm")}
-              <div style="min-width:0;flex:1;">
-                <a href="banco.html?entidad=${encodeURIComponent(item.bank)}" class="bf-bank-link" style="font-size:0.84rem;">${escapeHtml(item.bank)}</a>
-                <p style="margin:0.15rem 0 0;font-size:0.8rem;font-weight:600;color:var(--text-primary);">${escapeHtml(item.pkg)}</p>
-                ${item.segmento ? `<div class="bf-badge-row"><span class="bf-badge">${escapeHtml(item.segmento)}</span></div>` : ""}
-              </div>
-            </div>
-
-            <div class="bf-savings-metrics">
-              <div>
-                <div class="bf-metric-k">Comisión máx. tarifario (IVA incl.)</div>
-                <div class="bf-metric-v tabular-nums">${item.fee === 0 ? "$0/mes" : `${fmtArs(item.fee, 0)}/mes`}</div>
-                <div style="font-size:0.7rem;color:var(--text-secondary);" class="tabular-nums">${fmtArs(item.fee * 12, 0)}/año</div>
-              </div>
-              <div>
-                <div class="bf-metric-k">Diferencia sobre tarifario máximo (sin bonif.)</div>
-                <div class="bf-metric-v tabular-nums">${diffLabel}</div>
-                <div style="font-size:0.7rem;color:var(--text-secondary);" class="tabular-nums">${diffAnnualLabel}</div>
-              </div>
-            </div>
-
-            <div>
-              <div class="bf-metric-k" style="margin-bottom:0.35rem;">Productos incluidos</div>
-              ${renderPackageChipsHtml(item.productos)}
-            </div>
-
-            ${
-              condParts.length || bonifTag
-                ? `<div class="bf-savings-cond">
-                    ${condParts.length ? `<div>${condParts.join(" · ")}</div>` : ""}
-                    ${bonifTag ? `<div style="margin-top:${condParts.length ? "0.45rem" : "0"};">${bonifTag}</div>` : ""}
-                  </div>`
-                : ""
-            }
-          </article>`;
-        })
-        .join("");
-
+      resultsEl.innerHTML = `
+        <p class="bf-hero-result-main">${headline}</p>
+        <div class="bf-calc-summary" style="margin-top:0.5rem;">
+          <div class="bf-calc-stat">
+            <span class="bf-calc-stat-k">Tu costo actual</span>
+            <strong class="bf-calc-stat-v tabular-nums">${fmtArs(currentFee, 0)}/mes (${fmtArs(annualCurrent, 0)}/año)</strong>
+          </div>
+          <div class="bf-calc-stat">
+            <span class="bf-calc-stat-k">Tarifario máx. elegido (sin bonif., IVA incl.)</span>
+            <strong class="bf-calc-stat-v tabular-nums">${fmtArs(item.fee, 0)}/mes (${fmtArs(annualPkg, 0)}/año)</strong>
+          </div>
+        </div>
+        <div class="bf-bank-card-head" style="margin-top:0.35rem;">
+          ${renderBankAvatarHtml(item.bank, "sm")}
+          <div>
+            <a href="banco.html?entidad=${encodeURIComponent(item.bank)}" class="bf-bank-link" style="font-size:0.86rem;">${escapeHtml(item.bank)}</a>
+            <div style="font-size:0.8rem;color:var(--text-secondary);">${escapeHtml(item.pkg)}${item.segmento ? ` · ${escapeHtml(item.segmento)}` : ""}</div>
+          </div>
+        </div>
+        <div>
+          <div class="bf-metric-k" style="margin-bottom:0.35rem;">Qué incluye este paquete</div>
+          ${renderPackageChipsHtml(item.productos)}
+        </div>
+        <div class="bf-savings-cond">
+          ${item.beneficiarios ? `<div><strong>Acceso:</strong> ${escapeHtml(item.beneficiarios)}</div>` : ""}
+          ${item.ingresoMin !== null && item.ingresoMin > 0 ? `<div><strong>Ingreso mínimo informado:</strong> ${fmtArs(item.ingresoMin, 0)}</div>` : ""}
+          <div><strong>Bonificación:</strong> ${bonifNote}</div>
+        </div>
+      `;
       BF.utils.hydrateBankAvatars(resultsEl);
-    }
+    };
 
     resultsEl.addEventListener("click", (e) => {
       const expandBtn = e.target.closest("[data-expand-pkg]");
@@ -1884,10 +2245,22 @@
       }
     });
 
-    feeInput.addEventListener("input", renderSavings);
-    filterSel?.addEventListener("change", renderSavings);
-    bankSel?.addEventListener("change", renderSavings);
-    renderSavings();
+    feeInput.addEventListener("input", () => {
+      if (filterSel?.value === "similar") populateBanksAndPackages(true);
+      renderComparison();
+    });
+    filterSel?.addEventListener("change", () => {
+      populateBanksAndPackages(true);
+      renderComparison();
+    });
+    bankSel.addEventListener("change", () => {
+      populatePackages();
+      renderComparison();
+    });
+    pkgSel.addEventListener("change", renderComparison);
+
+    populateBanksAndPackages(false);
+    renderComparison();
   }
 
   // =========================================================================
