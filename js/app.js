@@ -914,7 +914,7 @@
 
   function restoreCompareFromUrl() {
     const params = new URLSearchParams(window.location.search);
-    const secParam = params.get("sec");
+    const secParam = params.get("cat") || params.get("sec");
     if (secParam && BF.CONFIG.SECCIONES.some((s) => s.id === secParam)) {
       seccionActiva = secParam;
     }
@@ -952,7 +952,9 @@
     });
 
     if (restored.length) {
-      seleccionados = restored.slice(0, BF.CONFIG.MAX_COMPARE);
+      seleccionados = restored
+        .filter((r) => r.sectionId === seccionActiva)
+        .slice(0, BF.CONFIG.MAX_COMPARE);
       return true;
     }
     return false;
@@ -961,6 +963,7 @@
   function toggleCompare(idx) {
     const row = lastFilteredRows[idx];
     if (!row) return;
+    seleccionados = seleccionados.filter((s) => s.sectionId === seccionActiva);
     const rid = getRowId(row, seccionActiva);
     const existingIdx = seleccionados.findIndex((s) => s.id === rid);
 
@@ -1012,11 +1015,25 @@
     document.getElementById("tabs")?.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-section]");
       if (!btn) return;
-      seccionActiva = btn.dataset.section;
+      const nextSec = btn.dataset.section;
+      if (!nextSec || nextSec === seccionActiva) return;
+
+      seccionActiva = nextSec;
       limiteVisible = BF.CONFIG.PAGE_SIZE;
       sortMode = "best";
+
+      seleccionados = [];
+      updateCompareBar();
+
+      const searchInp = document.getElementById("filter-search");
+      if (searchInp) searchInp.value = "";
+      const bankSel = document.getElementById("filter-bank");
+      if (bankSel) bankSel.value = "";
+      const extraSel = document.getElementById("filter-extra");
+      if (extraSel) extraSel.value = "";
       const sortSel = document.getElementById("filter-sort");
       if (sortSel) sortSel.value = "best";
+
       renderTabs();
       populateFiltersForSection();
       renderResults();
@@ -3101,7 +3118,6 @@
 
   async function loadBcraData() {
     const badgeFecha = document.getElementById("badge-fecha");
-    const footerFecha = document.getElementById("footer-fecha");
     const legalUpdated = document.getElementById("legal-updated");
     const bcraStamp = document.getElementById("bcra-updated-stamp");
     try {
@@ -3110,25 +3126,14 @@
       dataGlobal = await res.json();
 
       let fecha = dataGlobal?.meta?.actualizado_fecha || "";
-      let bcraShortStamp = "";
-      const utcIso = dataGlobal?.meta?.actualizado_utc;
-      if (utcIso) {
-        const dt = new Date(utcIso);
+      if (!fecha && dataGlobal?.meta?.actualizado_utc) {
+        const dt = new Date(dataGlobal.meta.actualizado_utc);
         if (!Number.isNaN(dt.getTime())) {
-          bcraShortStamp = new Intl.DateTimeFormat("es-AR", {
+          fecha = new Intl.DateTimeFormat("es-AR", {
             day: "2-digit",
             month: "2-digit",
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: false
+            year: "numeric"
           }).format(dt);
-          if (!fecha) {
-            fecha = new Intl.DateTimeFormat("es-AR", {
-              day: "2-digit",
-              month: "2-digit",
-              year: "numeric"
-            }).format(dt);
-          }
         }
       }
 
@@ -3146,21 +3151,17 @@
         }
       }
       const fechaLabel = fecha || "s/d";
-      if (badgeFecha) badgeFecha.textContent = bcraShortStamp || fechaLabel;
-      if (footerFecha) footerFecha.textContent = `BCRA actualizado: ${bcraShortStamp || fechaLabel}`;
+      if (badgeFecha) badgeFecha.textContent = fechaLabel;
       if (legalUpdated) legalUpdated.textContent = fechaLabel;
       if (bcraStamp) {
-        bcraStamp.textContent = bcraShortStamp
-          ? `BCRA actualizado: ${bcraShortStamp}`
-          : fecha
-            ? `BCRA actualizado: ${fecha}`
-            : "Datos oficiales BCRA (Régimen de Transparencia)";
+        bcraStamp.textContent = fecha
+          ? `BCRA actualizado: ${fecha}`
+          : "Datos oficiales BCRA (Régimen de Transparencia)";
       }
       renderMacroBar();
       return true;
     } catch {
       if (badgeFecha) badgeFecha.textContent = "—";
-      if (footerFecha) footerFecha.textContent = "BCRA actualizado: —";
       if (bcraStamp) bcraStamp.textContent = "Datos BCRA no disponibles";
       return false;
     }
