@@ -477,6 +477,20 @@ html:not(.theme-light) .icon-moon { display: none; }
   background-color: var(--surface);
   border: 1px solid var(--border);
   margin-bottom: 0.95rem;
+  cursor: default;
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.bf-pill:hover {
+  color: #D4AF37;
+  border-color: rgba(212, 175, 55, 0.45);
+  background-color: rgba(212, 175, 55, 0.08);
+}
+
+html.theme-light .bf-pill:hover {
+  color: #B8901F;
+  border-color: rgba(184, 144, 31, 0.45);
+  background-color: rgba(212, 175, 55, 0.1);
 }
 
 .bf-pill-dot {
@@ -484,6 +498,15 @@ html:not(.theme-light) .icon-moon { display: none; }
   height: 6px;
   border-radius: 9999px;
   background-color: var(--accent);
+  transition: background-color 0.2s ease;
+}
+
+.bf-pill:hover .bf-pill-dot {
+  background-color: #D4AF37;
+}
+
+html.theme-light .bf-pill:hover .bf-pill-dot {
+  background-color: #B8901F;
 }
 
 .bf-hero-title {

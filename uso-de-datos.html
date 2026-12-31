@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="BancaFija — Transparencia y uso de datos: fuentes públicas oficiales, almacenamiento local en el navegador, privacidad y carácter orientativo." />
+  <title>BancaFija — Uso de datos</title>
+  <meta name="theme-color" content="#0B0D10" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="BancaFija — Uso de datos" />
+  <meta property="og:description" content="Fuentes públicas utilizadas, almacenamiento local en el navegador y política de privacidad de BancaFija." />
+  <meta property="og:image" content="https://bancafija.vercel.app/assets/og-image.png" />
+  <meta property="og:url" content="https://bancafija.vercel.app/uso-de-datos.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="BancaFija — Uso de datos" />
+  <meta name="twitter:description" content="Fuentes públicas utilizadas, almacenamiento local en el navegador y política de privacidad de BancaFija." />
+  <meta name="twitter:image" content="https://bancafija.vercel.app/assets/og-image.png" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script>
+    (function(){try{if(localStorage.getItem("bf_theme")==="light"){document.documentElement.classList.add("theme-light");}}catch(e){}})();
+  </script>
+</head>
+<body data-page="uso-de-datos">
+
+  <!-- Header -->
+  <header class="bf-header">
+    <div class="container bf-header-inner">
+      <a href="index.html" class="brand-wordmark" aria-label="BancaFija — Ir al comparador">Banca<span class="brand-accent">F</span>ija</a>
+
+      <nav class="bf-nav" aria-label="Navegación principal">
+        <a href="index.html" class="bf-nav-link">Comparador</a>
+        <a href="dolar.html" class="bf-nav-link">Monedas</a>
+        <a href="bancos.html" class="bf-nav-link">Bancos</a>
+        <a href="calculadora.html" class="bf-nav-link">Calculadora</a>
+      </nav>
+
+      <div class="bf-header-meta">
+        <span id="badge-fecha" class="bf-date-badge tabular-nums">—</span>
+        <button id="btn-theme" type="button" class="bf-theme-btn" aria-label="Cambiar entre modo claro y oscuro" title="Cambiar tema">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Barra horizontal fina: Dólar Hoy -->
+  <div id="dolar-bar" class="dolar-bar" aria-label="Cotizaciones del dólar hoy">
+    <div class="container dolar-bar-inner">
+      <div class="dolar-bar-label">
+        <span class="dolar-pulse-dot" aria-hidden="true"></span>
+        <span class="dolar-bar-title">Dólar Hoy</span>
+      </div>
+
+      <div id="dolar-ticker-viewport" class="dolar-ticker-viewport">
+        <div id="dolar-ticker-track" class="dolar-ticker-track">
+          <span class="dolar-ticker-item"><span class="dolar-ticker-vals">Cargando cotizaciones...</span></span>
+        </div>
+      </div>
+
+      <span id="dolar-bar-error" class="dolar-ticker-vals" hidden style="flex:1;font-size:0.75rem;">
+        Cotización temporalmente no disponible
+      </span>
+
+      <a href="dolar.html" class="dolar-bar-link">Ver detalle</a>
+    </div>
+  </div>
+
+  <!-- Barra compacta de indicadores macro -->
+  <div id="macro-bar" class="macro-bar" hidden aria-label="Indicadores macroeconómicos">
+    <div id="macro-bar-inner" class="container macro-bar-inner"></div>
+  </div>
+
+  <!-- Main -->
+  <main class="bf-main">
+    <div class="container bf-stack">
+
+      <section class="bf-hero">
+        <div class="bf-pill">
+          <span class="bf-pill-dot" aria-hidden="true"></span>
+          <span>Transparencia · Origen y tratamiento de datos</span>
+        </div>
+        <h1 class="bf-hero-title">Uso de datos</h1>
+        <p class="bf-hero-desc">
+          Explicación simple y transparente sobre las fuentes públicas que consultamos, qué guarda tu navegador y cómo protegemos tu privacidad.
+        </p>
+      </section>
+
+      <section class="bf-prose-grid">
+        <article class="bf-card bf-prose-card">
+          <h2>1. Fuentes públicas utilizadas</h2>
+          <p>
+            BancaFija recopila y organiza información de acceso público proveniente de organismos oficiales y APIs abiertas:
+          </p>
+          <p>
+            • <strong>BCRA:</strong> Régimen de Transparencia (tasas, plazos fijos, cajas de ahorro, paquetes, tarjetas y préstamos) y Estadísticas Monetarias v4.0 (UVA, IPC, Reservas).<br />
+            • <strong>DolarApi:</strong> cotizaciones de referencia del dólar y monedas en Argentina.<br />
+            • <strong>Frankfurter:</strong> tasas de cambio internacionales publicadas por bancos centrales.<br />
+            • <strong>ArgentinaDatos:</strong> índice de Riesgo País.
+          </p>
+        </article>
+
+        <article class="bf-card bf-prose-card">
+          <h2>2. Qué datos locales guarda el navegador</h2>
+          <p>
+            Para que la web cargue rápido y recuerde tu configuración, tu navegador guarda únicamente información técnica en tu propio dispositivo:
+          </p>
+          <p>
+            • Preferencias de interfaz: tema visual (modo claro u oscuro) y modo de vista (tabla o tarjetas).<br />
+            • Caché temporal de cotizaciones en <code>localStorage</code> y <code>sessionStorage</code> para evitar demoras o cortes momentáneos de red.
+          </p>
+        </article>
+
+        <article class="bf-card bf-prose-card">
+          <h2>3. Privacidad</h2>
+          <p>
+            BancaFija <strong>no solicita ni almacena</strong> cuentas bancarias, claves, CBU/CVU, números de tarjeta ni datos financieros personales. Tampoco vendemos información ni creamos perfiles comerciales.
+          </p>
+          <p>
+            Cuando enviás una consulta desde el <a href="contacto.html" class="bf-footer-ext">formulario de contacto</a>, los campos ingresados se procesan exclusivamente vía <strong>Web3Forms</strong> para poder responderte.
+          </p>
+        </article>
+
+        <article class="bf-card bf-prose-card">
+          <h2>4. Carácter orientativo</h2>
+          <p>
+            Los valores exhibidos tienen carácter estrictamente informativo y orientativo. No constituyen asesoramiento financiero, legal o tributario, ni reemplazan el tarifario vigente publicado por cada entidad financiera al momento de contratar.
+          </p>
+        </article>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bf-footer">
+    <div class="container bf-footer-wrap">
+      <div class="bf-footer-line">
+        <span>© 2026 BancaFija. Todos los derechos reservados.</span>
+        <span class="bf-footer-sep" aria-hidden="true">|</span>
+        <a href="uso-de-datos.html" class="bf-footer-ext">Uso de datos</a>
+        <span class="bf-footer-sep" aria-hidden="true">|</span>
+        <a href="legales.html" class="bf-footer-ext">Legales</a>
+        <span class="bf-footer-sep" aria-hidden="true">|</span>
+        <a href="contacto.html" class="bf-footer-ext">Contacto</a>
+      </div>
+      <p class="bf-footer-disclaimer">
+        Información de carácter orientativo basada en datos públicos (BCRA, DolarApi, Frankfurter y ArgentinaDatos). BancaFija no es una entidad financiera ni brinda asesoramiento financiero.
+      </p>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/ticker.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>

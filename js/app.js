@@ -876,18 +876,71 @@
     }
   }
 
+  const shareKeyMap = new WeakMap();
+  const shareKeySections = new Set();
+
+  function hashStringBase36(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i += 1) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(36);
+  }
+
+  function ensureSectionShareKeys(sectionId) {
+    if (shareKeySections.has(sectionId) || !dataGlobal) return;
+    const lista = dataGlobal?.datos?.[sectionId] || [];
+    const usedCounts = new Map();
+    lista.forEach((row) => {
+      const entity = BF.utils.getEntityTitle(row);
+      const sig = [
+        entity,
+        row.codigoEntidad,
+        row.codigoProducto,
+        row.nombreCompleto,
+        row.tasaEfectivaAnualMinima,
+        row.tasaEfectivaAnualMaxima,
+        row.costoFinancieroEfectivoTotalMaximo,
+        row.comisionMaximaMantenimiento,
+        row.comisionMaximaAdministracionMantenimiento,
+        row.plazoMinimoInvertirDias,
+        row.plazoMaximoOtorgable,
+        row.montoMinimoInvertir,
+        row.montoMaximoOtorgable,
+        row.canalConstitucion,
+        row.segmento,
+        row.denominacion
+      ]
+        .map((v) => (v === null || v === undefined ? "" : String(v)))
+        .join("|");
+      const base = `${BF.utils.getEntitySlug(entity)}~${hashStringBase36(sig)}`;
+      const count = (usedCounts.get(base) || 0) + 1;
+      usedCounts.set(base, count);
+      const key = count > 1 ? `${base}~${count}` : base;
+      shareKeyMap.set(row, key);
+    });
+    shareKeySections.add(sectionId);
+  }
+
+  function getRowShareKey(row, sectionId = seccionActiva) {
+    ensureSectionShareKeys(sectionId);
+    return shareKeyMap.get(row) || BF.utils.getEntitySlug(BF.utils.getEntityTitle(row));
+  }
+
   async function copyCompareLink(btnEl) {
     if (!seleccionados.length) return;
     const url = new URL(window.location.href);
-    url.searchParams.delete("b1");
-    url.searchParams.delete("b2");
-    url.searchParams.delete("b3");
-    url.searchParams.delete("sec");
+    ["b1", "b2", "b3", "sec", "p1", "p2", "p3", "cat"].forEach((k) => url.searchParams.delete(k));
 
-    url.searchParams.set("sec", seleccionados[0]?.sectionId || seccionActiva);
-    seleccionados.slice(0, 3).forEach((item, i) => {
-      url.searchParams.set(`b${i + 1}`, BF.utils.getEntitySlug(item.entity));
-    });
+    const secId = seleccionados[0]?.sectionId || seccionActiva;
+    url.searchParams.set("cat", secId);
+    seleccionados
+      .filter((s) => s.sectionId === secId)
+      .slice(0, 3)
+      .forEach((item, i) => {
+        url.searchParams.set(`p${i + 1}`, getRowShareKey(item.data, secId));
+      });
 
     const shareUrl = url.toString();
     try {
@@ -919,26 +972,51 @@
       seccionActiva = secParam;
     }
 
-    const slugs = [params.get("b1"), params.get("b2"), params.get("b3")]
-      .map((s) => (s || "").trim().toLowerCase())
-      .filter(Boolean);
-    if (!slugs.length || !dataGlobal) return false;
-
+    if (!dataGlobal) return false;
     const lista = dataGlobal?.datos?.[seccionActiva] || [];
     const secObj = BF.CONFIG.SECCIONES.find((s) => s.id === seccionActiva);
     const restored = [];
 
-    slugs.forEach((slug) => {
-      const match = lista.find((row) => {
-        const entity = BF.utils.getEntityTitle(row);
-        const rowSlug = BF.utils.getEntitySlug(entity);
-        if (rowSlug === slug) return true;
-        const normEntity = BF.utils.normalizeText(entity).toLowerCase();
-        return normEntity.includes(slug);
+    const productKeys = [params.get("p1"), params.get("p2"), params.get("p3")]
+      .map((s) => (s || "").trim())
+      .filter(Boolean);
+
+    if (productKeys.length) {
+      ensureSectionShareKeys(seccionActiva);
+      productKeys.forEach((pk) => {
+        const match = lista.find((row) => getRowShareKey(row, seccionActiva) === pk);
+        if (match) {
+          const rid = getRowId(match, seccionActiva);
+          if (!restored.some((r) => r.id === rid)) {
+            restored.push({
+              id: rid,
+              sectionId: seccionActiva,
+              sectionLabel: secObj ? secObj.label : seccionActiva,
+              entity: BF.utils.getEntityTitle(match),
+              product: BF.utils.getProductTitle(match),
+              data: match
+            });
+          }
+        }
       });
-      if (match) {
-        const rid = getRowId(match, seccionActiva);
-        if (!restored.some((r) => r.id === rid)) {
+    } else {
+      const slugs = [params.get("b1"), params.get("b2"), params.get("b3")]
+        .map((s) => (s || "").trim().toLowerCase())
+        .filter(Boolean);
+      if (!slugs.length) return false;
+
+      slugs.forEach((slug) => {
+        const match = lista.find((row) => {
+          const rid = getRowId(row, seccionActiva);
+          if (restored.some((r) => r.id === rid)) return false;
+          const entity = BF.utils.getEntityTitle(row);
+          const rowSlug = BF.utils.getEntitySlug(entity);
+          if (rowSlug === slug) return true;
+          const normEntity = BF.utils.normalizeText(entity).toLowerCase();
+          return normEntity.includes(slug);
+        });
+        if (match) {
+          const rid = getRowId(match, seccionActiva);
           restored.push({
             id: rid,
             sectionId: seccionActiva,
@@ -948,8 +1026,8 @@
             data: match
           });
         }
-      }
-    });
+      });
+    }
 
     if (restored.length) {
       seleccionados = restored
