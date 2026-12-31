@@ -1136,11 +1136,17 @@
             )
             .join("");
 
+          const realBadgeHtml =
+            seccionActiva === "plazos_fijos"
+              ? renderRealRateBadgeHtml(BF.utils.parseNum(row.tasaEfectivaAnualMinima))
+              : "";
+
           return `<article class="bf-card bf-product-card">
             <div>
               <div class="bf-product-head">${bankLinkHtml(entity, "md")}</div>
               <h3 class="bf-product-title">${BF.utils.escapeHtml(product)}</h3>
               ${renderBadgesHtml(badges)}
+              ${realBadgeHtml ? `<div class="bf-badge-row" style="margin-top:0.3rem;">${realBadgeHtml}</div>` : ""}
               ${pkgChips}
             </div>
             <div class="bf-product-metrics">${metrics}</div>
@@ -3500,14 +3506,16 @@
                 ? ((venta - oficialVenta) / oficialVenta) * 100
                 : null;
             const ts = BF.utils.fmtDolarTimestamp(item.raw.fechaActualizacion);
-            const histKey =
-              item.casa === "oficial"
-                ? "dolar_oficial"
-                : item.casa === "blue"
-                  ? "dolar_blue"
-                  : item.casa === "bolsa"
-                    ? "dolar_mep"
-                    : "";
+            const histMap = {
+              oficial: "dolar_oficial",
+              blue: "dolar_blue",
+              bolsa: "dolar_mep",
+              contadoconliqui: "dolar_ccl",
+              tarjeta: "dolar_tarjeta",
+              mayorista: "dolar_mayorista",
+              cripto: "dolar_cripto"
+            };
+            const histKey = histMap[item.casa] || "";
             const sparkPts = histKey ? historicoData?.series?.[histKey] : null;
             const sparkHtml =
               Array.isArray(sparkPts) && sparkPts.length >= 2
@@ -4567,6 +4575,13 @@
             upIsGood: false
           },
           {
+            title: "Inflación interanual",
+            pts: historicoData?.series?.inflacion_interanual,
+            unit: "%",
+            semantic: true,
+            upIsGood: false
+          },
+          {
             title: "Riesgo País (pb)",
             pts: historicoData?.series?.riesgo_pais,
             unit: "",
@@ -4579,6 +4594,13 @@
             unit: "",
             semantic: true,
             upIsGood: true
+          },
+          {
+            title: "Brecha MEP (%)",
+            pts: historicoData?.series?.brecha_mep,
+            unit: "%",
+            semantic: true,
+            upIsGood: false
           }
         ]
           .filter((c) => Array.isArray(c.pts) && c.pts.length >= 2)
@@ -4590,6 +4612,46 @@
           )
           .join("");
         drawer.innerHTML = `<div class="macro-spark-grid">${sparkCards}</div>`;
+
+        const sparkGrid = drawer.querySelector(".macro-spark-grid");
+        if (sparkGrid) {
+          let isDragging = false;
+          let startX = 0;
+          let startScrollLeft = 0;
+
+          sparkGrid.addEventListener("mousedown", (e) => {
+            if (e.button !== 0) return;
+            isDragging = true;
+            startX = e.pageX - sparkGrid.offsetLeft;
+            startScrollLeft = sparkGrid.scrollLeft;
+            sparkGrid.classList.add("is-dragging");
+          });
+
+          window.addEventListener("mouseup", () => {
+            if (!isDragging) return;
+            isDragging = false;
+            sparkGrid.classList.remove("is-dragging");
+          });
+
+          sparkGrid.addEventListener("mousemove", (e) => {
+            if (!isDragging) return;
+            e.preventDefault();
+            const x = e.pageX - sparkGrid.offsetLeft;
+            const walk = (x - startX) * 1.25;
+            sparkGrid.scrollLeft = startScrollLeft - walk;
+          });
+
+          sparkGrid.addEventListener(
+            "wheel",
+            (e) => {
+              if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                e.preventDefault();
+                sparkGrid.scrollLeft += e.deltaY;
+              }
+            },
+            { passive: false }
+          );
+        }
 
         const toggleBtn = document.getElementById("macro-spark-toggle");
         toggleBtn?.addEventListener("click", () => {

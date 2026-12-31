@@ -2949,22 +2949,45 @@ html.theme-light .bf-friendly-warn {
 }
 
 .macro-spark-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
   gap: 0.65rem;
+  cursor: grab;
 }
 
-@media (max-width: 760px) {
-  .macro-spark-grid {
-    grid-template-columns: 1fr;
-  }
+.macro-spark-grid::-webkit-scrollbar {
+  display: none;
+}
+
+.macro-spark-grid.is-dragging {
+  cursor: grabbing;
+  user-select: none;
 }
 
 .macro-spark-card {
+  flex: 0 0 225px;
+  min-width: 0;
   padding: 0.45rem 0.65rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface);
+}
+
+.bf-details-body.bf-calc-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.bf-details-body .bf-calc-stat {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
 }
 
 .macro-spark-title {

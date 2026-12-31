@@ -103,6 +103,10 @@ def main() -> None:
         ("dolar_oficial", "https://api.argentinadatos.com/v1/cotizaciones/dolares/oficial", "venta", 60),
         ("dolar_blue", "https://api.argentinadatos.com/v1/cotizaciones/dolares/blue", "venta", 60),
         ("dolar_mep", "https://api.argentinadatos.com/v1/cotizaciones/dolares/bolsa", "venta", 60),
+        ("dolar_ccl", "https://api.argentinadatos.com/v1/cotizaciones/dolares/contadoconliqui", "venta", 60),
+        ("dolar_tarjeta", "https://api.argentinadatos.com/v1/cotizaciones/dolares/tarjeta", "venta", 60),
+        ("dolar_mayorista", "https://api.argentinadatos.com/v1/cotizaciones/dolares/mayorista", "venta", 60),
+        ("dolar_cripto", "https://api.argentinadatos.com/v1/cotizaciones/dolares/cripto", "venta", 60),
     ]
 
     for key, url, val_key, lim in endpoints:
@@ -113,6 +117,15 @@ def main() -> None:
                 series[key] = parsed
         except Exception:
             pass
+
+    of_map = {p["fecha"]: p["valor"] for p in (series.get("dolar_oficial") or []) if p.get("valor", 0) > 0}
+    brecha_pts = []
+    for p in (series.get("dolar_mep") or []):
+        of_v = of_map.get(p["fecha"])
+        if of_v and of_v > 0:
+            brecha_pts.append({"fecha": p["fecha"], "valor": round(((p["valor"] - of_v) / of_v) * 100.0, 2)})
+    if brecha_pts:
+        series["brecha_mep"] = brecha_pts[-60:]
 
     res_bcra = fetch_bcra_reservas(60)
     if res_bcra:
