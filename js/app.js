@@ -350,6 +350,9 @@
         "Gastronomía",
         "Farmacias",
         "Transporte / Viajes",
+        "Indumentaria",
+        "Entretenimiento / Cine",
+        "Tecnología",
         "Servicios",
         "Otros"
       ];
@@ -363,6 +366,7 @@
           "Tarjeta de crédito",
           "Tarjeta de débito",
           "QR / Billetera",
+          "MODO",
           "Cuenta sueldo / Paquete"
         ];
         medioSel.hidden = false;
@@ -702,7 +706,38 @@
       return true;
     });
 
-    const portales = promocionesData?.portales_oficiales || [];
+    const { getBankWebsiteUrl, getBankEntry, isBankEntity } = BF.utils;
+    const portalMap = new Map();
+    const addPortal = (nombre, categoria, url) => {
+      const cleanName = String(nombre || "").trim();
+      const cleanUrl = String(url || "").trim();
+      if (!cleanName || !cleanUrl) return;
+      const entry = getBankEntry ? getBankEntry(cleanName) : null;
+      const key = entry?.key || normalizeText(cleanName).toLowerCase();
+      if (!portalMap.has(key)) {
+        portalMap.set(key, { nombre: cleanName, categoria, url: cleanUrl });
+      }
+    };
+
+    (promocionesData?.portales_oficiales || []).forEach((pt) => {
+      addPortal(pt.nombre, pt.categoria || pt.tipo || "Banco", pt.url);
+    });
+
+    (entidadesExtra || []).forEach((e) => {
+      const cat = e.categoria === "wallet" ? "Billetera" : "Banco";
+      const url = e.web || getBankWebsiteUrl(e.nombre);
+      addPortal(e.nombre, cat, url);
+    });
+
+    Object.keys(entidadesInfoMap || {}).forEach((name) => {
+      const info = entidadesInfoMap[name];
+      const url = info?.web || getBankWebsiteUrl(name);
+      if (!url) return;
+      const isWallet = /billetera|psp/i.test(String(info?.tipo || ""));
+      addPortal(name, isWallet ? "Billetera" : (isBankEntity(name) ? "Banco" : "Banco"), url);
+    });
+
+    const portales = [...portalMap.values()];
     if (kpiHost) {
       const entidadesCount = new Set(activePromos.map((p) => p.entidad)).size;
       const rubrosCount = new Set(activePromos.map((p) => p.rubro)).size;
@@ -710,7 +745,7 @@
         { label: "Promociones activas", value: filtered.length.toLocaleString("es-AR"), sub: "Con vigencia al día" },
         { label: "Entidades", value: entidadesCount.toLocaleString("es-AR"), sub: "Bancos y billeteras" },
         { label: "Rubros", value: rubrosCount.toLocaleString("es-AR"), sub: "Categorías cubiertas" },
-        { label: "Portales oficiales", value: portales.length.toLocaleString("es-AR"), sub: "Links directos" }
+        { label: "Portales oficiales", value: portales.length.toLocaleString("es-AR"), sub: "Bancos y billeteras" }
       ]
         .map(
           (k) => `<div class="bf-card bf-kpi">
@@ -724,11 +759,15 @@
 
     if (pagination) pagination.hidden = true;
 
+    const counterHtml = `<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;font-size:0.8rem;color:var(--text-secondary);">
+      <span>Mostrando <strong class="tabular-nums" style="color:var(--text-primary);">${filtered.length}</strong> promociones y <strong class="tabular-nums" style="color:var(--text-primary);">${portales.length}</strong> portales oficiales</span>
+    </div>`;
+
     const cardsHtml = filtered.length
       ? `<div class="bf-cards-grid">
           ${filtered
             .map((p) => {
-              const vigStr = p.vigencia_hasta ? fmtDate(p.vigencia_hasta) : "Consultar";
+              const vigStr = p.vigencia_hasta ? fmtDate(p.vigencia_hasta) : "Ver portal oficial";
               return `<article class="bf-card bf-product-card">
                 <div class="bf-product-head">
                   ${renderBankAvatarHtml(p.entidad, "sm")}
@@ -743,12 +782,12 @@
                   <span class="bf-badge">${escapeHtml(p.medio_pago)}</span>
                 </div>
                 <div class="bf-product-metrics">
-                  <div><span class="bf-metric-k">Días</span><strong class="bf-metric-v">${escapeHtml(p.dias || "Consultar")}</strong></div>
-                  <div><span class="bf-metric-k">Tope</span><strong class="bf-metric-v">${escapeHtml(p.tope || "Según portal")}</strong></div>
+                  <div><span class="bf-metric-k">Días: </span><strong class="bf-metric-v">${escapeHtml(p.dias || "Consultar")}</strong></div>
+                  <div><span class="bf-metric-k">Tope: </span><strong class="bf-metric-v">${escapeHtml(p.tope || "Según portal")}</strong></div>
                 </div>
                 <p style="margin:0;font-size:0.76rem;color:var(--text-secondary);line-height:1.4;">${escapeHtml(p.condicion || "")}</p>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;padding-top:0.5rem;border-top:1px solid var(--border);margin-top:auto;">
-                  <span style="font-size:0.72rem;color:var(--text-muted);" class="tabular-nums">Vigencia ref.: ${escapeHtml(vigStr)}</span>
+                  <span style="font-size:0.72rem;color:var(--text-muted);" class="tabular-nums">Vigencia: ${escapeHtml(vigStr)}</span>
                   <a href="${escapeHtml(p.url_oficial || "#")}" target="_blank" rel="noopener" class="bf-btn bf-btn-sm">Portal oficial ↗</a>
                 </div>
               </article>`;
@@ -760,17 +799,25 @@
     const portalsHtml = portales.length
       ? `<details class="bf-card bf-portals-box" open style="margin-top:1rem;">
           <summary class="bf-details-summary" style="font-size:0.92rem;color:var(--text-primary);">
-            Ver promociones oficiales de cada banco y billetera
+            Ver promociones oficiales de cada banco y billetera (${portales.length})
           </summary>
-          <p style="margin:0.5rem 0 0.85rem;font-size:0.76rem;color:var(--text-secondary);line-height:1.45;">
+          <p style="margin:0.5rem 0 0.75rem;font-size:0.76rem;color:var(--text-secondary);line-height:1.45;">
             Las promociones comerciales cambian según cada entidad y no cuentan con una API unificada del BCRA. Verificá vigencia, comercios adheridos y topes en los portales oficiales:
           </p>
-          <div class="bf-portals-grid">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.6rem;margin-bottom:0.85rem;">
+            <div class="bf-quick-pills" role="group" aria-label="Filtrar portales oficiales">
+              <button type="button" class="bf-quick-btn is-active" data-portal-cat="all">Todos (${portales.length})</button>
+              <button type="button" class="bf-quick-btn" data-portal-cat="Banco">Bancos (${portales.filter((p) => p.categoria === "Banco").length})</button>
+              <button type="button" class="bf-quick-btn" data-portal-cat="Billetera">Billeteras (${portales.filter((p) => p.categoria === "Billetera").length})</button>
+            </div>
+            <input id="portals-search" type="search" class="bf-input" placeholder="Buscar banco o billetera..." aria-label="Buscar portal oficial" style="max-width:260px;width:100%;" />
+          </div>
+          <div id="portals-grid" class="bf-portals-grid">
             ${portales
               .map(
-                (pt) => `<a href="${escapeHtml(pt.url)}" target="_blank" rel="noopener" class="bf-portal-link">
+                (pt) => `<a href="${escapeHtml(pt.url)}" target="_blank" rel="noopener" class="bf-portal-link" data-portal-item data-cat="${escapeHtml(pt.categoria)}" data-name="${escapeHtml(normalizeText(pt.nombre).toLowerCase())}">
                   <span class="bf-portal-name">${escapeHtml(pt.nombre)}</span>
-                  <span class="bf-portal-type">${escapeHtml(pt.tipo)} ↗</span>
+                  <span class="bf-portal-type">${escapeHtml(pt.categoria)} ↗</span>
                 </a>`
               )
               .join("")}
@@ -778,8 +825,33 @@
         </details>`
       : "";
 
-    container.innerHTML = `${cardsHtml}${portalsHtml}`;
+    container.innerHTML = `${counterHtml}${cardsHtml}${portalsHtml}`;
     BF.utils.hydrateBankAvatars(container);
+
+    const portalsGrid = container.querySelector("#portals-grid");
+    const portalsSearch = container.querySelector("#portals-search");
+    let activePortalCat = "all";
+
+    const filterPortals = () => {
+      if (!portalsGrid) return;
+      const pq = normalizeText(portalsSearch ? portalsSearch.value : "").toLowerCase();
+      portalsGrid.querySelectorAll("[data-portal-item]").forEach((el) => {
+        const matchCat = activePortalCat === "all" || el.dataset.cat === activePortalCat;
+        const matchQ = !pq || (el.dataset.name || "").includes(pq);
+        el.hidden = !(matchCat && matchQ);
+      });
+    };
+
+    container.addEventListener("click", (e) => {
+      const catBtn = e.target.closest("[data-portal-cat]");
+      if (!catBtn) return;
+      activePortalCat = catBtn.dataset.portalCat || "all";
+      container.querySelectorAll("[data-portal-cat]").forEach((b) => {
+        b.classList.toggle("is-active", b === catBtn);
+      });
+      filterPortals();
+    });
+    portalsSearch?.addEventListener("input", filterPortals);
   }
 
   function renderResults() {
@@ -1443,7 +1515,66 @@
     };
     syncViewButtons();
 
-    document.getElementById("tabs")?.addEventListener("click", (e) => {
+    const tabsNav = document.getElementById("tabs");
+    if (tabsNav) {
+      let isDown = false;
+      let startX = 0;
+      let startScroll = 0;
+      let dragged = false;
+
+      tabsNav.addEventListener("mousedown", (e) => {
+        if (e.button !== 0) return;
+        isDown = true;
+        dragged = false;
+        startX = e.pageX;
+        startScroll = tabsNav.scrollLeft;
+        tabsNav.classList.add("is-dragging");
+      });
+
+      window.addEventListener("mousemove", (e) => {
+        if (!isDown) return;
+        const dx = e.pageX - startX;
+        if (Math.abs(dx) > 5) dragged = true;
+        tabsNav.scrollLeft = startScroll - dx;
+      });
+
+      window.addEventListener("mouseup", () => {
+        if (!isDown) return;
+        isDown = false;
+        tabsNav.classList.remove("is-dragging");
+        if (dragged) {
+          setTimeout(() => {
+            dragged = false;
+          }, 0);
+        }
+      });
+
+      tabsNav.addEventListener(
+        "click",
+        (e) => {
+          if (dragged) {
+            e.preventDefault();
+            e.stopPropagation();
+            dragged = false;
+          }
+        },
+        true
+      );
+
+      tabsNav.addEventListener(
+        "wheel",
+        (e) => {
+          if (tabsNav.scrollWidth <= tabsNav.clientWidth) return;
+          if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            e.preventDefault();
+            tabsNav.scrollLeft += e.deltaY;
+          }
+        },
+        { passive: false }
+      );
+    }
+
+    tabsNav?.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-section]");
       if (!btn) return;
       const nextSec = btn.dataset.section;
@@ -4140,7 +4271,7 @@
         }
         return;
       }
-      await loadPromocionesData();
+      await Promise.all([loadPromocionesData(), loadExtraDatasets()]);
       initComparadorPage();
     } else if (page === "calculadora") {
       if (ok) initCalculadoraPage();
