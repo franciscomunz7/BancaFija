@@ -1,6 +1,6 @@
 {
   "nota": "Catálogo de promociones de bancos y billeteras en Argentina (fuentes abiertas + portales oficiales). Verificá vigencia y topes en el portal de cada entidad.",
-  "actualizado_utc": "2026-12-31T01:42:50Z",
+  "actualizado_utc": "2026-12-31T01:53:44Z",
   "promociones": [
     {
       "entidad": "Banco Galicia",
@@ -42,7 +42,7 @@
       "url_oficial": "https://www.galicia.ar/personas/beneficios"
     },
     {
-      "entidad": "Banco Nación",
+      "entidad": "Banco Nación / BNA+",
       "titulo": "Reintegro en estaciones de servicio (YPF, Shell, Axion)",
       "rubro": "Combustible",
       "medio_pago": "QR / Billetera",
@@ -172,7 +172,7 @@
       "url_oficial": "https://www.bancoprovincia.com.ar/cuentadni/contenidos/cdniBeneficios/"
     },
     {
-      "entidad": "Banco Nación",
+      "entidad": "Banco Nación / BNA+",
       "titulo": "30% de reintegro en Supermercados con BNA+ MODO",
       "rubro": "Supermercados",
       "medio_pago": "MODO",
@@ -471,7 +471,7 @@
       "url_oficial": "https://www.galicia.ar/personas/beneficios"
     },
     {
-      "entidad": "Banco Nación",
+      "entidad": "Banco Nación / BNA+",
       "titulo": "20% de reintegro en farmacias adheridas con BNA+",
       "rubro": "Farmacias",
       "medio_pago": "QR / Billetera",

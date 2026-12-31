@@ -79,7 +79,7 @@ CATALOGO_PROMOCIONES: list[dict[str, Any]] = [
         "url_oficial": "https://www.galicia.ar/personas/beneficios",
     },
     {
-        "entidad": "Banco Nación",
+        "entidad": "Banco Nación / BNA+",
         "titulo": "Reintegro en estaciones de servicio (YPF, Shell, Axion)",
         "rubro": "Combustible",
         "medio_pago": "QR / Billetera",
@@ -211,7 +211,7 @@ CATALOGO_PROMOCIONES: list[dict[str, Any]] = [
         "url_oficial": "https://www.bancoprovincia.com.ar/cuentadni/contenidos/cdniBeneficios/",
     },
     {
-        "entidad": "Banco Nación",
+        "entidad": "Banco Nación / BNA+",
         "titulo": "30% de reintegro en Supermercados con BNA+ MODO",
         "rubro": "Supermercados",
         "medio_pago": "MODO",
@@ -516,7 +516,7 @@ CATALOGO_PROMOCIONES: list[dict[str, Any]] = [
         "url_oficial": "https://www.galicia.ar/personas/beneficios",
     },
     {
-        "entidad": "Banco Nación",
+        "entidad": "Banco Nación / BNA+",
         "titulo": "20% de reintegro en farmacias adheridas con BNA+",
         "rubro": "Farmacias",
         "medio_pago": "QR / Billetera",

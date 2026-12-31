@@ -174,6 +174,8 @@
     // Respaldo local opcional en assets/bancos/ (ej: galicia: "assets/bancos/galicia.svg")
     LOCAL_BANK_LOGOS: {
       nacion: "img/logos/nacion.svg",
+      bnamas: "img/logos/nacion.svg",
+      formosa: "img/logos/banco-formosa.svg",
       claropay: "img/logos/claropay.svg"
     },
 
@@ -181,7 +183,7 @@
     BANK_LOGO_DOMAINS: [
       { re: /industrial and commercial bank of china|\bicbc\b/i, key: "icbc", domain: "icbc.com", url: "https://www.icbc.com.ar" },
       { re: /banco de galicia|\bgalicia\b/i, key: "galicia", domain: "galicia.ar", url: "https://www.galicia.ar" },
-      { re: /banco de la nacion|\bnacion argentina\b/i, key: "nacion", domain: "bna.com.ar", url: "https://www.bna.com.ar" },
+      { re: /banco de la nacion|\bbanco\s*nacion\b|\bnacion argentina\b|\bbna\+?\b/i, key: "nacion", domain: "bna.com.ar", url: "https://www.bna.com.ar" },
       { re: /provincia de buenos aires|\bbapro\b|banco provincia/i, key: "provincia", domain: "bancoprovincia.com.ar", url: "https://www.bancoprovincia.com.ar" },
       { re: /ciudad de buenos aires|\bbanco ciudad\b/i, key: "ciudad", domain: "bancociudad.com.ar", url: "https://www.bancociudad.com.ar" },
       { re: /\bsantander\b/i, key: "santander", domain: "santander.com.ar", url: "https://www.santander.com.ar" },
@@ -206,7 +208,7 @@
       { re: /banco de corrientes/i, key: "corrientes", domain: "bancodecorrientes.com.ar", url: "https://www.bancodecorrientes.com.ar" },
       { re: /banco del chaco|nuevo banco del chaco/i, key: "chaco", domain: "nbch.com.ar", url: "https://www.nbch.com.ar" },
       { re: /banco del chubut/i, key: "chubut", domain: "www.bancochubut.com.ar", url: "https://www.bancochubut.com.ar" },
-      { re: /banco de formosa/i, key: "formosa", domain: "bancodeformosa.com.ar", url: "https://www.bancodeformosa.com.ar" },
+      { re: /banco de formosa/i, key: "formosa", domain: "bancoformosa.com.ar", url: "https://www.bancoformosa.com.ar" },
       { re: /banco de la pampa/i, key: "la-pampa", domain: "bancodelapampa.com.ar", url: "https://www.bancodelapampa.com.ar" },
       { re: /provincia del neuquen|\bbpn\b/i, key: "bpn", domain: "bpn.com.ar", url: "https://www.bpn.com.ar" },
       { re: /banco rioja/i, key: "rioja", domain: "bancorioja.com.ar", url: "https://www.bancorioja.com.ar" },

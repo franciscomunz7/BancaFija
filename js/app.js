@@ -2705,6 +2705,7 @@
     });
 
     entidadesExtra.forEach((ex) => {
+      if (ex.id === "bna-mas" && entityMap.has("BANCO DE LA NACION ARGENTINA")) return;
       const mapKey = normalizeText(ex.nombre).toUpperCase();
       if (!entityMap.has(mapKey)) {
         entityMap.set(mapKey, {
