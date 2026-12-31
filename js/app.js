@@ -7,9 +7,39 @@
   let nextRowSeq = 1;
 
   let dataGlobal = null;
+  let promocionesData = { promociones: [], portales_oficiales: [] };
   let entidadesExtra = [];
   let entidadesInfoMap = {};
   let seccionActiva = "plazos_fijos";
+
+  function getTodayIsoDate() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function getActivePromociones() {
+    const today = getTodayIsoDate();
+    return (promocionesData?.promociones || []).filter((p) => {
+      if (!p?.vigencia_hasta) return true;
+      return String(p.vigencia_hasta).slice(0, 10) >= today;
+    });
+  }
+
+  async function loadPromocionesData() {
+    try {
+      const res = await fetch("data/promociones.json", { cache: "no-store" });
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json && typeof json === "object") {
+        promocionesData = json;
+      }
+    } catch {
+      // Mantiene fallback vacío si falla
+    }
+  }
   let vistaActiva = "table";
   let sortMode = "best"; // "best" | "bank-asc" | "bank-desc" | "col"
   let sortCol = null;
@@ -294,10 +324,64 @@
   // Página 1: Comparador (index.html)
   // =========================================================================
   function populateFiltersForSection() {
-    const { normalizeText, getEntityTitle } = BF.utils;
+    const { normalizeText, getEntityTitle, escapeHtml } = BF.utils;
     const bankSel = document.getElementById("filter-bank");
     const extraSel = document.getElementById("filter-extra");
+    const medioSel = document.getElementById("filter-medio");
+    const sortSel = document.getElementById("filter-sort");
+    const viewToggle = document.querySelector(".bf-view-toggle");
+    const searchInp = document.getElementById("filter-search");
     if (!bankSel || !extraSel || !dataGlobal) return;
+
+    if (seccionActiva === "promociones") {
+      if (searchInp) searchInp.placeholder = "Buscar comercio, rubro o banco (ej. Mercado Libre, YPF, Visa, Galicia)...";
+      const activePromos = getActivePromociones();
+      const promoBanks = [...new Set(activePromos.map((p) => p.entidad).filter(Boolean))].sort((a, b) =>
+        a.localeCompare(b, "es")
+      );
+      bankSel.innerHTML = `<option value="">Todos los bancos y billeteras</option>${promoBanks
+        .map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`)
+        .join("")}`;
+
+      const rubros = [
+        "Supermercados",
+        "E-commerce / Mercado Libre",
+        "Combustible",
+        "Gastronomía",
+        "Farmacias",
+        "Transporte / Viajes",
+        "Servicios",
+        "Otros"
+      ];
+      extraSel.hidden = false;
+      extraSel.innerHTML = `<option value="">Todos los rubros</option>${rubros
+        .map((r) => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`)
+        .join("")}`;
+
+      if (medioSel) {
+        const medios = [
+          "Tarjeta de crédito",
+          "Tarjeta de débito",
+          "QR / Billetera",
+          "Cuenta sueldo / Paquete"
+        ];
+        medioSel.hidden = false;
+        medioSel.innerHTML = `<option value="">Todos los medios de pago</option>${medios
+          .map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`)
+          .join("")}`;
+      }
+      if (sortSel) sortSel.hidden = true;
+      if (viewToggle) viewToggle.hidden = true;
+      return;
+    }
+
+    if (searchInp) searchInp.placeholder = "Buscar banco, producto o condición...";
+    if (medioSel) {
+      medioSel.value = "";
+      medioSel.hidden = true;
+    }
+    if (sortSel) sortSel.hidden = false;
+    if (viewToggle) viewToggle.hidden = false;
 
     const lista = dataGlobal?.datos?.[seccionActiva] || [];
 
@@ -306,7 +390,7 @@
       a.localeCompare(b, "es")
     );
     bankSel.innerHTML = `<option value="">Todos los bancos</option>${banks
-      .map((b) => `<option value="${BF.utils.escapeHtml(b)}">${BF.utils.escapeHtml(b)}</option>`)
+      .map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`)
       .join("")}`;
     if (banks.includes(prevBank)) bankSel.value = prevBank;
 
@@ -324,7 +408,7 @@
       extraSel.innerHTML = `<option value="">Todas las monedas</option>${currencies
         .map(
           (c) =>
-            `<option value="curr:${BF.utils.escapeHtml(normalizeText(c).toLowerCase())}">${BF.utils.escapeHtml(c)}</option>`
+            `<option value="curr:${escapeHtml(normalizeText(c).toLowerCase())}">${escapeHtml(c)}</option>`
         )
         .join("")}`;
       if ([...extraSel.options].some((o) => o.value === prevExtra)) {
@@ -422,7 +506,10 @@
     if (!nav || !dataGlobal) return;
 
     nav.innerHTML = BF.CONFIG.SECCIONES.map((s) => {
-      const count = dataGlobal?.datos?.[s.id]?.length ?? 0;
+      const count =
+        s.id === "promociones"
+          ? getActivePromociones().length
+          : dataGlobal?.datos?.[s.id]?.length ?? 0;
       const active = s.id === seccionActiva;
       return `<button type="button" class="bf-tab ${active ? "is-active" : ""}" data-section="${s.id}" aria-pressed="${active}">
         <span>${withAcronymInfo(BF.utils.escapeHtml(s.label))}</span>
@@ -579,10 +666,131 @@
     return fmtVal(row[col], col);
   }
 
+  function renderPromocionesSection() {
+    const container = document.getElementById("results-container");
+    const pagination = document.getElementById("pagination-bar");
+    const kpiHost = document.getElementById("kpis");
+    if (!container) return;
+
+    const { normalizeText, escapeHtml, renderBankAvatarHtml, fmtDate } = BF.utils;
+    const searchInput = document.getElementById("filter-search");
+    const bankSel = document.getElementById("filter-bank");
+    const rubroSel = document.getElementById("filter-extra");
+    const medioSel = document.getElementById("filter-medio");
+    const clearBtn = document.getElementById("btn-clear-filters");
+
+    const q = normalizeText(searchInput ? searchInput.value : "").toLowerCase();
+    const bankFilter = bankSel ? bankSel.value : "";
+    const rubroFilter = rubroSel ? rubroSel.value : "";
+    const medioFilter = medioSel && !medioSel.hidden ? medioSel.value : "";
+
+    if (clearBtn) {
+      clearBtn.hidden = !(q || bankFilter || rubroFilter || medioFilter);
+    }
+
+    const activePromos = getActivePromociones();
+    const filtered = activePromos.filter((p) => {
+      if (bankFilter && p.entidad !== bankFilter) return false;
+      if (rubroFilter && p.rubro !== rubroFilter) return false;
+      if (medioFilter && p.medio_pago !== medioFilter) return false;
+      if (q) {
+        const hay = normalizeText(
+          `${p.entidad} ${p.titulo} ${p.rubro} ${p.medio_pago} ${p.beneficio} ${p.dias} ${p.condicion}`
+        ).toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const portales = promocionesData?.portales_oficiales || [];
+    if (kpiHost) {
+      const entidadesCount = new Set(activePromos.map((p) => p.entidad)).size;
+      const rubrosCount = new Set(activePromos.map((p) => p.rubro)).size;
+      kpiHost.innerHTML = [
+        { label: "Promociones activas", value: filtered.length.toLocaleString("es-AR"), sub: "Con vigencia al día" },
+        { label: "Entidades", value: entidadesCount.toLocaleString("es-AR"), sub: "Bancos y billeteras" },
+        { label: "Rubros", value: rubrosCount.toLocaleString("es-AR"), sub: "Categorías cubiertas" },
+        { label: "Portales oficiales", value: portales.length.toLocaleString("es-AR"), sub: "Links directos" }
+      ]
+        .map(
+          (k) => `<div class="bf-card bf-kpi">
+            <span class="bf-kpi-label">${escapeHtml(k.label)}</span>
+            <strong class="bf-kpi-value tabular-nums">${escapeHtml(k.value)}</strong>
+            <span class="bf-kpi-sub">${escapeHtml(k.sub)}</span>
+          </div>`
+        )
+        .join("");
+    }
+
+    if (pagination) pagination.hidden = true;
+
+    const cardsHtml = filtered.length
+      ? `<div class="bf-cards-grid">
+          ${filtered
+            .map((p) => {
+              const vigStr = p.vigencia_hasta ? fmtDate(p.vigencia_hasta) : "Consultar";
+              return `<article class="bf-card bf-product-card">
+                <div class="bf-product-head">
+                  ${renderBankAvatarHtml(p.entidad, "sm")}
+                  <div style="min-width:0;flex:1;">
+                    <div style="font-size:0.78rem;color:var(--text-secondary);font-weight:600;">${escapeHtml(p.entidad)}</div>
+                    <h3 class="bf-product-title" style="margin:0.15rem 0 0;font-size:0.95rem;">${escapeHtml(p.titulo)}</h3>
+                  </div>
+                </div>
+                <div class="bf-badge-row">
+                  <span class="bf-badge bf-badge-best">${escapeHtml(p.beneficio)}</span>
+                  <span class="bf-badge">${escapeHtml(p.rubro)}</span>
+                  <span class="bf-badge">${escapeHtml(p.medio_pago)}</span>
+                </div>
+                <div class="bf-product-metrics">
+                  <div><span class="bf-metric-k">Días</span><strong class="bf-metric-v">${escapeHtml(p.dias || "Consultar")}</strong></div>
+                  <div><span class="bf-metric-k">Tope</span><strong class="bf-metric-v">${escapeHtml(p.tope || "Según portal")}</strong></div>
+                </div>
+                <p style="margin:0;font-size:0.76rem;color:var(--text-secondary);line-height:1.4;">${escapeHtml(p.condicion || "")}</p>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;padding-top:0.5rem;border-top:1px solid var(--border);margin-top:auto;">
+                  <span style="font-size:0.72rem;color:var(--text-muted);" class="tabular-nums">Vigencia ref.: ${escapeHtml(vigStr)}</span>
+                  <a href="${escapeHtml(p.url_oficial || "#")}" target="_blank" rel="noopener" class="bf-btn bf-btn-sm">Portal oficial ↗</a>
+                </div>
+              </article>`;
+            })
+            .join("")}
+        </div>`
+      : `<div class="bf-card bf-empty">No encontramos promociones con los filtros actuales. Probá limpiando la búsqueda o consultá los portales oficiales abajo.</div>`;
+
+    const portalsHtml = portales.length
+      ? `<details class="bf-card bf-portals-box" open style="margin-top:1rem;">
+          <summary class="bf-details-summary" style="font-size:0.92rem;color:var(--text-primary);">
+            Ver promociones oficiales de cada banco y billetera
+          </summary>
+          <p style="margin:0.5rem 0 0.85rem;font-size:0.76rem;color:var(--text-secondary);line-height:1.45;">
+            Las promociones comerciales cambian según cada entidad y no cuentan con una API unificada del BCRA. Verificá vigencia, comercios adheridos y topes en los portales oficiales:
+          </p>
+          <div class="bf-portals-grid">
+            ${portales
+              .map(
+                (pt) => `<a href="${escapeHtml(pt.url)}" target="_blank" rel="noopener" class="bf-portal-link">
+                  <span class="bf-portal-name">${escapeHtml(pt.nombre)}</span>
+                  <span class="bf-portal-type">${escapeHtml(pt.tipo)} ↗</span>
+                </a>`
+              )
+              .join("")}
+          </div>
+        </details>`
+      : "";
+
+    container.innerHTML = `${cardsHtml}${portalsHtml}`;
+    BF.utils.hydrateBankAvatars(container);
+  }
+
   function renderResults() {
     const container = document.getElementById("results-container");
     const pagination = document.getElementById("pagination-bar");
     if (!container || !dataGlobal) return;
+
+    if (seccionActiva === "promociones") {
+      renderPromocionesSection();
+      return;
+    }
 
     const registros = filtrarYOrdenar();
     lastFilteredRows = registros;
@@ -1254,6 +1462,8 @@
       if (bankSel) bankSel.value = "";
       const extraSel = document.getElementById("filter-extra");
       if (extraSel) extraSel.value = "";
+      const medioSel = document.getElementById("filter-medio");
+      if (medioSel) medioSel.value = "";
       const sortSel = document.getElementById("filter-sort");
       if (sortSel) sortSel.value = "best";
 
@@ -1277,6 +1487,11 @@
       renderResults();
     });
 
+    document.getElementById("filter-medio")?.addEventListener("change", () => {
+      limiteVisible = BF.CONFIG.PAGE_SIZE;
+      renderResults();
+    });
+
     document.getElementById("filter-sort")?.addEventListener("change", (e) => {
       sortMode = e.target.value || "best";
       limiteVisible = BF.CONFIG.PAGE_SIZE;
@@ -1287,10 +1502,12 @@
       const s = document.getElementById("filter-search");
       const b = document.getElementById("filter-bank");
       const x = document.getElementById("filter-extra");
+      const m = document.getElementById("filter-medio");
       const o = document.getElementById("filter-sort");
       if (s) s.value = "";
       if (b) b.value = "";
       if (x) x.value = "";
+      if (m) m.value = "";
       if (o) o.value = "best";
       sortMode = "best";
       limiteVisible = BF.CONFIG.PAGE_SIZE;
@@ -1441,8 +1658,79 @@
     const allPf = dataGlobal?.datos?.plazos_fijos || [];
     const isUsdPfRow = (r) =>
       /d[oó]lar|usd/i.test(`${r?.denominacion || ""} ${r?.nombreCompleto || ""}`);
-    const pfArsRows = allPf.filter((r) => !isUsdPfRow(r) && parseNum(r.tasaEfectivaAnualMinima) > 0);
+    const isUvaPfRow = (r) =>
+      /\buva\b|unidades\s+de\s+valor\s+adquisitivo|ajustable\s*por\s*uva/i.test(
+        `${r?.denominacion || ""} ${r?.nombreCompleto || ""}`
+      );
+    const pfArsRows = allPf.filter(
+      (r) => !isUsdPfRow(r) && !isUvaPfRow(r) && parseNum(r.tasaEfectivaAnualMinima) > 0
+    );
     const pfUsdRows = allPf.filter((r) => isUsdPfRow(r) && parseNum(r.tasaEfectivaAnualMinima) > 0);
+
+    const formatearDenominacion = (rawStr, tipo = "pf") => {
+      const original = cleanDisplayText(rawStr || "");
+      if (!original) return tipo === "uva" ? "Hipotecario UVA" : "Plazo Fijo";
+
+      let s = original
+        .replace(/PRESTAMOSHIPOTECARIOSUVA/gi, "Préstamos Hipotecarios UVA")
+        .replace(/PLAZOFIJOPRECANCELABLEUVA/gi, "Plazo Fijo Precancelable UVA")
+        .replace(/PLAZOFIJOAJUSTABLEPORUVA/gi, "Plazo Fijo Ajustable por UVA")
+        .replace(/^D80\s+/i, "")
+        .replace(/\bPF\b/gi, "Plazo Fijo")
+        .replace(/\bPH\b/gi, "Préstamo Hipotecario")
+        .replace(/\bTrad\.?\b/gi, "Tradicional")
+        .replace(/\bPrecanc\.?\b/gi, "Precancelable")
+        .replace(/\bTelef\.?\b/gi, "Telefónico")
+        .replace(/\bC\/A\b/gi, "Caja de Ahorro")
+        .replace(/\bC\/AH\b/gi, "con Haberes")
+        .replace(/\bC\/CUDH\b/gi, "Débito en Haberes")
+        .replace(/\bAtm\s*y\s*Hb\b|\bWeb\b|\bHB\b/gi, "Online")
+        .replace(/\bAPP\b/gi, "App")
+        .replace(/\bRI\b/gi, "Resp. Inscriptos")
+        .replace(/\bMONO\b/gi, "Monotributistas")
+        .replace(/\bREL\s+DEPEN\b/gi, "Relación de Dependencia")
+        .replace(/\b1ER\b/gi, "Primera")
+        .replace(/\b2DA\b/gi, "Segunda")
+        .replace(/\bVIVINDA\b/gi, "Vivienda")
+        .replace(/\bHIPOTEACARIA\b/gi, "Hipotecaria")
+        .replace(/\bINSTRANSFERIBLE\b/gi, "Intransferible")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (tipo === "uva") {
+        s = s
+          .replace(/^Pr[eé]stamos?\s+Hipotecarios?\s+(?:en\s+|ajustables?\s+por\s+)?UVAs?\s*(?:para\s+(?:la\s+)?(?:Compra|Adquisici[oó]n)\s+de\s+)?/i, "Hipotecario UVA · ")
+          .replace(/^Con\s+Garant[ií]a\s+Hipotecaria\s+(?:Adquisici[oó]n\s+de\s+)?/i, "Hipotecario UVA · ")
+          .replace(/^Hipotecarios?\s+UVA\s+/i, "Hipotecario UVA · ")
+          .replace(/\s*·\s*$/, "");
+        if (!/^Hipotecario\s+UVA/i.test(s)) {
+          s = `Hipotecario UVA · ${s.replace(/\s*\bUVAs?\b/gi, "").trim()}`;
+        }
+      }
+
+      const lowerConnectors = new Set(["de", "del", "en", "y", "para", "a", "con", "sin", "por", "hasta", "la", "el", "las", "los", "o"]);
+      const keepUpper = new Set(["UVA", "USD", "PBA", "CABA", "ARS"]);
+      const words = s.split(/\s+/);
+      s = words
+        .map((w, idx) => {
+          const cleanW = w.replace(/[.,;:()]+$/g, "");
+          const suffix = w.slice(cleanW.length);
+          const upper = cleanW.toUpperCase();
+          if (keepUpper.has(upper)) return upper + suffix;
+          if (upper === "UVAS") return "UVA" + suffix;
+          const low = cleanW.toLowerCase();
+          if (idx > 0 && lowerConnectors.has(low) && words[idx - 1] !== "·") {
+            return low + suffix;
+          }
+          if (!cleanW) return w;
+          return cleanW.charAt(0).toUpperCase() + cleanW.slice(1).toLowerCase() + suffix;
+        })
+        .join(" ")
+        .replace(/\s+·\s+·\s+/g, " · ")
+        .replace(/\s+·\s*$/, "");
+
+      return s;
+    };
 
     const fmtPct = (v) =>
       v !== null && Number.isFinite(v)
@@ -1474,7 +1762,8 @@
 
     const renderPfOptionInfo = (row) => {
       if (!row) return "";
-      const prod = getProductTitle(row) || "Plazo Fijo";
+      const rawProd = getProductTitle(row) || "Plazo Fijo";
+      const prod = formatearDenominacion(rawProd, "pf");
       const minDias = parseNum(row.plazoMinimoInvertirDias);
       const maxDias = parseNum(row.plazoMaximoInvertirDias);
       const minMonto = parseNum(row.montoMinimoInvertir);
@@ -1495,7 +1784,7 @@
         reqCli = "Requiere cuenta en la entidad";
       }
       return `
-        <div><strong>${escapeHtml(prod)}</strong> · Plazo mín.: <strong class="tabular-nums">${plazoStr}</strong> · Mínimo: <strong class="tabular-nums">${minMontoStr}</strong></div>
+        <div><strong title="${escapeHtml(rawProd)}">${escapeHtml(prod)}</strong> · Plazo mín.: <strong class="tabular-nums">${plazoStr}</strong> · Mínimo: <strong class="tabular-nums">${minMontoStr}</strong></div>
         <div style="margin-top:0.2rem;color:var(--text-secondary);">${escapeHtml(reqCli)}${infoRaw && !/^[-0.]+$/.test(infoRaw) ? ` · ${escapeHtml(infoRaw)}` : ""}</div>
       `;
     };
@@ -1544,7 +1833,7 @@
         .map((r, i) => {
           const tea = parseNum(r.tasaEfectivaAnualMinima);
           const tna = teaToTna(tea);
-          const label = `${getProductTitle(r) || "Plazo Fijo"} (${fmtPct(tna)} TNA)`;
+          const label = `${formatearDenominacion(getProductTitle(r) || "Plazo Fijo", "pf")} (${fmtPct(tna)} TNA)`;
           return `<option value="${i}">${escapeHtml(label)}</option>`;
         })
         .join("");
@@ -1696,7 +1985,7 @@
                 (item, idx) => `<tr>
                   <td class="is-center tabular-nums"><strong>${idx + 1}</strong></td>
                   <td>${bankLinkHtml(item.bank, "sm")}</td>
-                  <td class="bf-ranking-denom">${escapeHtml(item.denom)}</td>
+                  <td class="bf-ranking-denom" title="${escapeHtml(item.rawDenom || item.denom)}">${escapeHtml(item.denom)}</td>
                   <td class="is-num tabular-nums"><strong>${fmtPct(item.tna)}</strong></td>
                   <td class="is-num tabular-nums" style="color:var(--text-secondary);">${fmtPct(item.tea)}</td>
                   <td class="is-center"><button type="button" class="bf-btn bf-btn-sm" data-sim-rank="${idx}">Simular</button></td>
@@ -1717,13 +2006,17 @@
 
     renderTop5RankingTable(
       rankingEl,
-      top5Banks.map((item) => ({
-        bank: item.name,
-        denom: getProductTitle(item.row) || "Plazo Fijo",
-        tna: teaToTna(item.tea),
-        tea: item.tea,
-        row: item.row
-      })),
+      top5Banks.map((item) => {
+        const rawDenom = getProductTitle(item.row) || "Plazo Fijo";
+        return {
+          bank: item.name,
+          rawDenom,
+          denom: formatearDenominacion(rawDenom, "pf"),
+          tna: teaToTna(item.tea),
+          tea: item.tea,
+          row: item.row
+        };
+      }),
       (item) => {
         if (!arsBankSel) return;
         arsBankSel.value = item.bank;
@@ -1777,7 +2070,7 @@
         .map((r, i) => {
           const tea = parseNum(r.tasaEfectivaAnualMinima);
           const tna = teaToTna(tea);
-          return `<option value="${i}">${escapeHtml(`${getProductTitle(r) || "Plazo Fijo USD"} (${fmtPct(tna)} TNA)`)}</option>`;
+          return `<option value="${i}">${escapeHtml(`${formatearDenominacion(getProductTitle(r) || "Plazo Fijo USD", "pf")} (${fmtPct(tna)} TNA)`)}</option>`;
         })
         .join("");
       if (selectRow) {
@@ -1806,13 +2099,17 @@
 
     renderTop5RankingTable(
       usdRankingEl,
-      top5UsdBanks.map((item) => ({
-        bank: item.name,
-        denom: getProductTitle(item.row) || "Plazo Fijo en Dólares",
-        tna: teaToTna(item.tea),
-        tea: item.tea,
-        row: item.row
-      })),
+      top5UsdBanks.map((item) => {
+        const rawDenom = getProductTitle(item.row) || "Plazo Fijo en Dólares";
+        return {
+          bank: item.name,
+          rawDenom,
+          denom: formatearDenominacion(rawDenom, "pf"),
+          tna: teaToTna(item.tea),
+          tea: item.tea,
+          row: item.row
+        };
+      }),
       (item) => {
         if (!usdBankSel) return;
         usdBankSel.value = item.bank;
@@ -1912,10 +2209,10 @@
     // -----------------------------------------------------------------------
     // 3. Simulador guiado de Préstamos UVA por banco + Top 5 Hipotecarios
     // -----------------------------------------------------------------------
-    initUvaSimulator(renderTop5RankingTable);
+    initUvaSimulator(renderTop5RankingTable, formatearDenominacion);
   }
 
-  function initUvaSimulator(renderTop5RankingTable) {
+  function initUvaSimulator(renderTop5RankingTable, formatearDenominacion) {
     const bankSel = document.getElementById("uva-bank");
     const lineSel = document.getElementById("uva-line");
     const lineInfoEl = document.getElementById("uva-line-info");
@@ -2146,9 +2443,11 @@
           if (tna === null || !Number.isFinite(tna) || tna <= 0) return;
           const prev = bestHipByBank.get(item.bank);
           if (!prev || tna < prev.tna) {
+            const rawDenom = getProductTitle(item.row) || "Crédito Hipotecario UVA";
             bestHipByBank.set(item.bank, {
               bank: item.bank,
-              denom: getProductTitle(item.row) || "Crédito Hipotecario UVA",
+              rawDenom,
+              denom: formatearDenominacion ? formatearDenominacion(rawDenom, "uva") : rawDenom,
               tna,
               tea,
               row: item.row
@@ -3841,6 +4140,7 @@
         }
         return;
       }
+      await loadPromocionesData();
       initComparadorPage();
     } else if (page === "calculadora") {
       if (ok) initCalculadoraPage();

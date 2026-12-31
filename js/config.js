@@ -72,7 +72,8 @@
       { id: "tarjetas_credito", label: "Tarjetas" },
       { id: "prestamos_personales", label: "Prést. Personales" },
       { id: "prestamos_hipotecarios", label: "Hipotecarios / UVA" },
-      { id: "prestamos_prendarios", label: "Prendarios" }
+      { id: "prestamos_prendarios", label: "Prendarios" },
+      { id: "promociones", label: "Promociones" }
     ],
 
     HIDDEN_KEYS_REGEX: /^(codigo|cod_|id$|id_|codigoentidad|codigoproducto|masinformacion$|nombrecorto$)/i,
