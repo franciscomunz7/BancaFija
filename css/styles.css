@@ -523,6 +523,8 @@ html.theme-light .bf-pill:hover .bf-pill-dot {
   font-size: 0.95rem;
   color: var(--text-secondary);
   line-height: 1.65;
+  max-width: 100%;
+  text-wrap: balance;
 }
 
 /* ==========================================================================
@@ -643,6 +645,9 @@ html.theme-light .bf-btn:hover {
   scrollbar-width: none;
   padding-bottom: 2px;
   cursor: grab;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .bf-tabs::-webkit-scrollbar {

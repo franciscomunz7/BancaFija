@@ -374,7 +374,15 @@
           .map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`)
           .join("")}`;
       }
-      if (sortSel) sortSel.hidden = true;
+      if (sortSel) {
+        sortSel.hidden = false;
+        sortSel.innerHTML = `
+          <option value="best">Orden: Mayor % descuento</option>
+          <option value="bank-asc">Orden: Entidad A–Z</option>
+          <option value="expiring">Orden: Próximo a vencer</option>
+        `;
+        sortSel.value = sortMode || "best";
+      }
       if (viewToggle) viewToggle.hidden = true;
       return;
     }
@@ -384,7 +392,15 @@
       medioSel.value = "";
       medioSel.hidden = true;
     }
-    if (sortSel) sortSel.hidden = false;
+    if (sortSel) {
+      sortSel.hidden = false;
+      sortSel.innerHTML = `
+        <option value="best">Orden: Mejor tasa / Menor costo</option>
+        <option value="bank-asc">Orden: Banco A–Z</option>
+        <option value="bank-desc">Orden: Banco Z–A</option>
+      `;
+      sortSel.value = sortMode === "expiring" ? "best" : (sortMode || "best");
+    }
     if (viewToggle) viewToggle.hidden = false;
 
     const lista = dataGlobal?.datos?.[seccionActiva] || [];
@@ -704,6 +720,23 @@
         if (!hay.includes(q)) return false;
       }
       return true;
+    });
+
+    filtered.sort((a, b) => {
+      if (sortMode === "bank-asc") {
+        return String(a.entidad || "").localeCompare(String(b.entidad || ""), "es");
+      }
+      if (sortMode === "expiring") {
+        const va = a.vigencia_hasta ? String(a.vigencia_hasta) : "9999-12-31";
+        const vb = b.vigencia_hasta ? String(b.vigencia_hasta) : "9999-12-31";
+        if (va !== vb) return va.localeCompare(vb);
+        return (Number(b.porcentaje) || 0) - (Number(a.porcentaje) || 0);
+      }
+      // "best": Mayor % descuento primero
+      const pa = Number(a.porcentaje) || 0;
+      const pb = Number(b.porcentaje) || 0;
+      if (pb !== pa) return pb - pa;
+      return String(a.entidad || "").localeCompare(String(b.entidad || ""), "es");
     });
 
     const { getBankWebsiteUrl, getBankEntry, isBankEntity } = BF.utils;

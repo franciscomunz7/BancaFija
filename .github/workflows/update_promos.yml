@@ -1,0 +1,38 @@
+name: Actualizar Promociones BancaFija
+
+on:
+  schedule:
+    # Una vez por día a las 09:00 UTC (06:00 ART)
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-promos:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Ejecutar script de actualización de promociones
+        run: python3 scripts/update_promos.py
+
+      - name: Commit y push si hubo cambios reales
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet data/promociones.json; then
+            echo "Sin cambios en data/promociones.json"
+            exit 0
+          fi
+          git add data/promociones.json
+          git commit -m "chore: actualizar promociones vigentes"
+          git push
