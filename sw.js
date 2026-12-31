@@ -1,4 +1,4 @@
-const CACHE_NAME = "bancafija-shell-v5.7";
+const CACHE_NAME = "bancafija-shell-v5.8";
 const SHELL_ASSETS = [
   "/",
   "/index.html",

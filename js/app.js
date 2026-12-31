@@ -139,9 +139,7 @@
   }
 
   function withAcronymInfo(escapedHtml) {
-    return String(escapedHtml).replace(/\b(TNA|TEA|CFT|UVA|MEP)\b/g, (acr) => {
-      return `${acr}<span role="button" tabindex="0" class="bf-info-btn" data-tip="${acr}" aria-label="Qué es ${acr}">i</span>`;
-    });
+    return String(escapedHtml);
   }
 
   // =========================================================================
@@ -733,7 +731,7 @@
     const sign = info.real > 0 ? "+" : info.real < 0 ? "-" : "";
     const text = `${sign}${absStr} p.p. vs. inflación`;
     const tip = "Rendimiento mensual estimado (TNA/12) vs. última inflación mensual informada";
-    return `<span class="bf-badge ${cls}" title="${tip}">${text}<span role="button" tabindex="0" class="bf-info-btn" data-tip="TASA_REAL" data-tip-text="${tip}" aria-label="Qué es tasa real">i</span></span>`;
+    return `<span class="bf-badge ${cls}" title="${tip}">${text}</span>`;
   }
 
   function getCaTypeLabel(row) {
@@ -3137,7 +3135,7 @@
             <table class="bf-table" style="min-width:640px;">
               <thead>
                 <tr>
-                  <th class="is-center" data-bank-sort="ranking" style="width:92px;cursor:pointer;">Ranking${rankArrow}<span role="button" tabindex="0" class="bf-info-btn" data-tip="RANKING_BF" data-tip-text="${rankTip}" aria-label="Cómo se calcula el Ranking" title="${rankTip}">i</span></th>
+                  <th class="is-center" data-bank-sort="ranking" style="width:92px;cursor:pointer;" title="${rankTip}">Ranking${rankArrow}</th>
                   <th data-bank-sort="name" style="cursor:pointer;">Entidad${nameArrow}</th>
                   <th>Tipo</th>
                   <th class="is-center">Sitio oficial</th>
@@ -4425,11 +4423,11 @@
     };
     const fmtPct = (v) =>
       `${v.toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 2 })}%`;
-    const tipBtn = (tipKey, fallbackText, dateIso) => {
+    const tipAttr = (tipKey, fallbackText, dateIso) => {
       const base = BF.CONFIG.ACRONYM_TIPS?.[tipKey] || fallbackText || "";
       const d = fmtFullDate(dateIso);
       const fullTip = [base, d ? `Dato al ${d}.` : ""].filter(Boolean).join(" ");
-      return `<span role="button" tabindex="0" class="bf-info-btn" data-tip="${tipKey}" data-tip-text="${escapeHtml(fullTip)}" aria-label="Detalle ${tipKey}">i</span>`;
+      return fullTip ? ` title="${escapeHtml(fullTip)}"` : "";
     };
 
     const getLastTwo = (seriesKey, currVal, prevFallback) => {
@@ -4463,7 +4461,7 @@
     if (ipcPair.curr !== null) {
       const arrow = renderDeltaArrow(ipcPair.curr, ipcPair.prev, false, "vs. mes anterior");
       chips.push(
-        `<span class="macro-chip"><span class="macro-chip-k">Inflación mensual${arrow}${tipBtn("IPC", "Variación mensual del Índice de Precios al Consumidor (INDEC / BCRA).", macro.ipc_mensual?.fecha)}</span><span class="macro-chip-v tabular-nums">${fmtPct(ipcPair.curr)}</span></span>`
+        `<span class="macro-chip"><span class="macro-chip-k"${tipAttr("IPC", "Variación mensual del Índice de Precios al Consumidor (INDEC / BCRA).", macro.ipc_mensual?.fecha)}>Inflación mensual${arrow}</span><span class="macro-chip-v tabular-nums">${fmtPct(ipcPair.curr)}</span></span>`
       );
     }
 
@@ -4472,7 +4470,7 @@
     if (ipcIaPair.curr !== null) {
       const arrow = renderDeltaArrow(ipcIaPair.curr, ipcIaPair.prev, false, "vs. mes anterior");
       chips.push(
-        `<span class="macro-chip"><span class="macro-chip-k">Inflación interanual${arrow}${tipBtn("IPC_IA", "Variación interanual del Índice de Precios al Consumidor (INDEC / BCRA).", macro.ipc_interanual?.fecha)}</span><span class="macro-chip-v tabular-nums">${fmtPct(ipcIaPair.curr)}</span></span>`
+        `<span class="macro-chip"><span class="macro-chip-k"${tipAttr("IPC_IA", "Variación interanual del Índice de Precios al Consumidor (INDEC / BCRA).", macro.ipc_interanual?.fecha)}>Inflación interanual${arrow}</span><span class="macro-chip-v tabular-nums">${fmtPct(ipcIaPair.curr)}</span></span>`
       );
     }
 
@@ -4481,7 +4479,7 @@
     if (rpPair.curr !== null) {
       const arrow = renderDeltaArrow(rpPair.curr, rpPair.prev, false, "vs. cierre previo");
       chips.push(
-        `<span class="macro-chip"><span class="macro-chip-k">Riesgo País${arrow}${tipBtn("RIESGO_PAIS", "Índice EMBI+ de J.P. Morgan medido en puntos básicos (pb).", macro.riesgo_pais?.fecha)}</span><span class="macro-chip-v tabular-nums">${Math.round(rpPair.curr).toLocaleString("es-AR")} pb</span></span>`
+        `<span class="macro-chip"><span class="macro-chip-k"${tipAttr("RIESGO_PAIS", "Índice EMBI+ de J.P. Morgan medido en puntos básicos (pb).", macro.riesgo_pais?.fecha)}>Riesgo País${arrow}</span><span class="macro-chip-v tabular-nums">${Math.round(rpPair.curr).toLocaleString("es-AR")} pb</span></span>`
       );
     }
 
@@ -4491,7 +4489,7 @@
       const resStr = `USD ${Math.round(resPair.curr).toLocaleString("es-AR")} M`;
       const arrow = renderDeltaArrow(resPair.curr, resPair.prev, true, "vs. cierre previo");
       chips.push(
-        `<span class="macro-chip"><span class="macro-chip-k">Reservas${arrow}${tipBtn("RESERVAS_BCRA", "Reservas internacionales brutas del BCRA (en millones de USD).", macro.reservas_bcra?.fecha)}</span><span class="macro-chip-v tabular-nums">${resStr}</span></span>`
+        `<span class="macro-chip"><span class="macro-chip-k"${tipAttr("RESERVAS_BCRA", "Reservas internacionales brutas del BCRA (en millones de USD).", macro.reservas_bcra?.fecha)}>Reservas${arrow}</span><span class="macro-chip-v tabular-nums">${resStr}</span></span>`
       );
     }
 
@@ -4512,7 +4510,7 @@
       }
       const arrow = renderDeltaArrow(Number(brecha.toFixed(1)), prevBrecha !== null ? Number(prevBrecha.toFixed(1)) : null, false, "vs. cierre previo");
       chips.push(
-        `<span class="macro-chip"><span class="macro-chip-k">Brecha MEP${arrow}${tipBtn("BRECHA_MEP", "Diferencia porcentual en vivo entre Dólar MEP y Dólar Oficial (DolarApi).")}</span><span class="macro-chip-v tabular-nums">${sign}${brecha.toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</span></span>`
+        `<span class="macro-chip"><span class="macro-chip-k"${tipAttr("BRECHA_MEP", "Diferencia porcentual en vivo entre Dólar MEP y Dólar Oficial (DolarApi).")}>Brecha MEP${arrow}</span><span class="macro-chip-v tabular-nums">${sign}${brecha.toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</span></span>`
       );
     }
 
@@ -4536,16 +4534,21 @@
       const isComparador = document.body?.dataset?.page === "comparador";
       const href = isComparador ? "#results-container" : "index.html#results-container";
       chips.push(
-        `<span class="macro-chip"><span class="macro-chip-k">Mejor PF${tipBtn("MEJOR_PF", tipText)}</span><a href="${href}" id="macro-best-pf-link" class="macro-chip-v macro-chip-link tabular-nums" title="Ver tabla de Plazos Fijos">${fmtPct(bestTna)} TNA</a></span>`
+        `<span class="macro-chip"><span class="macro-chip-k"${tipAttr("MEJOR_PF", tipText)}>Mejor PF</span><a href="${href}" id="macro-best-pf-link" class="macro-chip-v macro-chip-link tabular-nums" title="Ver tabla de Plazos Fijos">${fmtPct(bestTna)} TNA</a></span>`
       );
     }
 
-    const hasMacroSparks =
-      (historicoData?.series?.inflacion_mensual?.length || 0) >= 2 ||
-      (historicoData?.series?.inflacion_interanual?.length || 0) >= 2 ||
-      (historicoData?.series?.riesgo_pais?.length || 0) >= 2 ||
-      (historicoData?.series?.reservas_bcra?.length || 0) >= 2 ||
-      (historicoData?.series?.brecha_mep?.length || 0) >= 2;
+    let hasMacroSparks = false;
+    try {
+      hasMacroSparks =
+        (historicoData?.series?.inflacion_mensual?.length || 0) >= 2 ||
+        (historicoData?.series?.inflacion_interanual?.length || 0) >= 2 ||
+        (historicoData?.series?.riesgo_pais?.length || 0) >= 2 ||
+        (historicoData?.series?.reservas_bcra?.length || 0) >= 2 ||
+        (historicoData?.series?.brecha_mep?.length || 0) >= 2;
+    } catch {
+      hasMacroSparks = false;
+    }
 
     if (chips.length) {
       const toggleHtml = hasMacroSparks
@@ -4555,110 +4558,114 @@
       bar.hidden = false;
 
       if (hasMacroSparks) {
-        let drawer = document.getElementById("macro-spark-drawer");
-        if (!drawer) {
-          drawer = document.createElement("div");
-          drawer.id = "macro-spark-drawer";
-          drawer.className = "macro-spark-drawer container";
-          drawer.hidden = true;
-          bar.appendChild(drawer);
-        }
-        const sparkCards = [
-          {
-            title: "Inflación mensual",
-            pts: historicoData?.series?.inflacion_mensual,
-            unit: "%",
-            semantic: true,
-            upIsGood: false
-          },
-          {
-            title: "Inflación interanual",
-            pts: historicoData?.series?.inflacion_interanual,
-            unit: "%",
-            semantic: true,
-            upIsGood: false
-          },
-          {
-            title: "Riesgo País (pb)",
-            pts: historicoData?.series?.riesgo_pais,
-            unit: "",
-            semantic: true,
-            upIsGood: false
-          },
-          {
-            title: "Reservas BCRA (M USD)",
-            pts: historicoData?.series?.reservas_bcra,
-            unit: "",
-            semantic: true,
-            upIsGood: true
-          },
-          {
-            title: "Brecha MEP (%)",
-            pts: historicoData?.series?.brecha_mep,
-            unit: "%",
-            semantic: true,
-            upIsGood: false
+        try {
+          let drawer = document.getElementById("macro-spark-drawer");
+          if (!drawer) {
+            drawer = document.createElement("div");
+            drawer.id = "macro-spark-drawer";
+            drawer.className = "macro-spark-drawer container";
+            drawer.hidden = true;
+            bar.appendChild(drawer);
           }
-        ]
-          .filter((c) => Array.isArray(c.pts) && c.pts.length >= 2)
-          .map(
-            (c) => `<div class="macro-spark-card">
-              <div class="macro-spark-title">${escapeHtml(c.title)}</div>
-              ${renderSparklineSvg(c.pts, { label: c.title, unit: c.unit, semantic: c.semantic, upIsGood: c.upIsGood, height: 32 })}
-            </div>`
-          )
-          .join("");
-        drawer.innerHTML = `<div class="macro-spark-grid">${sparkCards}</div>`;
-
-        const sparkGrid = drawer.querySelector(".macro-spark-grid");
-        if (sparkGrid) {
-          let isDragging = false;
-          let startX = 0;
-          let startScrollLeft = 0;
-
-          sparkGrid.addEventListener("mousedown", (e) => {
-            if (e.button !== 0) return;
-            isDragging = true;
-            startX = e.clientX;
-            startScrollLeft = sparkGrid.scrollLeft;
-            sparkGrid.classList.add("is-dragging");
-          });
-
-          const stopDrag = () => {
-            if (!isDragging) return;
-            isDragging = false;
-            sparkGrid.classList.remove("is-dragging");
-          };
-
-          window.addEventListener("mouseup", stopDrag);
-          sparkGrid.addEventListener("mouseleave", stopDrag);
-
-          sparkGrid.addEventListener("mousemove", (e) => {
-            if (!isDragging) return;
-            e.preventDefault();
-            const walk = (e.clientX - startX) * 1.25;
-            sparkGrid.scrollLeft = startScrollLeft - walk;
-          });
-
-          sparkGrid.addEventListener(
-            "wheel",
-            (e) => {
-              if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-                e.preventDefault();
-                sparkGrid.scrollLeft += e.deltaY;
-              }
+          const sparkCards = [
+            {
+              title: "Inflación mensual",
+              pts: historicoData?.series?.inflacion_mensual,
+              unit: "%",
+              semantic: true,
+              upIsGood: false
             },
-            { passive: false }
-          );
-        }
+            {
+              title: "Inflación interanual",
+              pts: historicoData?.series?.inflacion_interanual,
+              unit: "%",
+              semantic: true,
+              upIsGood: false
+            },
+            {
+              title: "Riesgo País (pb)",
+              pts: historicoData?.series?.riesgo_pais,
+              unit: "",
+              semantic: true,
+              upIsGood: false
+            },
+            {
+              title: "Reservas BCRA (M USD)",
+              pts: historicoData?.series?.reservas_bcra,
+              unit: "",
+              semantic: true,
+              upIsGood: true
+            },
+            {
+              title: "Brecha MEP (%)",
+              pts: historicoData?.series?.brecha_mep,
+              unit: "%",
+              semantic: true,
+              upIsGood: false
+            }
+          ]
+            .filter((c) => Array.isArray(c.pts) && c.pts.length >= 2)
+            .map(
+              (c) => `<div class="macro-spark-card">
+                <div class="macro-spark-title">${escapeHtml(c.title)}</div>
+                ${renderSparklineSvg(c.pts, { label: c.title, unit: c.unit, semantic: c.semantic, upIsGood: c.upIsGood, height: 32 })}
+              </div>`
+            )
+            .join("");
+          drawer.innerHTML = `<div class="macro-spark-grid">${sparkCards}</div>`;
 
-        const toggleBtn = document.getElementById("macro-spark-toggle");
-        toggleBtn?.addEventListener("click", () => {
-          const isHidden = drawer.hidden;
-          drawer.hidden = !isHidden;
-          toggleBtn.setAttribute("aria-expanded", String(isHidden));
-          toggleBtn.textContent = isHidden ? "Evolución ▴" : "Evolución ▾";
-        });
+          const sparkGrid = drawer.querySelector(".macro-spark-grid");
+          if (sparkGrid) {
+            let isDragging = false;
+            let startX = 0;
+            let startScrollLeft = 0;
+
+            sparkGrid.addEventListener("mousedown", (e) => {
+              if (e.button !== 0) return;
+              isDragging = true;
+              startX = e.clientX;
+              startScrollLeft = sparkGrid.scrollLeft;
+              sparkGrid.classList.add("is-dragging");
+            });
+
+            const stopDrag = () => {
+              if (!isDragging) return;
+              isDragging = false;
+              sparkGrid.classList.remove("is-dragging");
+            };
+
+            window.addEventListener("mouseup", stopDrag);
+            sparkGrid.addEventListener("mouseleave", stopDrag);
+
+            sparkGrid.addEventListener("mousemove", (e) => {
+              if (!isDragging) return;
+              e.preventDefault();
+              const walk = (e.clientX - startX) * 1.25;
+              sparkGrid.scrollLeft = startScrollLeft - walk;
+            });
+
+            sparkGrid.addEventListener(
+              "wheel",
+              (e) => {
+                if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                  e.preventDefault();
+                  sparkGrid.scrollLeft += e.deltaY;
+                }
+              },
+              { passive: false }
+            );
+          }
+
+          const toggleBtn = document.getElementById("macro-spark-toggle");
+          toggleBtn?.addEventListener("click", () => {
+            const isHidden = drawer.hidden;
+            drawer.hidden = !isHidden;
+            toggleBtn.setAttribute("aria-expanded", String(isHidden));
+            toggleBtn.textContent = isHidden ? "Evolución ▴" : "Evolución ▾";
+          });
+        } catch (err) {
+          console.warn("Evolución drawer error:", err);
+        }
       }
 
       const pfLink = document.getElementById("macro-best-pf-link");
@@ -4732,7 +4739,11 @@
       const fechaLabel = fecha || "s/d";
       if (badgeFecha) badgeFecha.textContent = fechaLabel;
       if (legalUpdated) legalUpdated.textContent = fechaLabel;
-      renderMacroBar();
+      try {
+        renderMacroBar();
+      } catch (err) {
+        console.warn("renderMacroBar error:", err);
+      }
       return true;
     } catch {
       if (badgeFecha) badgeFecha.textContent = "—";
@@ -4902,11 +4913,21 @@
     initTooltips();
     initFlagFallbacks();
     registerServiceWorker();
-    BF.initTicker();
+    try {
+      BF.initTicker();
+    } catch (err) {
+      console.warn("initTicker error:", err);
+    }
 
     const [ok] = await Promise.all([loadBcraData(), loadHistoricoData()]);
-    if (ok) renderMacroBar();
-    if (ok) fetchLiveRiesgoPais();
+    if (ok) {
+      try {
+        renderMacroBar();
+      } catch (err) {
+        console.warn("renderMacroBar error:", err);
+      }
+      fetchLiveRiesgoPais();
+    }
     startLiveRefreshLoop();
 
     if (page === "comparador") {
