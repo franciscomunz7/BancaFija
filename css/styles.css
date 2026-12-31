@@ -2088,16 +2088,34 @@ html.theme-light .bf-tooltip {
   min-height: 40px;
   display: flex;
   align-items: center;
-  justify-content: safe center;
-  gap: 0;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
+  justify-content: space-between;
+  gap: 0.75rem;
   padding-block: 0.42rem;
 }
 
-.macro-bar-inner::-webkit-scrollbar {
+.macro-chips-scroll {
+  display: flex;
+  align-items: center;
+  justify-content: safe center;
+  gap: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.macro-chips-scroll::-webkit-scrollbar {
   display: none;
+}
+
+.macro-spark-toggle {
+  flex-shrink: 0;
+  white-space: nowrap;
+  margin-left: auto;
+  padding: 0.24rem 0.65rem;
+  font-size: 0.74rem;
+  line-height: 1.25;
 }
 
 .macro-chip {
@@ -2146,7 +2164,7 @@ html.theme-light .bf-tooltip {
 }
 
 @media (max-width: 767px) {
-  .macro-bar-inner {
+  .macro-chips-scroll {
     justify-content: flex-start;
   }
 
@@ -2946,15 +2964,18 @@ html.theme-light .bf-friendly-warn {
 .macro-spark-drawer {
   padding-top: 0.5rem;
   padding-bottom: 0.65rem;
+  overflow: visible;
 }
 
 .macro-spark-grid {
   display: flex;
   flex-wrap: nowrap;
+  justify-content: safe center;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-  gap: 0.65rem;
+  gap: 12px;
+  padding: 2px 12px;
   cursor: grab;
 }
 
@@ -2968,8 +2989,9 @@ html.theme-light .bf-friendly-warn {
 }
 
 .macro-spark-card {
-  flex: 0 0 225px;
-  min-width: 0;
+  flex: 1 0 205px;
+  max-width: 240px;
+  min-width: 195px;
   padding: 0.45rem 0.65rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);

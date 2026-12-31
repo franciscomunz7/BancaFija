@@ -62,7 +62,7 @@
     if (!Array.isArray(points) || points.length < 2) return "";
     const w = opts.width || 140;
     const h = opts.height || 34;
-    const pad = 3;
+    const pad = 4;
     const vals = points.map((p) => Number(p.valor)).filter((v) => Number.isFinite(v));
     if (vals.length < 2) return "";
     const min = Math.min(...vals);
@@ -4540,21 +4540,18 @@
       );
     }
 
-    const isComparador = document.body?.dataset?.page === "comparador";
     const hasMacroSparks =
-      isComparador &&
-      ((historicoData?.series?.inflacion_mensual?.length || 0) >= 2 ||
-        (historicoData?.series?.riesgo_pais?.length || 0) >= 2 ||
-        (historicoData?.series?.reservas_bcra?.length || 0) >= 2);
-
-    if (hasMacroSparks) {
-      chips.push(
-        `<button type="button" id="macro-spark-toggle" class="bf-btn bf-btn-sm" aria-expanded="false" style="padding:0.18rem 0.55rem;font-size:0.72rem;">Evolución ▾</button>`
-      );
-    }
+      (historicoData?.series?.inflacion_mensual?.length || 0) >= 2 ||
+      (historicoData?.series?.inflacion_interanual?.length || 0) >= 2 ||
+      (historicoData?.series?.riesgo_pais?.length || 0) >= 2 ||
+      (historicoData?.series?.reservas_bcra?.length || 0) >= 2 ||
+      (historicoData?.series?.brecha_mep?.length || 0) >= 2;
 
     if (chips.length) {
-      inner.innerHTML = chips.join("");
+      const toggleHtml = hasMacroSparks
+        ? `<button type="button" id="macro-spark-toggle" class="bf-btn bf-btn-sm macro-spark-toggle" aria-expanded="false">Evolución ▾</button>`
+        : "";
+      inner.innerHTML = `<div class="macro-chips-scroll">${chips.join("")}</div>${toggleHtml}`;
       bar.hidden = false;
 
       if (hasMacroSparks) {
@@ -4622,22 +4619,24 @@
           sparkGrid.addEventListener("mousedown", (e) => {
             if (e.button !== 0) return;
             isDragging = true;
-            startX = e.pageX - sparkGrid.offsetLeft;
+            startX = e.clientX;
             startScrollLeft = sparkGrid.scrollLeft;
             sparkGrid.classList.add("is-dragging");
           });
 
-          window.addEventListener("mouseup", () => {
+          const stopDrag = () => {
             if (!isDragging) return;
             isDragging = false;
             sparkGrid.classList.remove("is-dragging");
-          });
+          };
+
+          window.addEventListener("mouseup", stopDrag);
+          sparkGrid.addEventListener("mouseleave", stopDrag);
 
           sparkGrid.addEventListener("mousemove", (e) => {
             if (!isDragging) return;
             e.preventDefault();
-            const x = e.pageX - sparkGrid.offsetLeft;
-            const walk = (x - startX) * 1.25;
+            const walk = (e.clientX - startX) * 1.25;
             sparkGrid.scrollLeft = startScrollLeft - walk;
           });
 
